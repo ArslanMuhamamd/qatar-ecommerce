@@ -8,6 +8,8 @@ const router = express.Router();
 
 // CREATE a new order
 router.post("/", async (req, res) => {
+  const session = await mongoose.startSession();
+
   try {
     const {
       customer,
@@ -29,13 +31,17 @@ router.post("/", async (req, res) => {
       });
     }
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
+    if (
+      !items ||
+      !Array.isArray(items) ||
+      items.length === 0
+    ) {
       return res.status(400).json({
         message: "Order must contain at least one product",
       });
     }
 
-    // Combine duplicate product entries
+    // Combine duplicate products
     const requestedItems = new Map();
 
     for (const item of items) {
@@ -53,98 +59,126 @@ router.post("/", async (req, res) => {
 
       requestedItems.set(
         productId,
-        (requestedItems.get(productId) || 0) + item.quantity
+        (requestedItems.get(productId) || 0) +
+          item.quantity
       );
     }
 
     const productIds = [...requestedItems.keys()];
 
-    // Get real products from MongoDB
-    const products = await Product.find({
-      _id: {
-        $in: productIds,
-      },
-      isActive: true,
-    });
+    let createdOrder;
 
-    if (products.length !== productIds.length) {
-      return res.status(400).json({
-        message: "One or more products are unavailable",
-      });
-    }
+    await session.withTransaction(async () => {
+      const products = await Product.find({
+        _id: {
+          $in: productIds,
+        },
+        isActive: true,
+      }).session(session);
 
-    const orderItems = [];
+      if (products.length !== productIds.length) {
+        throw new Error(
+          "One or more products are unavailable"
+        );
+      }
 
-    let subtotal = 0;
+      const orderItems = [];
 
-    for (const product of products) {
-      const quantity = requestedItems.get(
-        product._id.toString()
-      );
+      let subtotal = 0;
 
-      // Check actual stock from MongoDB
-      if (quantity > product.stock) {
-        return res.status(400).json({
-          message: `Only ${product.stock} units of ${product.name} are available`,
+      for (const product of products) {
+        const quantity = requestedItems.get(
+          product._id.toString()
+        );
+
+        if (quantity > product.stock) {
+          throw new Error(
+            `Only ${product.stock} units of ${product.name} are available`
+          );
+        }
+
+        const itemTotal =
+          product.price * quantity;
+
+        subtotal += itemTotal;
+
+        orderItems.push({
+          product: product._id,
+          name: product.name,
+          slug: product.slug,
+          image:
+            product.images &&
+            product.images.length > 0
+              ? product.images[0]
+              : "",
+          price: product.price,
+          quantity,
+        });
+
+        // Reduce stock
+        product.stock -= quantity;
+
+        await product.save({
+          session,
         });
       }
 
-      const itemTotal = product.price * quantity;
+      const deliveryFee = 0;
 
-      subtotal += itemTotal;
+      const total =
+        subtotal + deliveryFee;
 
-      orderItems.push({
-        product: product._id,
-        name: product.name,
-        slug: product.slug,
-        image:
-          product.images && product.images.length > 0
-            ? product.images[0]
-            : "",
-        price: product.price,
-        quantity,
-      });
-    }
+      const orders = await Order.create(
+        [
+          {
+            customer: {
+              fullName: customer.fullName,
+              phone: customer.phone,
+              email: customer.email || "",
+            },
 
-    // We'll add real delivery pricing later
-    const deliveryFee = 0;
+            delivery: {
+              area: delivery.area,
+              address: delivery.address,
+              notes: delivery.notes || "",
+            },
 
-    const total = subtotal + deliveryFee;
+            items: orderItems,
 
-    const order = await Order.create({
-      customer: {
-        fullName: customer.fullName,
-        phone: customer.phone,
-        email: customer.email || "",
-      },
+            subtotal,
+            deliveryFee,
+            total,
 
-      delivery: {
-        area: delivery.area,
-        address: delivery.address,
-        notes: delivery.notes || "",
-      },
+            paymentMethod,
 
-      items: orderItems,
+            paymentStatus: "pending",
+            orderStatus: "pending",
+          },
+        ],
+        {
+          session,
+        }
+      );
 
-      subtotal,
-      deliveryFee,
-      total,
-
-      paymentMethod,
-
-      paymentStatus: "pending",
-      orderStatus: "pending",
+      createdOrder = orders[0];
     });
 
     res.status(201).json({
       message: "Order created successfully",
-      order,
+      order: createdOrder,
     });
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to create order",
-      error: error.message,
+    const statusCode =
+      error.message.includes("available") ||
+      error.message.includes("unavailable")
+        ? 400
+        : 500;
+
+    res.status(statusCode).json({
+      message: error.message || "Failed to create order",
     });
+  } finally {
+    await session.endSession();
   }
 });
 
