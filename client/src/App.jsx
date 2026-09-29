@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { Routes, Route, Link } from "react-router-dom";
+
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
+import ProductDetails from "./pages/ProductDetails";
 
 function App() {
   const [products, setProducts] = useState([]);
@@ -36,78 +39,111 @@ function App() {
     <>
       <Header />
 
-      <Hero />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <>
+              <Hero />
 
-      <Categories />
+              <Categories />
 
-      <main>
-        <section className="products-section">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">OUR COLLECTION</p>
-              <h2>Featured Products</h2>
-            </div>
+              <main>
+                <section className="products-section">
+                  <div className="section-heading">
+                    <div>
+                      <p className="section-eyebrow">
+                        OUR COLLECTION
+                      </p>
 
-            <button className="view-all-btn">
-              View All
-            </button>
-          </div>
+                      <h2>Featured Products</h2>
+                    </div>
 
-          {loading && <p>Loading products...</p>}
-
-          {error && <p>{error}</p>}
-
-          {!loading && !error && products.length === 0 && (
-            <p>No products available yet.</p>
-          )}
-
-          <div className="product-grid">
-            {products.map((product) => (
-              <div className="product-card" key={product._id}>
-                <div className="product-image-wrapper">
-              {product.images && product.images.length > 0 ? (
-               <img
-             src={product.images[0]}
-           alt={product.name}
-      className="product-image"
-    />
-  ) : (
-    <div className="product-image-placeholder">
-      Product Image
-    </div>
-  )}
-</div>
-
-                <div className="product-info">
-                  <p className="product-category">
-                    {product.category}
-                  </p>
-
-                  <h3>{product.name}</h3>
-
-                  <p className="product-brand">
-                    {product.brand}
-                  </p>
-
-                  <div className="product-price">
-                    <strong>QAR {product.price}</strong>
-
-                    {product.compareAtPrice && (
-                      <span>
-                        QAR {product.compareAtPrice}
-                      </span>
-                    )}
+                    <button className="view-all-btn">
+                      View All
+                    </button>
                   </div>
 
-                  <button className="add-cart-btn">
-                    Add to Cart
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </main>
+                  {loading && <p>Loading products...</p>}
+
+                  {error && <p>{error}</p>}
+
+                  {!loading &&
+                    !error &&
+                    products.length === 0 && (
+                      <p>No products available yet.</p>
+                    )}
+
+                  <div className="product-grid">
+                    {products.map((product) => (
+                      <div
+                        className="product-card"
+                        key={product._id}
+                      >
+                        <Link
+                          to={`/products/${product.slug}`}
+                        >
+                          <div className="product-image-wrapper">
+                            {product.images &&
+                            product.images.length > 0 ? (
+                              <img
+                                src={product.images[0]}
+                                alt={product.name}
+                                className="product-image"
+                              />
+                            ) : (
+                              <div className="product-image-placeholder">
+                                Product Image
+                              </div>
+                            )}
+                          </div>
+                        </Link>
+
+                        <div className="product-info">
+                          <p className="product-category">
+                            {product.category}
+                          </p>
+
+                          <Link
+                            to={`/products/${product.slug}`}
+                          >
+                            <h3>{product.name}</h3>
+                          </Link>
+
+                          <p className="product-brand">
+                            {product.brand}
+                          </p>
+
+                          <div className="product-price">
+                            <strong>
+                              QAR {product.price}
+                            </strong>
+
+                            {product.compareAtPrice && (
+                              <span>
+                                QAR {product.compareAtPrice}
+                              </span>
+                            )}
+                          </div>
+
+                          <button className="add-cart-btn">
+                            Add to Cart
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </main>
+            </>
+          }
+        />
+
+        <Route
+          path="/products/:slug"
+          element={<ProductDetails />}
+        />
+      </Routes>
     </>
   );
 }
