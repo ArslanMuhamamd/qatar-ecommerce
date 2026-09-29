@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Link } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Link,
+  useLocation,
+} from "react-router-dom";
 
 import Header from "./components/Header";
 import Hero from "./components/Hero";
@@ -12,6 +17,8 @@ import CheckoutPage from "./pages/CheckoutPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 
 function App() {
+
+  const location = useLocation()
 
   const { addToCart } = useCart();
 
@@ -40,7 +47,7 @@ function App() {
     };
 
     fetchProducts();
-  }, []);
+  }, [location.pathname]);
 
   return (
     <>
