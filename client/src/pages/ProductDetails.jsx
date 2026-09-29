@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useCart } from "../context/CartContext.jsx";
 
 function ProductDetails() {
+  const { addToCart } = useCart();
   const { slug } = useParams();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -94,7 +97,12 @@ function ProductDetails() {
           <div className="quantity-section">
             <label>Quantity</label>
 
-            <select defaultValue="1">
+            <select
+              value={quantity}
+              onChange={(event) =>
+                setQuantity(Number(event.target.value))
+              }
+            >
               <option value="1">1</option>
               <option value="2">2</option>
               <option value="3">3</option>
@@ -103,8 +111,14 @@ function ProductDetails() {
             </select>
           </div>
 
-          <button className="product-details-cart-btn">
-            Add to Cart
+          <button
+            className="product-details-cart-btn"
+            onClick={() => addToCart(product, quantity)}
+            disabled={product.stock <= 0}
+          >
+            {product.stock > 0
+              ? "Add to Cart"
+              : "Out of Stock"}
           </button>
         </div>
       </div>

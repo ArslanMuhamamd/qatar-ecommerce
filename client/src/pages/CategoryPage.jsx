@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useCart } from "../context/CartContext.jsx";
 
 function CategoryPage() {
+
+    const { addToCart } = useCart();
+
+
   const { category } = useParams();
 
   const [products, setProducts] = useState([]);
@@ -115,9 +120,12 @@ function CategoryPage() {
                   )}
                 </div>
 
-                <button className="add-cart-btn">
-                  Add to Cart
-                </button>
+                <button
+                className="add-cart-btn"
+                onClick={() => addToCart(product)}
+                >
+                Add to Cart
+</button>
               </div>
             </div>
           ))}

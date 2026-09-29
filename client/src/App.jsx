@@ -6,8 +6,13 @@ import Hero from "./components/Hero";
 import Categories from "./components/Categories";
 import ProductDetails from "./pages/ProductDetails";
 import CategoryPage from "./pages/CategoryPage";
+import { useCart } from "./context/CartContext.jsx";
+import CartPage from "./pages/CartPage";
 
 function App() {
+
+  const { addToCart } = useCart();
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,7 +29,6 @@ function App() {
         }
 
         const data = await response.json();
-
         setProducts(data);
       } catch (error) {
         setError(error.message);
@@ -127,9 +131,12 @@ function App() {
                             )}
                           </div>
 
-                          <button className="add-cart-btn">
-                            Add to Cart
-                          </button>
+                          <button
+                           className="add-cart-btn"
+                             onClick={() => addToCart(product)}
+                              >
+                                Add to Cart
+                            </button>
                         </div>
                       </div>
                     ))}
@@ -140,16 +147,20 @@ function App() {
           }
         />
 
-        <Route
+                <Route
           path="/products/:slug"
           element={<ProductDetails />}
         />
 
         <Route
-  path="/category/:category"
-  element={<CategoryPage />}
-/>
+          path="/category/:category"
+          element={<CategoryPage />}
+        />
 
+        <Route
+          path="/cart"
+          element={<CartPage />}
+/>
       </Routes>
     </>
   );

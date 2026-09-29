@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useCart } from "../context/CartContext.jsx";
 
 function Header() {
+
+      const { cartCount } = useCart();
   return (
     <>
       <div className="announcement-bar">
@@ -24,7 +27,9 @@ function Header() {
           <div className="header-actions">
             <span>Account</span>
             <span>Wishlist</span>
-            <span>Cart (0)</span>
+            <Link to="/cart">
+              Cart ({cartCount})
+            </Link>
           </div>
         </div>
       </header>
