@@ -1,33 +1,41 @@
+import { Link } from "react-router-dom";
+
 const categories = [
   {
     name: "Perfumes",
     description: "Fragrances for him and her",
     className: "category-perfumes",
+    path: "/category/perfumes",
   },
   {
     name: "Flowers",
     description: "Fresh flowers for every occasion",
     className: "category-flowers",
+    path: "/category/flowers",
   },
   {
     name: "Beauty",
     description: "Beauty and self-care essentials",
     className: "category-beauty",
+    path: "/category/beauty",
   },
   {
     name: "Gifts",
     description: "Thoughtful gifts for special moments",
     className: "category-gifts",
+    path: "/category/gifts",
   },
   {
     name: "Toys",
     description: "Fun gifts for children",
     className: "category-toys",
+    path: "/category/toys",
   },
   {
     name: "Mobile Accessories",
     description: "Everyday tech essentials",
     className: "category-mobile",
+    path: "/category/mobile-accessories",
   },
 ];
 
@@ -56,7 +64,12 @@ function Categories() {
 
               <p>{category.description}</p>
 
-              <button>Shop Now</button>
+              <Link
+                to={category.path}
+                className="category-button"
+              >
+                Shop Now
+              </Link>
             </div>
           </div>
         ))}
