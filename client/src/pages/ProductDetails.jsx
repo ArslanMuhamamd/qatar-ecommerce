@@ -98,16 +98,20 @@ function ProductDetails() {
             <label>Quantity</label>
 
             <select
-              value={quantity}
-              onChange={(event) =>
-                setQuantity(Number(event.target.value))
-              }
-            >
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
+                value={quantity}
+                onChange={(event) =>
+                    setQuantity(Number(event.target.value))
+                }
+                disabled={product.stock <= 0}
+                >
+                {Array.from(
+                    { length: product.stock },
+                    (_, index) => index + 1
+                ).map((number) => (
+                    <option key={number} value={number}>
+                    {number}
+                    </option>
+                ))}
             </select>
           </div>
 
