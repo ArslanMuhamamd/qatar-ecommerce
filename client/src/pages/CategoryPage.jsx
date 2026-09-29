@@ -1,0 +1,130 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+
+function CategoryPage() {
+  const { category } = useParams();
+
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/products"
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch products");
+        }
+
+        const data = await response.json();
+
+        const filteredProducts = data.filter(
+          (product) => product.category === category
+        );
+
+        setProducts(filteredProducts);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, [category]);
+
+  const categoryTitle = category
+    .split("-")
+    .map(
+      (word) =>
+        word.charAt(0).toUpperCase() + word.slice(1)
+    )
+    .join(" ");
+
+  return (
+    <main>
+      <section className="products-section">
+        <div className="section-heading">
+          <div>
+            <p className="section-eyebrow">
+              SHOP CATEGORY
+            </p>
+
+            <h1>{categoryTitle}</h1>
+          </div>
+        </div>
+
+        {loading && <p>Loading products...</p>}
+
+        {error && <p>{error}</p>}
+
+        {!loading &&
+          !error &&
+          products.length === 0 && (
+            <p>No products available in this category yet.</p>
+          )}
+
+        <div className="product-grid">
+          {products.map((product) => (
+            <div
+              className="product-card"
+              key={product._id}
+            >
+              <Link to={`/products/${product.slug}`}>
+                <div className="product-image-wrapper">
+                  {product.images &&
+                  product.images.length > 0 ? (
+                    <img
+                      src={product.images[0]}
+                      alt={product.name}
+                      className="product-image"
+                    />
+                  ) : (
+                    <div className="product-image-placeholder">
+                      Product Image
+                    </div>
+                  )}
+                </div>
+              </Link>
+
+              <div className="product-info">
+                <p className="product-category">
+                  {product.category}
+                </p>
+
+                <Link to={`/products/${product.slug}`}>
+                  <h3>{product.name}</h3>
+                </Link>
+
+                <p className="product-brand">
+                  {product.brand}
+                </p>
+
+                <div className="product-price">
+                  <strong>
+                    QAR {product.price}
+                  </strong>
+
+                  {product.compareAtPrice && (
+                    <span>
+                      QAR {product.compareAtPrice}
+                    </span>
+                  )}
+                </div>
+
+                <button className="add-cart-btn">
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default CategoryPage;

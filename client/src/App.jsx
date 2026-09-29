@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
 import ProductDetails from "./pages/ProductDetails";
+import CategoryPage from "./pages/CategoryPage";
 
 function App() {
   const [products, setProducts] = useState([]);
@@ -143,6 +144,12 @@ function App() {
           path="/products/:slug"
           element={<ProductDetails />}
         />
+
+        <Route
+  path="/category/:category"
+  element={<CategoryPage />}
+/>
+
       </Routes>
     </>
   );

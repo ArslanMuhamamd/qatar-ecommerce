@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function Header() {
   return (
     <>
@@ -7,9 +9,9 @@ function Header() {
 
       <header className="main-header">
         <div className="header-container">
-          <div className="logo">
+          <Link to="/" className="logo">
             QatarStore
-          </div>
+             </Link>
 
           <div className="search-box">
             <input
@@ -28,16 +30,18 @@ function Header() {
       </header>
 
       <nav className="main-nav">
-        <div className="nav-container">
-          <a href="#">Home</a>
-          <a href="#">Perfumes</a>
-          <a href="#">Flowers</a>
-          <a href="#">Beauty</a>
-          <a href="#">Gifts</a>
-          <a href="#">Toys</a>
-          <a href="#">Mobile Accessories</a>
-        </div>
-      </nav>
+  <div className="nav-container">
+    <Link to="/">Home</Link>
+    <Link to="/category/perfumes">Perfumes</Link>
+    <Link to="/category/flowers">Flowers</Link>
+    <Link to="/category/beauty">Beauty</Link>
+    <Link to="/category/gifts">Gifts</Link>
+    <Link to="/category/toys">Toys</Link>
+    <Link to="/category/mobile-accessories">
+      Mobile Accessories
+    </Link>
+  </div>
+</nav>
     </>
   );
 }
