@@ -8,6 +8,7 @@ import ProductDetails from "./pages/ProductDetails";
 import CategoryPage from "./pages/CategoryPage";
 import { useCart } from "./context/CartContext.jsx";
 import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 
 function App() {
 
@@ -147,20 +148,25 @@ function App() {
           }
         />
 
-                <Route
-          path="/products/:slug"
-          element={<ProductDetails />}
-        />
+           <Route
+            path="/products/:slug"
+            element={<ProductDetails />}
+          />
 
-        <Route
-          path="/category/:category"
-          element={<CategoryPage />}
-        />
+          <Route
+            path="/category/:category"
+            element={<CategoryPage />}
+          />
 
-        <Route
-          path="/cart"
-          element={<CartPage />}
-/>
+          <Route
+            path="/cart"
+            element={<CartPage />}
+          />
+
+          <Route
+            path="/checkout"
+            element={<CheckoutPage />}
+          />
       </Routes>
     </>
   );

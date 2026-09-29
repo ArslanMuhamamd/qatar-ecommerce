@@ -142,10 +142,12 @@ function CartPage() {
             <strong>QAR {cartSubtotal}</strong>
           </div>
 
-          <button className="checkout-btn">
+          <Link
+             to="/checkout"
+             className="checkout-btn"
+        >
             Proceed to Checkout
-          </button>
-
+          </Link>
           <Link
             to="/"
             className="continue-shopping-link"
