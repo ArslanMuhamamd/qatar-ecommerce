@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import Header from "./components/Header";
+import Hero from "./components/Hero";
+import Categories from "./components/Categories";
 
 function App() {
   const [products, setProducts] = useState([]);
@@ -30,27 +33,72 @@ function App() {
   }, []);
 
   return (
-    <div>
-      <h1>Qatar E-commerce Store</h1>
+    <>
+      <Header />
 
-      {loading && <p>Loading products...</p>}
+      <Hero />
 
-      {error && <p>{error}</p>}
+      <Categories />
 
-      {!loading && !error && products.length === 0 && (
-        <p>No products available yet.</p>
-      )}
+      <main>
+        <section className="products-section">
+          <div className="section-heading">
+            <div>
+              <p className="section-eyebrow">OUR COLLECTION</p>
+              <h2>Featured Products</h2>
+            </div>
 
-      {products.map((product) => (
-        <div key={product._id}>
-          <h2>{product.name}</h2>
-          <p>{product.description}</p>
-          <p>Brand: {product.brand}</p>
-          <p>QAR {product.price}</p>
-          <p>Stock: {product.stock}</p>
-        </div>
-      ))}
-    </div>
+            <button className="view-all-btn">
+              View All
+            </button>
+          </div>
+
+          {loading && <p>Loading products...</p>}
+
+          {error && <p>{error}</p>}
+
+          {!loading && !error && products.length === 0 && (
+            <p>No products available yet.</p>
+          )}
+
+          <div className="product-grid">
+            {products.map((product) => (
+              <div className="product-card" key={product._id}>
+                <div className="product-image-placeholder">
+                  Product Image
+                </div>
+
+                <div className="product-info">
+                  <p className="product-category">
+                    {product.category}
+                  </p>
+
+                  <h3>{product.name}</h3>
+
+                  <p className="product-brand">
+                    {product.brand}
+                  </p>
+
+                  <div className="product-price">
+                    <strong>QAR {product.price}</strong>
+
+                    {product.compareAtPrice && (
+                      <span>
+                        QAR {product.compareAtPrice}
+                      </span>
+                    )}
+                  </div>
+
+                  <button className="add-cart-btn">
+                    Add to Cart
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </>
   );
 }
 
