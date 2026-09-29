@@ -64,9 +64,19 @@ function App() {
           <div className="product-grid">
             {products.map((product) => (
               <div className="product-card" key={product._id}>
-                <div className="product-image-placeholder">
-                  Product Image
-                </div>
+                <div className="product-image-wrapper">
+              {product.images && product.images.length > 0 ? (
+               <img
+             src={product.images[0]}
+           alt={product.name}
+      className="product-image"
+    />
+  ) : (
+    <div className="product-image-placeholder">
+      Product Image
+    </div>
+  )}
+</div>
 
                 <div className="product-info">
                   <p className="product-category">
