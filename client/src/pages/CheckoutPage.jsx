@@ -1,9 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
 function CheckoutPage() {
-  const { cartItems, cartSubtotal } = useCart();
+  const {
+    cartItems,
+    cartSubtotal,
+    clearCart,
+  } = useCart();
+
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -15,6 +21,9 @@ function CheckoutPage() {
     paymentMethod: "cod",
   });
 
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -24,11 +33,72 @@ function CheckoutPage() {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    console.log("Checkout data:", formData);
-    console.log("Cart items:", cartItems);
+    if (cartItems.length === 0) {
+      setSubmitError("Your cart is empty.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setSubmitError("");
+
+      const orderData = {
+        customer: {
+          fullName: formData.fullName.trim(),
+          phone: formData.phone.trim(),
+          email: formData.email.trim(),
+        },
+
+        delivery: {
+          area: formData.area,
+          address: formData.address.trim(),
+          notes: formData.notes.trim(),
+        },
+
+        items: cartItems.map((item) => ({
+          product: item._id,
+          quantity: item.quantity,
+        })),
+
+        paymentMethod: formData.paymentMethod,
+      };
+
+      const response = await fetch(
+        "http://localhost:5000/api/orders",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(orderData),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to place order"
+        );
+      }
+
+      const orderId = data.order._id;
+
+      clearCart();
+
+      navigate(`/order-success/${orderId}`, {
+        replace: true,
+      });
+    } catch (error) {
+      setSubmitError(
+        error.message || "Something went wrong"
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (cartItems.length === 0) {
@@ -37,9 +107,14 @@ function CheckoutPage() {
         <div className="empty-cart">
           <h1>Your cart is empty</h1>
 
-          <p>Add some products before continuing to checkout.</p>
+          <p>
+            Add some products before continuing to checkout.
+          </p>
 
-          <Link to="/" className="continue-shopping-btn">
+          <Link
+            to="/"
+            className="continue-shopping-btn"
+          >
             Continue Shopping
           </Link>
         </div>
@@ -50,7 +125,10 @@ function CheckoutPage() {
   return (
     <main className="checkout-page">
       <div className="checkout-heading">
-        <p className="section-eyebrow">SECURE CHECKOUT</p>
+        <p className="section-eyebrow">
+          SECURE CHECKOUT
+        </p>
+
         <h1>Checkout</h1>
       </div>
 
@@ -59,6 +137,7 @@ function CheckoutPage() {
         onSubmit={handleSubmit}
       >
         <div className="checkout-form">
+          {/* Contact Information */}
           <section className="checkout-section">
             <h2>Contact Information</h2>
 
@@ -90,7 +169,7 @@ function CheckoutPage() {
                   type="tel"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="+974"
+                  placeholder="+974 5555 5555"
                   required
                 />
               </div>
@@ -112,6 +191,7 @@ function CheckoutPage() {
             </div>
           </section>
 
+          {/* Delivery Information */}
           <section className="checkout-section">
             <h2>Delivery Information</h2>
 
@@ -199,6 +279,7 @@ function CheckoutPage() {
             </div>
           </section>
 
+          {/* Payment Method */}
           <section className="checkout-section">
             <h2>Payment Method</h2>
 
@@ -215,7 +296,9 @@ function CheckoutPage() {
 
               <div>
                 <strong>Cash on Delivery</strong>
-                <p>Pay when your order arrives.</p>
+                <p>
+                  Pay when your order arrives.
+                </p>
               </div>
             </label>
 
@@ -233,14 +316,15 @@ function CheckoutPage() {
               <div>
                 <strong>Online Payment</strong>
                 <p>
-                  Card/payment gateway integration will
-                  be added later.
+                  Online payment integration will be
+                  added later.
                 </p>
               </div>
             </label>
           </section>
         </div>
 
+        {/* Order Summary */}
         <aside className="checkout-summary">
           <h2>Order Summary</h2>
 
@@ -252,10 +336,7 @@ function CheckoutPage() {
               >
                 <div>
                   <strong>{item.name}</strong>
-
-                  <p>
-                    Qty: {item.quantity}
-                  </p>
+                  <p>Qty: {item.quantity}</p>
                 </div>
 
                 <span>
@@ -279,17 +360,25 @@ function CheckoutPage() {
 
           <div className="summary-total">
             <span>Total</span>
-
             <strong>
               QAR {cartSubtotal}
             </strong>
           </div>
 
+          {submitError && (
+            <p className="checkout-error">
+              {submitError}
+            </p>
+          )}
+
           <button
             type="submit"
             className="place-order-btn"
+            disabled={submitting}
           >
-            Place Order
+            {submitting
+              ? "Placing Order..."
+              : "Place Order"}
           </button>
 
           <Link
