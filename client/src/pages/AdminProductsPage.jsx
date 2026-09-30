@@ -10,7 +10,7 @@ function AdminProductsPage() {
     const fetchProducts = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/products"
+          "http://localhost:5000/api/products/admin/all"
         );
 
         const data = await response.json();

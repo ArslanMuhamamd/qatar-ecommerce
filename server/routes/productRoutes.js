@@ -4,9 +4,12 @@ import Product from "../models/Product.js";
 const router = express.Router();
 
 // GET all products
+// GET active products for customers
 router.get("/", async (req, res) => {
   try {
-    const products = await Product.find();
+    const products = await Product.find({
+      isActive: true,
+    });
 
     res.status(200).json(products);
   } catch (error) {
@@ -17,11 +20,29 @@ router.get("/", async (req, res) => {
   }
 });
 
+// GET all products for admin
+router.get("/admin/all", async (req, res) => {
+  try {
+    const products = await Product.find().sort({
+      createdAt: -1,
+    });
+
+    res.status(200).json(products);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to fetch admin products",
+      error: error.message,
+    });
+  }
+});
+
 // GET one product by slug
 router.get("/slug/:slug", async (req, res) => {
   try {
     const product = await Product.findOne({
-      slug: req.params.slug,
+  slug: req.params.slug,
+  isActive: true,
+
     });
 
     if (!product) {
@@ -56,7 +77,9 @@ router.post("/", async (req, res) => {
 // GET one product by ID
 router.get("/:id", async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findById(
+      req.params.id
+    );
 
     if (!product) {
       return res.status(404).json({
@@ -103,7 +126,9 @@ router.put("/:id", async (req, res) => {
 // DELETE a product
 router.delete("/:id", async (req, res) => {
   try {
-    const product = await Product.findByIdAndDelete(req.params.id);
+    const product = await Product.findByIdAndDelete(
+      req.params.id
+    );
 
     if (!product) {
       return res.status(404).json({
