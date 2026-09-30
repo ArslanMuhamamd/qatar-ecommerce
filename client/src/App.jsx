@@ -16,6 +16,7 @@ import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 import AdminOrdersPage from "./pages/AdminOrdersPage";
+import AdminOrderDetailsPage from "./pages/AdminOrderDetailsPage";
 
 function App() {
 
@@ -186,6 +187,13 @@ function App() {
   path="/admin/orders"
   element={<AdminOrdersPage />}
 />
+
+
+<Route
+  path="/admin/orders/:orderId"
+  element={<AdminOrderDetailsPage />}
+/>
+
 
       </Routes>
     </>

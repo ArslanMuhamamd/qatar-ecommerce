@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 function AdminOrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -69,10 +70,12 @@ function AdminOrdersPage() {
       ) : (
         <div className="admin-orders-list">
           {orders.map((order) => (
-            <div
-              className="admin-order-card"
-              key={order._id}
-            >
+        <Link
+            to={`/admin/orders/${order._id}`}
+            className="admin-order-card"
+            key={order._id}
+  >
+            
               <div>
                 <span>Order ID</span>
                 <strong>{order._id}</strong>
@@ -116,7 +119,7 @@ function AdminOrdersPage() {
                   ).toLocaleString()}
                 </strong>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
