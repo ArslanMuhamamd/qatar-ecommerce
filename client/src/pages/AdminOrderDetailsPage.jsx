@@ -26,6 +26,12 @@ function AdminOrderDetailsPage() {
   const [paymentStatusError, setPaymentStatusError] =
     useState("");
 
+    const [cancellingOrder, setCancellingOrder] =
+  useState(false);
+
+const [cancelError, setCancelError] =
+  useState("");
+
   useEffect(() => {
     const fetchOrder = async () => {
       try {
@@ -128,6 +134,43 @@ function AdminOrderDetailsPage() {
       setUpdatingPaymentStatus(false);
     }
   };
+
+
+  const handleCancelOrder = async () => {
+  const confirmed = window.confirm(
+    "Cancel this order? The product stock will be restored."
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    setCancellingOrder(true);
+    setCancelError("");
+
+    const response = await fetch(
+      `http://localhost:5000/api/orders/${orderId}/cancel`,
+      {
+        method: "PATCH",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Failed to cancel order"
+      );
+    }
+
+    setOrder(data.order);
+  } catch (error) {
+    setCancelError(error.message);
+  } finally {
+    setCancellingOrder(false);
+  }
+};
 
   if (loading) {
     return (
@@ -239,57 +282,64 @@ function AdminOrderDetailsPage() {
       </div>
 
       <section className="admin-detail-card admin-status-card">
-        <h2>Update Order Status</h2>
+  <h2>Update Order Status</h2>
 
-        <div className="admin-status-controls">
-          <select
-            value={selectedStatus}
-            onChange={(event) =>
-              setSelectedStatus(event.target.value)
-            }
-            disabled={updatingStatus}
-          >
-            <option value="pending">
-              Pending
-            </option>
+  {order.orderStatus === "cancelled" ? (
+    <p>
+      This order has been cancelled. Its stock has
+      already been restored.
+    </p>
+  ) : (
+    <div className="admin-status-controls">
+      <select
+        value={selectedStatus}
+        onChange={(event) =>
+          setSelectedStatus(event.target.value)
+        }
+        disabled={updatingStatus}
+      >
+        <option value="pending">
+          Pending
+        </option>
 
-            <option value="confirmed">
-              Confirmed
-            </option>
+        <option value="confirmed">
+          Confirmed
+        </option>
 
-            <option value="preparing">
-              Preparing
-            </option>
+        <option value="preparing">
+          Preparing
+        </option>
 
-            <option value="out-for-delivery">
-              Out for Delivery
-            </option>
+        <option value="out-for-delivery">
+          Out for Delivery
+        </option>
 
-            <option value="delivered">
-              Delivered
-            </option>
-          </select>
+        <option value="delivered">
+          Delivered
+        </option>
+      </select>
 
-          <button
-            type="button"
-            onClick={handleStatusUpdate}
-            disabled={
-              updatingStatus ||
-              selectedStatus === order.orderStatus
-            }
-          >
-            {updatingStatus
-              ? "Updating..."
-              : "Update Status"}
-          </button>
-        </div>
+      <button
+        type="button"
+        onClick={handleStatusUpdate}
+        disabled={
+          updatingStatus ||
+          selectedStatus === order.orderStatus
+        }
+      >
+        {updatingStatus
+          ? "Updating..."
+          : "Update Status"}
+      </button>
+    </div>
+  )}
 
-        {statusError && (
-          <p className="checkout-error">
-            {statusError}
-          </p>
-        )}
-      </section>
+  {statusError && (
+    <p className="checkout-error">
+      {statusError}
+    </p>
+  )}
+</section>
 
       <section className="admin-detail-card admin-status-card">
         <h2>Update Payment Status</h2>
@@ -342,6 +392,42 @@ function AdminOrderDetailsPage() {
           </p>
         )}
       </section>
+
+      <section className="admin-detail-card admin-cancel-card">
+  <h2>Cancel Order</h2>
+
+  {order.orderStatus === "cancelled" ? (
+    <p>This order is already cancelled.</p>
+  ) : order.orderStatus === "delivered" ? (
+    <p>
+      Delivered orders cannot be cancelled.
+    </p>
+  ) : (
+    <>
+      <p>
+        Cancelling this order will restore the ordered
+        quantity back into product stock.
+      </p>
+
+      <button
+        type="button"
+        className="admin-cancel-order-btn"
+        onClick={handleCancelOrder}
+        disabled={cancellingOrder}
+      >
+        {cancellingOrder
+          ? "Cancelling..."
+          : "Cancel Order"}
+      </button>
+    </>
+  )}
+
+  {cancelError && (
+    <p className="checkout-error">
+      {cancelError}
+    </p>
+  )}
+</section>
 
       <section className="admin-detail-card admin-order-items">
         <h2>Items</h2>
