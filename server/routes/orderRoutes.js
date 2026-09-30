@@ -21,13 +21,15 @@ router.post("/", async (req, res) => {
     // Basic validation
     if (!customer?.fullName || !customer?.phone) {
       return res.status(400).json({
-        message: "Customer name and phone number are required",
+        message:
+          "Customer name and phone number are required",
       });
     }
 
     if (!delivery?.area || !delivery?.address) {
       return res.status(400).json({
-        message: "Delivery area and address are required",
+        message:
+          "Delivery area and address are required",
       });
     }
 
@@ -37,7 +39,8 @@ router.post("/", async (req, res) => {
       items.length === 0
     ) {
       return res.status(400).json({
-        message: "Order must contain at least one product",
+        message:
+          "Order must contain at least one product",
       });
     }
 
@@ -83,7 +86,6 @@ router.post("/", async (req, res) => {
       }
 
       const orderItems = [];
-
       let subtotal = 0;
 
       for (const product of products) {
@@ -97,10 +99,7 @@ router.post("/", async (req, res) => {
           );
         }
 
-        const itemTotal =
-          product.price * quantity;
-
-        subtotal += itemTotal;
+        subtotal += product.price * quantity;
 
         orderItems.push({
           product: product._id,
@@ -124,9 +123,7 @@ router.post("/", async (req, res) => {
       }
 
       const deliveryFee = 0;
-
-      const total =
-        subtotal + deliveryFee;
+      const total = subtotal + deliveryFee;
 
       const orders = await Order.create(
         [
@@ -175,24 +172,44 @@ router.post("/", async (req, res) => {
         : 500;
 
     res.status(statusCode).json({
-      message: error.message || "Failed to create order",
+      message:
+        error.message || "Failed to create order",
     });
   } finally {
     await session.endSession();
   }
 });
 
+// GET all orders
+router.get("/", async (req, res) => {
+  try {
+    const orders = await Order.find().sort({
+      createdAt: -1,
+    });
+
+    res.status(200).json(orders);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to fetch orders",
+      error: error.message,
+    });
+  }
+});
 
 // GET one order by ID
 router.get("/:id", async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(req.params.id)
+    ) {
       return res.status(400).json({
         message: "Invalid order ID",
       });
     }
 
-    const order = await Order.findById(req.params.id);
+    const order = await Order.findById(
+      req.params.id
+    );
 
     if (!order) {
       return res.status(404).json({
