@@ -8,6 +8,15 @@ function AdminOrderDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [selectedStatus, setSelectedStatus] =
+    useState("");
+
+  const [updatingStatus, setUpdatingStatus] =
+    useState(false);
+
+  const [statusError, setStatusError] =
+    useState("");
+
   useEffect(() => {
     const fetchOrder = async () => {
       try {
@@ -24,6 +33,7 @@ function AdminOrderDetailsPage() {
         }
 
         setOrder(data);
+        setSelectedStatus(data.orderStatus);
       } catch (error) {
         setError(error.message);
       } finally {
@@ -33,6 +43,42 @@ function AdminOrderDetailsPage() {
 
     fetchOrder();
   }, [orderId]);
+
+  const handleStatusUpdate = async () => {
+    try {
+      setUpdatingStatus(true);
+      setStatusError("");
+
+      const response = await fetch(
+        `http://localhost:5000/api/orders/${orderId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            orderStatus: selectedStatus,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to update order status"
+        );
+      }
+
+      setOrder(data.order);
+      setSelectedStatus(data.order.orderStatus);
+    } catch (error) {
+      setStatusError(error.message);
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -46,6 +92,7 @@ function AdminOrderDetailsPage() {
     return (
       <main className="admin-order-details-page">
         <h1>Order not found</h1>
+
         <p>{error}</p>
 
         <Link to="/admin/orders">
@@ -142,6 +189,59 @@ function AdminOrderDetailsPage() {
         </section>
       </div>
 
+      <section className="admin-detail-card admin-status-card">
+        <h2>Update Order Status</h2>
+
+        <div className="admin-status-controls">
+          <select
+            value={selectedStatus}
+            onChange={(event) =>
+              setSelectedStatus(event.target.value)
+            }
+            disabled={updatingStatus}
+          >
+            <option value="pending">
+              Pending
+            </option>
+
+            <option value="confirmed">
+              Confirmed
+            </option>
+
+            <option value="preparing">
+              Preparing
+            </option>
+
+            <option value="out-for-delivery">
+              Out for Delivery
+            </option>
+
+            <option value="delivered">
+              Delivered
+            </option>
+          </select>
+
+          <button
+            type="button"
+            onClick={handleStatusUpdate}
+            disabled={
+              updatingStatus ||
+              selectedStatus === order.orderStatus
+            }
+          >
+            {updatingStatus
+              ? "Updating..."
+              : "Update Status"}
+          </button>
+        </div>
+
+        {statusError && (
+          <p className="checkout-error">
+            {statusError}
+          </p>
+        )}
+      </section>
+
       <section className="admin-detail-card admin-order-items">
         <h2>Items</h2>
 
@@ -163,7 +263,9 @@ function AdminOrderDetailsPage() {
 
         <div className="summary-row">
           <span>Subtotal</span>
-          <strong>QAR {order.subtotal}</strong>
+          <strong>
+            QAR {order.subtotal}
+          </strong>
         </div>
 
         <div className="summary-row">
@@ -175,7 +277,9 @@ function AdminOrderDetailsPage() {
 
         <div className="summary-total">
           <span>Total</span>
-          <strong>QAR {order.total}</strong>
+          <strong>
+            QAR {order.total}
+          </strong>
         </div>
       </section>
     </main>

@@ -1738,3 +1738,49 @@ main {
     font-size: 30px;
   }
 }
+
+
+.admin-status-card {
+  margin-bottom: 18px;
+}
+
+.admin-status-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.admin-status-controls select {
+  min-width: 220px;
+  padding: 12px 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.admin-status-controls button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #111;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-status-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .admin-status-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-status-controls select {
+    width: 100%;
+  }
+}
