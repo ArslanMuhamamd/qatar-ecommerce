@@ -1,0 +1,127 @@
+import { useEffect, useState } from "react";
+
+function AdminOrdersPage() {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/orders"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to fetch orders"
+          );
+        }
+
+        setOrders(data);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, []);
+
+  if (loading) {
+    return (
+      <main className="admin-orders-page">
+        <h1>Orders</h1>
+        <p>Loading orders...</p>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="admin-orders-page">
+        <h1>Orders</h1>
+        <p>{error}</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="admin-orders-page">
+      <div className="admin-orders-heading">
+        <p className="section-eyebrow">
+          ADMIN
+        </p>
+
+        <h1>Orders</h1>
+
+        <p>
+          {orders.length} order
+          {orders.length === 1 ? "" : "s"} found
+        </p>
+      </div>
+
+      {orders.length === 0 ? (
+        <p>No orders found.</p>
+      ) : (
+        <div className="admin-orders-list">
+          {orders.map((order) => (
+            <div
+              className="admin-order-card"
+              key={order._id}
+            >
+              <div>
+                <span>Order ID</span>
+                <strong>{order._id}</strong>
+              </div>
+
+              <div>
+                <span>Customer</span>
+                <strong>
+                  {order.customer.fullName}
+                </strong>
+              </div>
+
+              <div>
+                <span>Total</span>
+                <strong>
+                  QAR {order.total}
+                </strong>
+              </div>
+
+              <div>
+                <span>Payment</span>
+                <strong>
+                  {order.paymentMethod === "cod"
+                    ? "Cash on Delivery"
+                    : "Online Payment"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Status</span>
+                <strong>
+                  {order.orderStatus}
+                </strong>
+              </div>
+
+              <div>
+                <span>Date</span>
+                <strong>
+                  {new Date(
+                    order.createdAt
+                  ).toLocaleString()}
+                </strong>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
+
+export default AdminOrdersPage;

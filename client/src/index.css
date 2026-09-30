@@ -1541,3 +1541,85 @@ main {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+
+
+/* Admin Orders Page */
+
+.admin-orders-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.admin-orders-heading {
+  margin-bottom: 32px;
+}
+
+.admin-orders-heading h1 {
+  margin: 6px 0 8px;
+  font-size: 36px;
+}
+
+.admin-orders-heading p:last-child {
+  color: #666;
+}
+
+.admin-orders-list {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-order-card {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 1.5fr)
+    minmax(140px, 1fr)
+    minmax(100px, 0.7fr)
+    minmax(150px, 1fr)
+    minmax(100px, 0.7fr)
+    minmax(180px, 1fr);
+
+  gap: 20px;
+  align-items: center;
+
+  padding: 22px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-order-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-order-card span {
+  font-size: 12px;
+  color: #777;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-order-card strong {
+  font-size: 14px;
+  word-break: break-word;
+}
+
+@media (max-width: 1000px) {
+  .admin-order-card {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-orders-page {
+    padding: 32px 16px 60px;
+  }
+
+  .admin-order-card {
+    grid-template-columns: 1fr;
+  }
+}
