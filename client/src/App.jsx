@@ -19,6 +19,7 @@ import AdminOrdersPage from "./pages/AdminOrdersPage";
 import AdminOrderDetailsPage from "./pages/AdminOrderDetailsPage";
 import AdminProductsPage from "./pages/AdminProductsPage";
 import AdminAddProductPage from "./pages/AdminAddProductPage";
+import AdminEditProductPage from "./pages/AdminEditProductPage";
 
 function App() {
 
@@ -207,6 +208,13 @@ function App() {
   path="/admin/products/new"
   element={<AdminAddProductPage />}
 />
+
+
+<Route
+  path="/admin/products/:productId/edit"
+  element={<AdminEditProductPage />}
+/>
+
 
       </Routes>
     </>
