@@ -1,7 +1,9 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 
+
 import Admin from "../models/Admin.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -60,6 +62,14 @@ router.post("/login", async (req, res) => {
       error: error.message,
     });
   }
+});
+
+
+// GET logged-in admin
+router.get("/me", adminAuth, async (req, res) => {
+  res.status(200).json({
+    admin: req.admin,
+  });
 });
 
 export default router;
