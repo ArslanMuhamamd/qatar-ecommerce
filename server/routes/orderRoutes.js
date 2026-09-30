@@ -282,4 +282,60 @@ router.patch("/:id/status", async (req, res) => {
 });
 
 
+
+// UPDATE payment status
+router.patch("/:id/payment-status", async (req, res) => {
+  try {
+    const { paymentStatus } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    const allowedStatuses = [
+      "pending",
+      "paid",
+      "failed",
+      "refunded",
+    ];
+
+    if (!allowedStatuses.includes(paymentStatus)) {
+      return res.status(400).json({
+        message: "Invalid payment status",
+      });
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      {
+        paymentStatus,
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    res.status(200).json({
+      message: "Payment status updated successfully",
+      order,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to update payment status",
+      error: error.message,
+    });
+  }
+});
+
+
+
 export default router;
