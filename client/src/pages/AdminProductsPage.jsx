@@ -79,10 +79,13 @@ function AdminProductsPage() {
       ) : (
         <div className="admin-products-list">
           {products.map((product) => (
-            <div
-              className="admin-product-card"
-              key={product._id}
-            >
+            <Link
+                to={`/admin/products/${product._id}/edit`}
+                className="admin-product-card"
+                key={product._id}
+  >
+
+
               <img
                 src={
                   product.images?.[0] ||
@@ -121,7 +124,7 @@ function AdminProductsPage() {
                     : "Inactive"}
                 </strong>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
