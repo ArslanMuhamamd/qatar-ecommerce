@@ -226,4 +226,60 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+
+// UPDATE order status
+router.patch("/:id/status", async (req, res) => {
+  try {
+    const { orderStatus } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    const allowedStatuses = [
+      "pending",
+      "confirmed",
+      "preparing",
+      "out-for-delivery",
+      "delivered",
+    ];
+
+    if (!allowedStatuses.includes(orderStatus)) {
+      return res.status(400).json({
+        message: "Invalid order status",
+      });
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      {
+        orderStatus,
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    res.status(200).json({
+      message: "Order status updated successfully",
+      order,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to update order status",
+      error: error.message,
+    });
+  }
+});
+
+
 export default router;
