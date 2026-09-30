@@ -20,7 +20,7 @@ import AdminOrderDetailsPage from "./pages/AdminOrderDetailsPage";
 import AdminProductsPage from "./pages/AdminProductsPage";
 import AdminAddProductPage from "./pages/AdminAddProductPage";
 import AdminEditProductPage from "./pages/AdminEditProductPage";
-
+import AdminLoginPage from "./pages/AdminLoginPage";
 function App() {
 
   const location = useLocation()
@@ -213,6 +213,11 @@ function App() {
 <Route
   path="/admin/products/:productId/edit"
   element={<AdminEditProductPage />}
+/>
+
+<Route
+  path="/admin/login"
+  element={<AdminLoginPage />}
 />
 
 
