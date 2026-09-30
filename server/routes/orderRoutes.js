@@ -228,6 +228,7 @@ router.get("/:id", async (req, res) => {
 
 
 // UPDATE order status
+// UPDATE order status
 router.patch("/:id/status", async (req, res) => {
   try {
     const { orderStatus } = req.body;
@@ -252,22 +253,24 @@ router.patch("/:id/status", async (req, res) => {
       });
     }
 
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      {
-        orderStatus,
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    const order = await Order.findById(req.params.id);
 
     if (!order) {
       return res.status(404).json({
         message: "Order not found",
       });
     }
+
+    if (order.orderStatus === "cancelled") {
+      return res.status(400).json({
+        message:
+          "Cancelled orders cannot be updated",
+      });
+    }
+
+    order.orderStatus = orderStatus;
+
+    await order.save();
 
     res.status(200).json({
       message: "Order status updated successfully",
