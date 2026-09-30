@@ -182,4 +182,31 @@ router.post("/", async (req, res) => {
   }
 });
 
+
+// GET one order by ID
+router.get("/:id", async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    res.status(200).json(order);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to fetch order",
+      error: error.message,
+    });
+  }
+});
+
 export default router;
