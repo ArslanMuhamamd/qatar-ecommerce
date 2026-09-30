@@ -337,5 +337,93 @@ router.patch("/:id/payment-status", async (req, res) => {
 });
 
 
+// CANCEL order and restore product stock
+router.patch("/:id/cancel", async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({
+      message: "Invalid order ID",
+    });
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let cancelledOrder;
+
+    await session.withTransaction(async () => {
+      const order = await Order.findById(
+        req.params.id
+      ).session(session);
+
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (order.orderStatus === "cancelled") {
+        const error = new Error(
+          "Order is already cancelled"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (order.orderStatus === "delivered") {
+        const error = new Error(
+          "Delivered orders cannot be cancelled"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // Restore stock for every item
+      for (const item of order.items) {
+        const result = await Product.updateOne(
+          {
+            _id: item.product,
+          },
+          {
+            $inc: {
+              stock: item.quantity,
+            },
+          },
+          {
+            session,
+          }
+        );
+
+        if (result.matchedCount !== 1) {
+          throw new Error(
+            `Product ${item.name} could not be found`
+          );
+        }
+      }
+
+      order.orderStatus = "cancelled";
+
+      await order.save({
+        session,
+      });
+
+      cancelledOrder = order;
+    });
+
+    res.status(200).json({
+      message:
+        "Order cancelled and stock restored successfully",
+      order: cancelledOrder,
+    });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({
+      message:
+        error.message || "Failed to cancel order",
+    });
+  } finally {
+    await session.endSession();
+  }
+});
+
+
 
 export default router;
