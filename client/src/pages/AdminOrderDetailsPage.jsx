@@ -11,10 +11,19 @@ function AdminOrderDetailsPage() {
   const [selectedStatus, setSelectedStatus] =
     useState("");
 
+  const [selectedPaymentStatus, setSelectedPaymentStatus] =
+    useState("");
+
   const [updatingStatus, setUpdatingStatus] =
     useState(false);
 
+  const [updatingPaymentStatus, setUpdatingPaymentStatus] =
+    useState(false);
+
   const [statusError, setStatusError] =
+    useState("");
+
+  const [paymentStatusError, setPaymentStatusError] =
     useState("");
 
   useEffect(() => {
@@ -34,6 +43,7 @@ function AdminOrderDetailsPage() {
 
         setOrder(data);
         setSelectedStatus(data.orderStatus);
+        setSelectedPaymentStatus(data.paymentStatus);
       } catch (error) {
         setError(error.message);
       } finally {
@@ -77,6 +87,45 @@ function AdminOrderDetailsPage() {
       setStatusError(error.message);
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handlePaymentStatusUpdate = async () => {
+    try {
+      setUpdatingPaymentStatus(true);
+      setPaymentStatusError("");
+
+      const response = await fetch(
+        `http://localhost:5000/api/orders/${orderId}/payment-status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            paymentStatus: selectedPaymentStatus,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to update payment status"
+        );
+      }
+
+      setOrder(data.order);
+
+      setSelectedPaymentStatus(
+        data.order.paymentStatus
+      );
+    } catch (error) {
+      setPaymentStatusError(error.message);
+    } finally {
+      setUpdatingPaymentStatus(false);
     }
   };
 
@@ -242,6 +291,58 @@ function AdminOrderDetailsPage() {
         )}
       </section>
 
+      <section className="admin-detail-card admin-status-card">
+        <h2>Update Payment Status</h2>
+
+        <div className="admin-status-controls">
+          <select
+            value={selectedPaymentStatus}
+            onChange={(event) =>
+              setSelectedPaymentStatus(
+                event.target.value
+              )
+            }
+            disabled={updatingPaymentStatus}
+          >
+            <option value="pending">
+              Pending
+            </option>
+
+            <option value="paid">
+              Paid
+            </option>
+
+            <option value="failed">
+              Failed
+            </option>
+
+            <option value="refunded">
+              Refunded
+            </option>
+          </select>
+
+          <button
+            type="button"
+            onClick={handlePaymentStatusUpdate}
+            disabled={
+              updatingPaymentStatus ||
+              selectedPaymentStatus ===
+                order.paymentStatus
+            }
+          >
+            {updatingPaymentStatus
+              ? "Updating..."
+              : "Update Payment"}
+          </button>
+        </div>
+
+        {paymentStatusError && (
+          <p className="checkout-error">
+            {paymentStatusError}
+          </p>
+        )}
+      </section>
+
       <section className="admin-detail-card admin-order-items">
         <h2>Items</h2>
 
@@ -252,7 +353,9 @@ function AdminOrderDetailsPage() {
           >
             <div>
               <strong>{item.name}</strong>
-              <p>Quantity: {item.quantity}</p>
+              <p>
+                Quantity: {item.quantity}
+              </p>
             </div>
 
             <span>
