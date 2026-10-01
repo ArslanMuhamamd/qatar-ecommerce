@@ -1,10 +1,22 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+
 
 function AdminOrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [searchParams] = useSearchParams();
+
+const showPendingOnly =
+  searchParams.get("status") === "pending";
+
+const visibleOrders = showPendingOnly
+  ? orders.filter(
+      (order) => order.orderStatus === "pending"
+    )
+  : orders;
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -76,7 +88,7 @@ function AdminOrdersPage() {
         <p>No orders found.</p>
       ) : (
         <div className="admin-orders-list">
-          {orders.map((order) => (
+          {visibleOrders.map((order) => (
         <Link
             to={`/admin/orders/${order._id}`}
             className="admin-order-card"

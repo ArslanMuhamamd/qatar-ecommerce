@@ -1,10 +1,28 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+
 
 function AdminProductsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+
+  const [searchParams] = useSearchParams();
+
+const productFilter = searchParams.get("filter");
+
+const visibleProducts = products.filter((product) => {
+  if (productFilter === "active") {
+    return product.isActive;
+  }
+
+  if (productFilter === "low-stock") {
+    return product.isActive && product.stock <= 10;
+  }
+
+  return true;
+});
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -85,7 +103,7 @@ const response = await fetch(
         <p>No products found.</p>
       ) : (
         <div className="admin-products-list">
-          {products.map((product) => (
+          {visibleProducts.map((product) => (
             <Link
                 to={`/admin/products/${product._id}/edit`}
                 className="admin-product-card"

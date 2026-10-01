@@ -111,19 +111,21 @@ function AdminDashboardPage() {
 
       <div className="admin-dashboard-grid">
   <Link
-    to="/admin/orders"
-    className="admin-dashboard-card"
+to="/admin/orders"  
+  className="admin-dashboard-card"
   >
     <span>Total Orders</span>
     <strong>{orders.length}</strong>
   </Link>
 
   <Link
-    to="/admin/orders"
-    className="admin-dashboard-card"
-  >
-    <span>Pending Orders</span>
-    <strong>{pendingOrders}</strong>
+    
+  to="/admin/orders?status=pending"
+  className="admin-dashboard-card"
+>
+  <span>Pending Orders</span>
+  <strong>{pendingOrders}</strong>
+
   </Link>
 
   <Link
@@ -135,19 +137,19 @@ function AdminDashboardPage() {
   </Link>
 
   <Link
-    to="/admin/products"
-    className="admin-dashboard-card"
-  >
-    <span>Active Products</span>
-    <strong>{activeProducts}</strong>
+    to="/admin/products?filter=active"
+  className="admin-dashboard-card"
+>
+  <span>Active Products</span>
+  <strong>{activeProducts}</strong>
   </Link>
 
   <Link
-    to="/admin/products"
-    className="admin-dashboard-card"
-  >
-    <span>Low Stock</span>
-    <strong>{lowStockProducts.length}</strong>
+    to="/admin/products?filter=low-stock"
+  className="admin-dashboard-card"
+>
+  <span>Low Stock</span>
+  <strong>{lowStockProducts.length}</strong>
   </Link>
 </div>
 
