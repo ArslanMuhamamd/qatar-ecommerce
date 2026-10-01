@@ -65,18 +65,21 @@ const [cancelError, setCancelError] =
       setUpdatingStatus(true);
       setStatusError("");
 
+
+      const token = localStorage.getItem("adminToken");
+      
       const response = await fetch(
         `http://localhost:5000/api/orders/${orderId}/status`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             orderStatus: selectedStatus,
           }),
-        }
-      );
+        })
 
       const data = await response.json();
 
@@ -101,18 +104,20 @@ const [cancelError, setCancelError] =
       setUpdatingPaymentStatus(true);
       setPaymentStatusError("");
 
+      const token = localStorage.getItem("adminToken");
+
       const response = await fetch(
         `http://localhost:5000/api/orders/${orderId}/payment-status`,
         {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            paymentStatus: selectedPaymentStatus,
-          }),
-        }
-      );
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          paymentStatus: selectedPaymentStatus,
+        }),
+      })
 
       const data = await response.json();
 
@@ -149,13 +154,16 @@ const [cancelError, setCancelError] =
     setCancellingOrder(true);
     setCancelError("");
 
+    const token = localStorage.getItem("adminToken");
     const response = await fetch(
-      `http://localhost:5000/api/orders/${orderId}/cancel`,
-      {
-        method: "PATCH",
-      }
-    );
-
+  `http://localhost:5000/api/orders/${orderId}/cancel`,
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
     const data = await response.json();
 
     if (!response.ok) {
