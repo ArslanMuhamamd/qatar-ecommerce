@@ -130,6 +130,13 @@ const orderSchema = new mongoose.Schema(
       ],
       default: "pending",
     },
+
+    confirmationTokenHash: {
+    type: String,
+    select: false,
+  },
+
+
   },
   {
     timestamps: true,

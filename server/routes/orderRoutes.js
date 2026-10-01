@@ -1,5 +1,6 @@
 import express from "express";
 import mongoose from "mongoose";
+import crypto from "crypto";
 
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
@@ -71,6 +72,14 @@ router.post("/", async (req, res) => {
     const productIds = [...requestedItems.keys()];
 
     let createdOrder;
+    const confirmationToken =
+  crypto.randomBytes(32).toString("hex");
+
+   const confirmationTokenHash =
+  crypto
+    .createHash("sha256")
+    .update(confirmationToken)
+    .digest("hex");
 
     await session.withTransaction(async () => {
       const products = await Product.find({
@@ -151,6 +160,8 @@ router.post("/", async (req, res) => {
 
             paymentStatus: "pending",
             orderStatus: "pending",
+
+            confirmationTokenHash,
           },
         ],
         {
@@ -161,10 +172,16 @@ router.post("/", async (req, res) => {
       createdOrder = orders[0];
     });
 
-    res.status(201).json({
-      message: "Order created successfully",
-      order: createdOrder,
-    });
+    const {
+  confirmationTokenHash: _confirmationTokenHash,
+  ...safeOrder
+      } = createdOrder.toObject();
+
+      res.status(201).json({
+        message: "Order created successfully",
+        order: safeOrder,
+        confirmationToken,
+      });
   } catch (error) {
     const statusCode =
       error.message.includes("available") ||
@@ -182,6 +199,7 @@ router.post("/", async (req, res) => {
 });
 
 // GET all orders
+// GET all orders - admin only
 router.get("/", adminAuth, async (req, res) => {
   try {
     const orders = await Order.find().sort({
@@ -197,8 +215,52 @@ router.get("/", adminAuth, async (req, res) => {
   }
 });
 
-// GET one order by ID
-router.get("/:id", async (req, res) => {
+// GET customer order confirmation securely
+router.post("/:id/confirmation", async (req, res) => {
+  try {
+    const { confirmationToken } = req.body || {};
+
+    if (
+      !mongoose.Types.ObjectId.isValid(req.params.id)
+    ) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    if (!confirmationToken) {
+      return res.status(401).json({
+        message: "Confirmation token is required",
+      });
+    }
+
+    const confirmationTokenHash = crypto
+      .createHash("sha256")
+      .update(confirmationToken)
+      .digest("hex");
+
+    const order = await Order.findOne({
+      _id: req.params.id,
+      confirmationTokenHash,
+    });
+
+    if (!order) {
+      return res.status(401).json({
+        message: "Invalid order confirmation token",
+      });
+    }
+
+    res.status(200).json(order);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to fetch order confirmation",
+      error: error.message,
+    });
+  }
+});
+
+// GET one order by ID - admin only
+router.get("/:id", adminAuth, async (req, res) => {
   try {
     if (
       !mongoose.Types.ObjectId.isValid(req.params.id)
