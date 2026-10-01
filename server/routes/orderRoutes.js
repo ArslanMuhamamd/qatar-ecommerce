@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -181,7 +182,7 @@ router.post("/", async (req, res) => {
 });
 
 // GET all orders
-router.get("/", async (req, res) => {
+router.get("/", adminAuth, async (req, res) => {
   try {
     const orders = await Order.find().sort({
       createdAt: -1,
@@ -229,7 +230,7 @@ router.get("/:id", async (req, res) => {
 
 // UPDATE order status
 // UPDATE order status
-router.patch("/:id/status", async (req, res) => {
+router.patch("/:id/status", adminAuth, async (req, res) => {
   try {
     const { orderStatus } = req.body;
 
@@ -287,7 +288,10 @@ router.patch("/:id/status", async (req, res) => {
 
 
 // UPDATE payment status
-router.patch("/:id/payment-status", async (req, res) => {
+router.patch(
+  "/:id/payment-status",
+  adminAuth,
+  async (req, res) => {
   try {
     const { paymentStatus } = req.body;
 
@@ -341,7 +345,7 @@ router.patch("/:id/payment-status", async (req, res) => {
 
 
 // CANCEL order and restore product stock
-router.patch("/:id/cancel", async (req, res) => {
+router.patch("/:id/cancel", adminAuth, async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(400).json({
       message: "Invalid order ID",
