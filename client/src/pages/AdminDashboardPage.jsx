@@ -88,12 +88,12 @@ function AdminDashboardPage() {
     (product) => product.isActive
   ).length;
 
-  const lowStockProducts = products.filter(
+  const lowStockProducts = products
+  .filter(
     (product) =>
-      product.isActive &&
-      product.stock > 0 &&
-      product.stock <= 5
-  ).length;
+      product.isActive && product.stock <= 5
+  )
+  .sort((a, b) => a.stock - b.stock);
 
   return (
     <main className="admin-dashboard-page">
@@ -132,7 +132,7 @@ function AdminDashboardPage() {
 
         <div className="admin-dashboard-card">
           <span>Low Stock</span>
-          <strong>{lowStockProducts}</strong>
+          <strong>{lowStockProducts.length}</strong>
         </div>
       </div>
 
@@ -166,6 +166,31 @@ function AdminDashboardPage() {
             <strong>QAR {order.total.toFixed(2)}</strong>
             <span>{order.orderStatus}</span>
           </div>
+        </Link>
+      ))}
+    </div>
+  )}
+</section>
+        <section className="admin-low-stock">
+  <h2>Products Needing Restock</h2>
+
+  {lowStockProducts.length === 0 ? (
+    <p>All active products have sufficient stock.</p>
+  ) : (
+    <div className="admin-low-stock-list">
+      {lowStockProducts.map((product) => (
+        <Link
+          key={product._id}
+          to={`/admin/products/${product._id}/edit`}
+          className="admin-low-stock-item"
+        >
+          <span>{product.name}</span>
+
+          <strong>
+            {product.stock === 0
+              ? "Out of stock"
+              : `${product.stock} left`}
+          </strong>
         </Link>
       ))}
     </div>

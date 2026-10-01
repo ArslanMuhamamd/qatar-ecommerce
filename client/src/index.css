@@ -2370,3 +2370,68 @@ main {
     gap: 12px;
   }
 }
+
+
+/* Admin Dashboard - Low Stock */
+
+.admin-low-stock {
+  margin-top: 48px;
+}
+
+.admin-low-stock h2 {
+  margin: 0 0 20px;
+  font-size: 24px;
+}
+
+.admin-low-stock > p {
+  padding: 24px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  color: #666;
+  background: #fff;
+}
+
+.admin-low-stock-list {
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-low-stock-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #eee;
+  color: #111;
+  text-decoration: none;
+}
+
+.admin-low-stock-item:last-child {
+  border-bottom: none;
+}
+
+.admin-low-stock-item:hover {
+  background: #fafafa;
+}
+
+.admin-low-stock-item strong {
+  font-size: 14px;
+  color: #b45309;
+}
+
+@media (max-width: 600px) {
+  .admin-low-stock {
+    margin-top: 36px;
+  }
+
+  .admin-low-stock h2 {
+    font-size: 20px;
+  }
+
+  .admin-low-stock-item {
+    padding: 18px 16px;
+  }
+}
