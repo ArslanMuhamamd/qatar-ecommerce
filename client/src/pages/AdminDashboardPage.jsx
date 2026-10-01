@@ -110,31 +110,46 @@ function AdminDashboardPage() {
       </div>
 
       <div className="admin-dashboard-grid">
-        <div className="admin-dashboard-card">
-          <span>Total Orders</span>
-          <strong>{orders.length}</strong>
-        </div>
+  <Link
+    to="/admin/orders"
+    className="admin-dashboard-card"
+  >
+    <span>Total Orders</span>
+    <strong>{orders.length}</strong>
+  </Link>
 
-        <div className="admin-dashboard-card">
-          <span>Pending Orders</span>
-          <strong>{pendingOrders}</strong>
-        </div>
+  <Link
+    to="/admin/orders"
+    className="admin-dashboard-card"
+  >
+    <span>Pending Orders</span>
+    <strong>{pendingOrders}</strong>
+  </Link>
 
-        <div className="admin-dashboard-card">
-          <span>Total Products</span>
-          <strong>{products.length}</strong>
-        </div>
+  <Link
+    to="/admin/products"
+    className="admin-dashboard-card"
+  >
+    <span>Total Products</span>
+    <strong>{products.length}</strong>
+  </Link>
 
-        <div className="admin-dashboard-card">
-          <span>Active Products</span>
-          <strong>{activeProducts}</strong>
-        </div>
+  <Link
+    to="/admin/products"
+    className="admin-dashboard-card"
+  >
+    <span>Active Products</span>
+    <strong>{activeProducts}</strong>
+  </Link>
 
-        <div className="admin-dashboard-card">
-          <span>Low Stock</span>
-          <strong>{lowStockProducts.length}</strong>
-        </div>
-      </div>
+  <Link
+    to="/admin/products"
+    className="admin-dashboard-card"
+  >
+    <span>Low Stock</span>
+    <strong>{lowStockProducts.length}</strong>
+  </Link>
+</div>
 
         <section className="admin-recent-orders">
   <div className="admin-recent-orders-heading">
