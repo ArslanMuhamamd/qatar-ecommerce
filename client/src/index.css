@@ -2076,3 +2076,102 @@ main {
 .admin-logout-btn:hover {
   opacity: 0.85;
 }
+
+
+/* Admin Login Page */
+
+.admin-login-page {
+  min-height: 65vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 24px;
+  background: #fafafa;
+}
+
+.admin-login-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 36px;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.admin-login-card h1 {
+  margin: 6px 0 8px;
+  font-size: 34px;
+}
+
+.admin-login-intro {
+  margin: 0 0 26px;
+  color: #666;
+  line-height: 1.5;
+}
+
+.admin-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-login-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-login-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-login-form input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.admin-login-form input:focus {
+  outline: none;
+  border-color: #111;
+}
+
+.admin-login-btn {
+  width: 100%;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #111;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-login-btn:hover {
+  opacity: 0.9;
+}
+
+.admin-login-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .admin-login-page {
+    padding: 40px 16px;
+  }
+
+  .admin-login-card {
+    padding: 26px 20px;
+  }
+
+  .admin-login-card h1 {
+    font-size: 30px;
+  }
+}
