@@ -36,8 +36,13 @@ const [cancelError, setCancelError] =
     const fetchOrder = async () => {
       try {
         const response = await fetch(
-          `http://localhost:5000/api/orders/${orderId}`
-        );
+  `http://localhost:5000/api/orders/${orderId}`,
+  {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("adminToken")}`,
+    },
+  }
+);
 
         const data = await response.json();
 

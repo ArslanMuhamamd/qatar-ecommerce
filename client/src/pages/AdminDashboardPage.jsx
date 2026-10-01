@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 function AdminDashboardPage() {
   const [orders, setOrders] = useState([]);
@@ -134,6 +135,43 @@ function AdminDashboardPage() {
           <strong>{lowStockProducts}</strong>
         </div>
       </div>
+
+        <section className="admin-recent-orders">
+  <div className="admin-recent-orders-heading">
+    <h2>Recent Orders</h2>
+
+    <Link to="/admin/orders">
+      View All Orders
+    </Link>
+  </div>
+
+  {orders.length === 0 ? (
+    <p>No orders yet.</p>
+  ) : (
+    <div className="admin-recent-orders-list">
+      {orders.slice(0, 5).map((order) => (
+        <Link
+          key={order._id}
+          to={`/admin/orders/${order._id}`}
+          className="admin-recent-order"
+        >
+          <div>
+            <strong>{order.customer.fullName}</strong>
+            <span>
+              {new Date(order.createdAt).toLocaleDateString("en-GB")}
+            </span>
+          </div>
+
+          <div>
+            <strong>QAR {order.total.toFixed(2)}</strong>
+            <span>{order.orderStatus}</span>
+          </div>
+        </Link>
+      ))}
+    </div>
+  )}
+</section>
+
     </main>
   );
 }
