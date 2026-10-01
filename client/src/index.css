@@ -2210,3 +2210,72 @@ main {
     gap: 12px;
   }
 }
+
+/* Admin Dashboard */
+
+.admin-dashboard-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.admin-dashboard-heading {
+  margin-bottom: 32px;
+}
+
+.admin-dashboard-heading h1 {
+  margin: 6px 0 8px;
+  font-size: 36px;
+}
+
+.admin-dashboard-heading p:last-child {
+  color: #666;
+}
+
+.admin-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.admin-dashboard-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-dashboard-card span {
+  color: #666;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.admin-dashboard-card strong {
+  color: #111;
+  font-size: 38px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .admin-dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-dashboard-page {
+    padding: 32px 16px 60px;
+  }
+
+  .admin-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-dashboard-card {
+    padding: 22px;
+  }
+}

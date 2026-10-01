@@ -82,14 +82,18 @@ function ProtectedAdminRoute({ children }) {
     <strong>Admin Panel</strong>
 
     <nav className="admin-toolbar-nav">
-      <Link to="/admin/orders">
-        Orders
-      </Link>
+  <Link to="/admin">
+    Dashboard
+  </Link>
 
-      <Link to="/admin/products">
-        Products
-      </Link>
-    </nav>
+  <Link to="/admin/orders">
+    Orders
+  </Link>
+
+  <Link to="/admin/products">
+    Products
+  </Link>
+</nav>
   </div>
 
   <button

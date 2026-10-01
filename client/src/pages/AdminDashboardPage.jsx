@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+
+function AdminDashboardPage() {
+  const [orders, setOrders] = useState([]);
+  const [products, setProducts] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const token = localStorage.getItem("adminToken");
+
+        const [ordersResponse, productsResponse] =
+          await Promise.all([
+            fetch("http://localhost:5000/api/orders", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
+
+            fetch(
+              "http://localhost:5000/api/products/admin/all",
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              }
+            ),
+          ]);
+
+        const ordersData =
+          await ordersResponse.json();
+
+        const productsData =
+          await productsResponse.json();
+
+        if (!ordersResponse.ok) {
+          throw new Error(
+            ordersData.message ||
+              "Failed to fetch orders"
+          );
+        }
+
+        if (!productsResponse.ok) {
+          throw new Error(
+            productsData.message ||
+              "Failed to fetch products"
+          );
+        }
+
+        setOrders(ordersData);
+        setProducts(productsData);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  if (loading) {
+    return (
+      <main className="admin-dashboard-page">
+        <p>Loading dashboard...</p>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="admin-dashboard-page">
+        <h1>Dashboard</h1>
+        <p>{error}</p>
+      </main>
+    );
+  }
+
+  const pendingOrders = orders.filter(
+    (order) => order.orderStatus === "pending"
+  ).length;
+
+  const activeProducts = products.filter(
+    (product) => product.isActive
+  ).length;
+
+  const lowStockProducts = products.filter(
+    (product) =>
+      product.isActive &&
+      product.stock > 0 &&
+      product.stock <= 5
+  ).length;
+
+  return (
+    <main className="admin-dashboard-page">
+      <div className="admin-dashboard-heading">
+        <p className="section-eyebrow">
+          ADMIN
+        </p>
+
+        <h1>Dashboard</h1>
+
+        <p>
+          Overview of your store.
+        </p>
+      </div>
+
+      <div className="admin-dashboard-grid">
+        <div className="admin-dashboard-card">
+          <span>Total Orders</span>
+          <strong>{orders.length}</strong>
+        </div>
+
+        <div className="admin-dashboard-card">
+          <span>Pending Orders</span>
+          <strong>{pendingOrders}</strong>
+        </div>
+
+        <div className="admin-dashboard-card">
+          <span>Total Products</span>
+          <strong>{products.length}</strong>
+        </div>
+
+        <div className="admin-dashboard-card">
+          <span>Active Products</span>
+          <strong>{activeProducts}</strong>
+        </div>
+
+        <div className="admin-dashboard-card">
+          <span>Low Stock</span>
+          <strong>{lowStockProducts}</strong>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default AdminDashboardPage;
