@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import {
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
 
 function ProtectedAdminRoute({ children }) {
+  const navigate = useNavigate();
+
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
 
@@ -43,6 +48,15 @@ function ProtectedAdminRoute({ children }) {
     verifyAdmin();
   }, []);
 
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminUser");
+
+    navigate("/admin/login", {
+      replace: true,
+    });
+  };
+
   if (checking) {
     return (
       <main className="admin-orders-page">
@@ -60,7 +74,25 @@ function ProtectedAdminRoute({ children }) {
     );
   }
 
-  return children;
+  return (
+    <>
+      <div className="admin-toolbar">
+        <div className="admin-toolbar-inner">
+          <span>Admin Panel</span>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="admin-logout-btn"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+
+      {children}
+    </>
+  );
 }
 
 export default ProtectedAdminRoute;

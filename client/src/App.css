@@ -376,3 +376,40 @@ main {
     padding: 25px 16px;
   }
 }
+
+
+/* Admin Toolbar */
+
+.admin-toolbar {
+  border-bottom: 1px solid #e5e5e5;
+  background: #f8f8f8;
+}
+
+.admin-toolbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px 24px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.admin-toolbar-inner span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-logout-btn {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #111;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-logout-btn:hover {
+  opacity: 0.85;
+}
