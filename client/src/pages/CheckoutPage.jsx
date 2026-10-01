@@ -87,11 +87,16 @@ function CheckoutPage() {
 
       const orderId = data.order._id;
 
-      clearCart();
+        sessionStorage.setItem(
+          `orderConfirmationToken:${orderId}`,
+          data.confirmationToken
+        );
 
-      navigate(`/order-success/${orderId}`, {
-        replace: true,
-      });
+        clearCart();
+
+        navigate(`/order-success/${orderId}`, {
+          replace: true,
+        });
     } catch (error) {
       setSubmitError(
         error.message || "Something went wrong"

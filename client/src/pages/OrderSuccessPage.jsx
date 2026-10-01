@@ -14,16 +14,36 @@ function OrderSuccessPage() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          `http://localhost:5000/api/orders/${orderId}`
-        );
+        const confirmationToken = sessionStorage.getItem(
+  `orderConfirmationToken:${orderId}`
+);
 
-        const data = await response.json();
+if (!confirmationToken) {
+  throw new Error(
+    "Order confirmation is no longer available."
+  );
+}
 
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to fetch order"
-          );
+const response = await fetch(
+  `http://localhost:5000/api/orders/${orderId}/confirmation`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      confirmationToken,
+    }),
+  }
+);
+
+const data = await response.json();
+
+if (!response.ok) {
+  throw new Error(
+    data.message || "Failed to fetch order"
+  );
+
         }
 
         setOrder(data);
