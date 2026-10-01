@@ -21,6 +21,11 @@ import AdminProductsPage from "./pages/AdminProductsPage";
 import AdminAddProductPage from "./pages/AdminAddProductPage";
 import AdminEditProductPage from "./pages/AdminEditProductPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
+import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
+
+
+
+
 function App() {
 
   const location = useLocation()
@@ -184,40 +189,56 @@ function App() {
 <Route
   path="/order-success/:orderId"
   element={<OrderSuccessPage />}
-/> 
-  
-<Route
-  path="/admin/orders"
-  element={<AdminOrdersPage />}
-/>
-
-
-<Route
-  path="/admin/orders/:orderId"
-  element={<AdminOrderDetailsPage />}
-/>
-
-
-<Route
-  path="/admin/products"
-  element={<AdminProductsPage />}
-/>
-
-
-<Route
-  path="/admin/products/new"
-  element={<AdminAddProductPage />}
-/>
-
-
-<Route
-  path="/admin/products/:productId/edit"
-  element={<AdminEditProductPage />}
 />
 
 <Route
   path="/admin/login"
   element={<AdminLoginPage />}
+/>
+
+<Route
+  path="/admin/orders"
+  element={
+    <ProtectedAdminRoute>
+      <AdminOrdersPage />
+    </ProtectedAdminRoute>
+  }
+/>
+
+<Route
+  path="/admin/orders/:orderId"
+  element={
+    <ProtectedAdminRoute>
+      <AdminOrderDetailsPage />
+    </ProtectedAdminRoute>
+  }
+/>
+
+<Route
+  path="/admin/products"
+  element={
+    <ProtectedAdminRoute>
+      <AdminProductsPage />
+    </ProtectedAdminRoute>
+  }
+/>
+
+<Route
+  path="/admin/products/new"
+  element={
+    <ProtectedAdminRoute>
+      <AdminAddProductPage />
+    </ProtectedAdminRoute>
+  }
+/>
+
+<Route
+  path="/admin/products/:productId/edit"
+  element={
+    <ProtectedAdminRoute>
+      <AdminEditProductPage />
+    </ProtectedAdminRoute>
+  }
 />
 
 
