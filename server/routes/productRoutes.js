@@ -1,9 +1,9 @@
 import express from "express";
 import Product from "../models/Product.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
-// GET all products
 // GET active products for customers
 router.get("/", async (req, res) => {
   try {
@@ -21,7 +21,7 @@ router.get("/", async (req, res) => {
 });
 
 // GET all products for admin
-router.get("/admin/all", async (req, res) => {
+router.get("/admin/all", adminAuth, async (req, res) => {
   try {
     const products = await Product.find().sort({
       createdAt: -1,
@@ -36,13 +36,12 @@ router.get("/admin/all", async (req, res) => {
   }
 });
 
-// GET one product by slug
+// GET one active product by slug for customers
 router.get("/slug/:slug", async (req, res) => {
   try {
     const product = await Product.findOne({
-  slug: req.params.slug,
-  isActive: true,
-
+      slug: req.params.slug,
+      isActive: true,
     });
 
     if (!product) {
@@ -60,8 +59,8 @@ router.get("/slug/:slug", async (req, res) => {
   }
 });
 
-// CREATE a product
-router.post("/", async (req, res) => {
+// CREATE a product - admin only
+router.post("/", adminAuth, async (req, res) => {
   try {
     const product = await Product.create(req.body);
 
@@ -74,8 +73,8 @@ router.post("/", async (req, res) => {
   }
 });
 
-// GET one product by ID
-router.get("/:id", async (req, res) => {
+// GET one product by ID - admin only
+router.get("/:id", adminAuth, async (req, res) => {
   try {
     const product = await Product.findById(
       req.params.id
@@ -96,8 +95,8 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// UPDATE a product
-router.put("/:id", async (req, res) => {
+// UPDATE a product - admin only
+router.put("/:id", adminAuth, async (req, res) => {
   try {
     const product = await Product.findByIdAndUpdate(
       req.params.id,
@@ -123,8 +122,8 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// DELETE a product
-router.delete("/:id", async (req, res) => {
+// DELETE a product - admin only
+router.delete("/:id", adminAuth, async (req, res) => {
   try {
     const product = await Product.findByIdAndDelete(
       req.params.id
