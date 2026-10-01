@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Link,
   Navigate,
   useNavigate,
 } from "react-router-dom";
@@ -76,19 +77,29 @@ function ProtectedAdminRoute({ children }) {
 
   return (
     <>
-      <div className="admin-toolbar">
-        <div className="admin-toolbar-inner">
-          <span>Admin Panel</span>
+      <div className="admin-toolbar-inner">
+  <div className="admin-toolbar-left">
+    <strong>Admin Panel</strong>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="admin-logout-btn"
-          >
-            Logout
-          </button>
-        </div>
-      </div>
+    <nav className="admin-toolbar-nav">
+      <Link to="/admin/orders">
+        Orders
+      </Link>
+
+      <Link to="/admin/products">
+        Products
+      </Link>
+    </nav>
+  </div>
+
+  <button
+    type="button"
+    onClick={handleLogout}
+    className="admin-logout-btn"
+  >
+    Logout
+  </button>
+</div>
 
       {children}
     </>

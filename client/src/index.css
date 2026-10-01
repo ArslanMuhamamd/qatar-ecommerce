@@ -2175,3 +2175,38 @@ main {
     font-size: 30px;
   }
 }
+
+
+.admin-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.admin-toolbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.admin-toolbar-nav a {
+  color: #333;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.admin-toolbar-nav a:hover {
+  color: #000;
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .admin-toolbar-left {
+    gap: 16px;
+  }
+
+  .admin-toolbar-nav {
+    gap: 12px;
+  }
+}
