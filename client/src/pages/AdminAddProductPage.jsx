@@ -55,13 +55,16 @@ function AdminAddProductPage() {
         isActive: formData.isActive,
       };
 
+      const token = localStorage.getItem("adminToken");
+      
       const response = await fetch(
         "http://localhost:5000/api/products",
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-          },
+         "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
           body: JSON.stringify(productData),
         }
       );

@@ -9,9 +9,16 @@ function AdminProductsPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await fetch(
-          "http://localhost:5000/api/products/admin/all"
-        );
+        const token = localStorage.getItem("adminToken");
+
+const response = await fetch(
+  "http://localhost:5000/api/products/admin/all",
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
         const data = await response.json();
 
