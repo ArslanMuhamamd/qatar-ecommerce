@@ -250,7 +250,29 @@ router.post("/:id/confirmation", async (req, res) => {
       });
     }
 
-    res.status(200).json(order);
+    res.status(200).json({
+  _id: order._id,
+
+  customer: {
+    fullName: order.customer.fullName,
+  },
+
+  delivery: {
+    area: order.delivery.area,
+  },
+
+  items: order.items,
+
+  subtotal: order.subtotal,
+  deliveryFee: order.deliveryFee,
+  total: order.total,
+
+  paymentMethod: order.paymentMethod,
+  paymentStatus: order.paymentStatus,
+  orderStatus: order.orderStatus,
+
+  createdAt: order.createdAt,
+});
   } catch (error) {
     res.status(500).json({
       message: "Failed to fetch order confirmation",
