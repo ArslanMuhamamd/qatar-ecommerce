@@ -22,6 +22,7 @@ import AdminAddProductPage from "./pages/AdminAddProductPage";
 import AdminEditProductPage from "./pages/AdminEditProductPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
 
 
 
@@ -237,6 +238,15 @@ function App() {
   element={
     <ProtectedAdminRoute>
       <AdminEditProductPage />
+    </ProtectedAdminRoute>
+  }
+/>
+
+<Route
+  path="/admin"
+  element={
+    <ProtectedAdminRoute>
+      <AdminDashboardPage />
     </ProtectedAdminRoute>
   }
 />
