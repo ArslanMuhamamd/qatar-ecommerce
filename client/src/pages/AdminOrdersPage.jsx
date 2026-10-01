@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 
+
+
 function AdminOrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,6 +57,8 @@ const visibleOrders = showPendingOnly
     return (
       <main className="admin-orders-page">
         <h1>Orders</h1>
+
+        
         <p>Loading orders...</p>
       </main>
     );
@@ -79,10 +83,17 @@ const visibleOrders = showPendingOnly
         <h1>Orders</h1>
 
         <p>
-          {orders.length} order
-          {orders.length === 1 ? "" : "s"} found
+          {visibleOrders.length} order
+          {visibleOrders.length === 1 ? "" : "s"} found
         </p>
       </div>
+
+      {showPendingOnly && (
+  <div className="admin-filter-bar">
+    <span>Showing: Pending Orders</span>
+    <Link to="/admin/orders">Show All Orders</Link>
+  </div>
+)}
 
       {orders.length === 0 ? (
         <p>No orders found.</p>

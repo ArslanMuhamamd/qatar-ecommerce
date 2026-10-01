@@ -99,8 +99,24 @@ const response = await fetch(
         </Link>
       </div>
 
-      {products.length === 0 ? (
-        <p>No products found.</p>
+      {(productFilter === "active" ||
+  productFilter === "low-stock") && (
+  <div className="admin-filter-bar">
+    <span>
+      Showing:{" "}
+      {productFilter === "active"
+        ? "Active Products"
+        : "Low Stock Products"}
+    </span>
+
+    <Link to="/admin/products">
+      Show All Products
+    </Link>
+  </div>
+)}
+
+      {visibleProducts.length === 0 ? (
+  <p>No products found for this filter.</p>
       ) : (
         <div className="admin-products-list">
           {visibleProducts.map((product) => (
