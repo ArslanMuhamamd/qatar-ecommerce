@@ -9,6 +9,7 @@ function AllProductsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  
 
   // Category, sorting and price filters
   const [sortOrder, setSortOrder] = useState("default");
@@ -16,6 +17,7 @@ function AllProductsPage() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Load active products
   useEffect(() => {
@@ -140,6 +142,21 @@ if (sortOrder === "oldest") {
   return 0;
 });
 
+// Product pagination
+const productsPerPage = 6;
+
+const totalPages = Math.max(
+  1,
+  Math.ceil(sortedProducts.length / productsPerPage)
+);
+
+const safePage = Math.min(currentPage, totalPages);
+
+const paginatedProducts = sortedProducts.slice(
+  (safePage - 1) * productsPerPage,
+  safePage * productsPerPage
+);
+
   // Clear all filters
   const resetFilters = () => {
   setSelectedCategory("all");
@@ -148,6 +165,16 @@ if (sortOrder === "oldest") {
   setMaxPrice("");
   setInStockOnly(false);
 };
+
+useEffect(() => {
+  setCurrentPage(1);
+}, [
+  selectedCategory,
+  sortOrder,
+  minPrice,
+  maxPrice,
+  inStockOnly,
+]);
 
   const filtersAreActive =
   selectedCategory !== "all" ||
@@ -375,7 +402,7 @@ if (sortOrder === "oldest") {
         {!loading && !error && (
 
           <div className="product-grid">
-            {sortedProducts.map((product) => {
+            {paginatedProducts.map((product) => {
               const quantityInCart =
                 Number(
                   cartItems.find(
@@ -464,6 +491,40 @@ if (sortOrder === "oldest") {
             })}
           </div>
         )}
+
+        {!loading && !error && sortedProducts.length > 0 && (
+  <nav
+    className="products-pagination"
+    aria-label="Product pages"
+  >
+    <button
+      type="button"
+      disabled={safePage === 1}
+      onClick={() =>
+        setCurrentPage((page) => Math.max(1, page - 1))
+      }
+    >
+      Previous
+    </button>
+
+    <span>
+      Page {safePage} of {totalPages}
+    </span>
+
+    <button
+      type="button"
+      disabled={safePage === totalPages}
+      onClick={() =>
+        setCurrentPage((page) =>
+          Math.min(totalPages, page + 1)
+        )
+      }
+    >
+      Next
+    </button>
+  </nav>
+)}
+
       </section>
     </main>
   );
