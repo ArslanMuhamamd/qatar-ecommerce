@@ -2714,3 +2714,50 @@ a.view-all-btn {
   justify-content: center;
   text-decoration: none;
 }
+
+/* All Products - Sorting */
+
+.products-sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0 30px;
+}
+
+.products-sort-bar label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.products-sort-bar select {
+  min-width: 190px;
+  padding: 11px 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.products-sort-bar select:focus {
+  outline: none;
+  border-color: #111;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08);
+}
+
+@media (max-width: 600px) {
+  .products-sort-bar {
+    justify-content: flex-start;
+    margin: 16px 0 24px;
+  }
+
+  .products-sort-bar select {
+    flex: 1;
+    min-width: 0;
+  }
+}

@@ -10,6 +10,8 @@ function AllProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [sortOrder, setSortOrder] = useState("default");
+
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -55,6 +57,19 @@ function AllProductsPage() {
     showCartNotice("Added to Cart!");
   };
 
+  const sortedProducts = [...products].sort((a, b) => {
+  if (sortOrder === "price-low") {
+    return Number(a.price) - Number(b.price);
+  }
+
+  if (sortOrder === "price-high") {
+    return Number(b.price) - Number(a.price);
+  }
+
+  return 0;
+});
+
+
   return (
     <main>
       <section className="products-section">
@@ -75,6 +90,28 @@ function AllProductsPage() {
           </div>
         </div>
 
+        <div className="products-sort-bar">
+  <label htmlFor="product-sort">
+    Sort by:
+  </label>
+
+  <select
+    id="product-sort"
+    value={sortOrder}
+    onChange={(event) =>
+      setSortOrder(event.target.value)
+    }
+  >
+    <option value="default">Default</option>
+    <option value="price-low">
+      Price: Low to High
+    </option>
+    <option value="price-high">
+      Price: High to Low
+    </option>
+  </select>
+</div>
+
         {loading && <p>Loading products...</p>}
 
         {error && <p>{error}</p>}
@@ -85,7 +122,7 @@ function AllProductsPage() {
 
         {!loading && !error && (
           <div className="product-grid">
-            {products.map((product) => {
+            {sortedProducts.map((product) => {
               const quantityInCart =
                 Number(
                   cartItems.find(
