@@ -102,19 +102,29 @@ function AllProductsPage() {
   });
 
   // Sort the filtered products
-  const sortedProducts = [...filteredProducts].sort(
-    (a, b) => {
-      if (sortOrder === "price-low") {
-        return Number(a.price) - Number(b.price);
-      }
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+  if (sortOrder === "price-low") {
+    return Number(a.price) - Number(b.price);
+  }
 
-      if (sortOrder === "price-high") {
-        return Number(b.price) - Number(a.price);
-      }
+  if (sortOrder === "price-high") {
+    return Number(b.price) - Number(a.price);
+  }
 
-      return 0;
-    }
-  );
+  if (sortOrder === "name-az") {
+    return a.name.localeCompare(b.name, "en", {
+      sensitivity: "base",
+    });
+  }
+
+  if (sortOrder === "name-za") {
+    return b.name.localeCompare(a.name, "en", {
+      sensitivity: "base",
+    });
+  }
+
+  return 0;
+});
 
   // Clear all filters
   const resetFilters = () => {
@@ -162,7 +172,7 @@ function AllProductsPage() {
           <label htmlFor="product-category-filter">
             Category:
           </label>
-
+            
           <select
             id="product-category-filter"
             value={selectedCategory}
@@ -222,6 +232,16 @@ function AllProductsPage() {
             <option value="price-high">
               Price: High to Low
             </option>
+
+            <option value="name-az">
+            Name: A to Z
+            </option>
+
+            <option value="name-za">
+            Name: Z to A
+            </option>
+
+            
           </select>
 
           {/* Price range */}
@@ -329,6 +349,7 @@ function AllProductsPage() {
 
         {/* Product grid */}
         {!loading && !error && (
+
           <div className="product-grid">
             {sortedProducts.map((product) => {
               const quantityInCart =
