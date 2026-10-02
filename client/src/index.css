@@ -2620,3 +2620,70 @@ a.admin-dashboard-card:focus-visible {
     font-size: 28px;
   }
 }
+
+
+/* Search Results - Stock Availability */
+
+.search-product-card .search-stock-available,
+.search-product-card .search-stock-low,
+.search-product-card .search-stock-out {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.search-product-card .search-stock-available {
+  color: #15803d;
+}
+
+.search-product-card .search-stock-low {
+  color: #b45309;
+}
+
+.search-product-card .search-stock-out {
+  color: #b91c1c;
+}
+
+
+/* Search Results - Add to Cart */
+
+.search-product-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-product-link:hover h2 {
+  text-decoration: underline;
+}
+
+.search-add-to-cart {
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #111;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-add-to-cart:hover:not(:disabled) {
+  background: #333;
+}
+
+.search-add-to-cart:disabled {
+  background: #ddd;
+  color: #777;
+  cursor: not-allowed;
+}
+
+.search-add-to-cart:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}

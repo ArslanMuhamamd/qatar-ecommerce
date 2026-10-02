@@ -1,14 +1,18 @@
 
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useCart } from "../context/CartContext.jsx";
 
 function SearchResultsPage() {
+    
   const [searchParams] = useSearchParams();
   const query = (searchParams.get("q") || "").trim();
-
+  
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { addToCart } = useCart();
+
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -85,31 +89,61 @@ function SearchResultsPage() {
           {matchingProducts.length === 0 ? (
             <p>No matching products found.</p>
           ) : (
-            <div className="search-products-grid">
-              {matchingProducts.map((product) => (
-                <Link
-                  key={product._id}
-                  to={`/products/${product.slug}`}
-                  className="search-product-card"
-                >
-                  {product.images?.[0] && (
-                    <img
-                      src={product.images[0]}
-                      alt={product.name}
-                      width="180"
-                    />
-                  )}
+            
+<div className="search-products-grid">
+  {matchingProducts.map((product) => (
+    <div
+      key={product._id}
+      className="search-product-card"
+    >
+      <Link
+        to={`/products/${product.slug}`}
+        className="search-product-link"
+      >
+        {product.images?.[0] && (
+          <img
+            src={product.images[0]}
+            alt={product.name}
+          />
+        )}
 
-                  <h2>{product.name}</h2>
+        <h2>{product.name}</h2>
 
-                  <p>{product.brand}</p>
+        <p>{product.brand}</p>
 
-                  <strong>
-                    QAR {Number(product.price).toFixed(2)}
-                  </strong>
-                </Link>
-              ))}
-            </div>
+        <strong>
+          QAR {Number(product.price).toFixed(2)}
+        </strong>
+
+        <p
+          className={
+            product.stock === 0
+              ? "search-stock-out"
+              : product.stock <= 10
+                ? "search-stock-low"
+                : "search-stock-available"
+          }
+        >
+          {product.stock === 0
+            ? "Out of stock"
+            : `${product.stock} in stock`}
+        </p>
+      </Link>
+
+      <button
+        type="button"
+        className="search-add-to-cart"
+        disabled={product.stock <= 0}
+        onClick={() => addToCart(product)}
+      >
+        {product.stock <= 0
+          ? "Out of Stock"
+          : "Add to Cart"}
+      </button>
+    </div>
+  ))}
+</div>
+
           )}
         </>
       )}
