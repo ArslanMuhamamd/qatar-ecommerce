@@ -11,6 +11,7 @@ function AllProductsPage() {
   const [error, setError] = useState("");
 
   const [sortOrder, setSortOrder] = useState("default");
+  const [selectedCategory, setSelectedCategory] = useState("all");
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -57,7 +58,14 @@ function AllProductsPage() {
     showCartNotice("Added to Cart!");
   };
 
-  const sortedProducts = [...products].sort((a, b) => {
+  const filteredProducts = products.filter((product) => {
+  return (
+    selectedCategory === "all" ||
+    product.category === selectedCategory
+  );
+});
+
+const sortedProducts = [...filteredProducts].sort((a, b) => {
   if (sortOrder === "price-low") {
     return Number(a.price) - Number(b.price);
   }
@@ -83,14 +91,37 @@ function AllProductsPage() {
 
             {!loading && !error && (
               <p>
-                {products.length} product
-                {products.length === 1 ? "" : "s"} available
+                
+  {filteredProducts.length} product
+  {filteredProducts.length === 1 ? "" : "s"} available
+
               </p>
             )}
           </div>
         </div>
 
         <div className="products-sort-bar">
+            <label htmlFor="product-category-filter">
+  Category:
+</label>
+
+<select
+  id="product-category-filter"
+  value={selectedCategory}
+  onChange={(event) =>
+    setSelectedCategory(event.target.value)
+  }
+>
+  <option value="all">All Categories</option>
+  <option value="perfumes">Perfumes</option>
+  <option value="flowers">Flowers</option>
+  <option value="beauty">Beauty</option>
+  <option value="gifts">Gifts</option>
+  <option value="toys">Toys</option>
+  <option value="mobile-accessories">
+    Mobile Accessories
+  </option>
+</select>
   <label htmlFor="product-sort">
     Sort by:
   </label>
@@ -122,6 +153,14 @@ function AllProductsPage() {
 
         {!loading && !error && (
           <div className="product-grid">
+
+            {!loading &&
+  !error &&
+  products.length > 0 &&
+  filteredProducts.length === 0 && (
+    <p>No products found in this category.</p>
+  )}
+  
             {sortedProducts.map((product) => {
               const quantityInCart =
                 Number(
