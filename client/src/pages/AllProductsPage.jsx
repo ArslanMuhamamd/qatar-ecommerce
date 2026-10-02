@@ -15,6 +15,7 @@ function AllProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
 
   // Load active products
   useEffect(() => {
@@ -87,13 +88,17 @@ function AllProductsPage() {
     const matchesMaxPrice =
       maxPrice === "" || price <= Number(maxPrice);
 
+      const matchesStock =
+  !inStockOnly || Number(product.stock) > 0;
+
     return (
-      !invalidPriceRange &&
-      !negativePrice &&
-      matchesCategory &&
-      matchesMinPrice &&
-      matchesMaxPrice
-    );
+  !invalidPriceRange &&
+  !negativePrice &&
+  matchesCategory &&
+  matchesMinPrice &&
+  matchesMaxPrice &&
+  matchesStock
+);
   });
 
   // Sort the filtered products
@@ -113,17 +118,19 @@ function AllProductsPage() {
 
   // Clear all filters
   const resetFilters = () => {
-    setSelectedCategory("all");
-    setSortOrder("default");
-    setMinPrice("");
-    setMaxPrice("");
-  };
+  setSelectedCategory("all");
+  setSortOrder("default");
+  setMinPrice("");
+  setMaxPrice("");
+  setInStockOnly(false);
+};
 
   const filtersAreActive =
-    selectedCategory !== "all" ||
-    sortOrder !== "default" ||
-    minPrice !== "" ||
-    maxPrice !== "";
+  selectedCategory !== "all" ||
+  sortOrder !== "default" ||
+  minPrice !== "" ||
+  maxPrice !== "" ||
+  inStockOnly;
 
   return (
     <main>
@@ -252,8 +259,22 @@ function AllProductsPage() {
             />
           </div>
 
+          <label className="products-stock-filter">
+  <input
+    type="checkbox"
+    checked={inStockOnly}
+    onChange={(event) =>
+      setInStockOnly(event.target.checked)
+    }
+  />
+
+  In Stock Only
+</label>
+
           {/* Reset button */}
           {filtersAreActive && (
+
+            
             <button
               type="button"
               className="products-reset-btn"

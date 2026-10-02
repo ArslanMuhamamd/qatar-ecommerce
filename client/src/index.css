@@ -2817,3 +2817,41 @@ a.view-all-btn {
   outline: none;
   border-color: #111;
 }
+
+
+/* All Products - In Stock Filter */
+
+.products-stock-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.products-stock-filter input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #111;
+  cursor: pointer;
+}
+
+.products-stock-filter:focus-within {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .products-stock-filter {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
