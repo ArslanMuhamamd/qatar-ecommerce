@@ -123,6 +123,13 @@ function AllProductsPage() {
     });
   }
 
+  if (sortOrder === "newest") {
+  return (
+    new Date(b.createdAt).getTime() -
+    new Date(a.createdAt).getTime()
+  );
+}
+
   return 0;
 });
 
@@ -239,6 +246,10 @@ function AllProductsPage() {
 
             <option value="name-za">
             Name: Z to A
+            </option>
+
+            <option value="newest">
+             Newest Arrivals
             </option>
 
             
