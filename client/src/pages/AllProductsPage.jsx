@@ -10,9 +10,13 @@ function AllProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Category, sorting and price filters
   const [sortOrder, setSortOrder] = useState("default");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
 
+  // Load active products
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -36,6 +40,7 @@ function AllProductsPage() {
     fetchProducts();
   }, []);
 
+  // Add products without exceeding available stock
   const handleAddToCart = (product) => {
     const existingItem = cartItems.find(
       (item) => item._id === product._id
@@ -58,29 +63,72 @@ function AllProductsPage() {
     showCartNotice("Added to Cart!");
   };
 
+  // Check the price range
+  const invalidPriceRange =
+    minPrice !== "" &&
+    maxPrice !== "" &&
+    Number(minPrice) > Number(maxPrice);
+
+  const negativePrice =
+    (minPrice !== "" && Number(minPrice) < 0) ||
+    (maxPrice !== "" && Number(maxPrice) < 0);
+
+  // Apply category and price filters
   const filteredProducts = products.filter((product) => {
-  return (
-    selectedCategory === "all" ||
-    product.category === selectedCategory
+    const price = Number(product.price);
+
+    const matchesCategory =
+      selectedCategory === "all" ||
+      product.category === selectedCategory;
+
+    const matchesMinPrice =
+      minPrice === "" || price >= Number(minPrice);
+
+    const matchesMaxPrice =
+      maxPrice === "" || price <= Number(maxPrice);
+
+    return (
+      !invalidPriceRange &&
+      !negativePrice &&
+      matchesCategory &&
+      matchesMinPrice &&
+      matchesMaxPrice
+    );
+  });
+
+  // Sort the filtered products
+  const sortedProducts = [...filteredProducts].sort(
+    (a, b) => {
+      if (sortOrder === "price-low") {
+        return Number(a.price) - Number(b.price);
+      }
+
+      if (sortOrder === "price-high") {
+        return Number(b.price) - Number(a.price);
+      }
+
+      return 0;
+    }
   );
-});
 
-const sortedProducts = [...filteredProducts].sort((a, b) => {
-  if (sortOrder === "price-low") {
-    return Number(a.price) - Number(b.price);
-  }
+  // Clear all filters
+  const resetFilters = () => {
+    setSelectedCategory("all");
+    setSortOrder("default");
+    setMinPrice("");
+    setMaxPrice("");
+  };
 
-  if (sortOrder === "price-high") {
-    return Number(b.price) - Number(a.price);
-  }
-
-  return 0;
-});
-
+  const filtersAreActive =
+    selectedCategory !== "all" ||
+    sortOrder !== "default" ||
+    minPrice !== "" ||
+    maxPrice !== "";
 
   return (
     <main>
       <section className="products-section">
+        {/* Page heading */}
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">
@@ -91,107 +139,197 @@ const sortedProducts = [...filteredProducts].sort((a, b) => {
 
             {!loading && !error && (
               <p>
-                
-  {filteredProducts.length} product
-  {filteredProducts.length === 1 ? "" : "s"} available
-
+                {filteredProducts.length} product
+                {filteredProducts.length === 1
+                  ? ""
+                  : "s"}{" "}
+                available
               </p>
             )}
           </div>
         </div>
 
+        {/* Product filters */}
         <div className="products-sort-bar">
-            <label htmlFor="product-category-filter">
-  Category:
-</label>
+          {/* Category filter */}
+          <label htmlFor="product-category-filter">
+            Category:
+          </label>
 
-<select
-  id="product-category-filter"
-  value={selectedCategory}
-  onChange={(event) =>
-    setSelectedCategory(event.target.value)
-  }
->
-  <option value="all">All Categories</option>
-  <option value="perfumes">Perfumes</option>
-  <option value="flowers">Flowers</option>
-  <option value="beauty">Beauty</option>
-  <option value="gifts">Gifts</option>
-  <option value="toys">Toys</option>
-  <option value="mobile-accessories">
-    Mobile Accessories
-  </option>
-</select>
-  <label htmlFor="product-sort">
-    Sort by:
-  </label>
+          <select
+            id="product-category-filter"
+            value={selectedCategory}
+            onChange={(event) =>
+              setSelectedCategory(event.target.value)
+            }
+          >
+            <option value="all">
+              All Categories
+            </option>
 
-  <select
-    id="product-sort"
-    value={sortOrder}
-    onChange={(event) =>
-      setSortOrder(event.target.value)
-    }
-  >
-    <option value="default">Default</option>
-    <option value="price-low">
-      Price: Low to High
-    </option>
-    <option value="price-high">
-      Price: High to Low
-    </option>
-  </select>
+            <option value="perfumes">
+              Perfumes
+            </option>
 
-  {(selectedCategory !== "all" ||
-  sortOrder !== "default") && (
-  <button
-    type="button"
-    className="products-reset-btn"
-    onClick={() => {
-      setSelectedCategory("all");
-      setSortOrder("default");
-    }}
-  >
-    Reset Filters
-  </button>
-)}
+            <option value="flowers">
+              Flowers
+            </option>
 
-</div>
+            <option value="beauty">
+              Beauty
+            </option>
 
-        {loading && <p>Loading products...</p>}
+            <option value="gifts">
+              Gifts
+            </option>
 
-        {error && <p>{error}</p>}
+            <option value="toys">
+              Toys
+            </option>
 
-        {!loading && !error && products.length === 0 && (
-          <p>No products available yet.</p>
+            <option value="mobile-accessories">
+              Mobile Accessories
+            </option>
+          </select>
+
+          {/* Price sorting */}
+          <label htmlFor="product-sort">
+            Sort by:
+          </label>
+
+          <select
+            id="product-sort"
+            value={sortOrder}
+            onChange={(event) =>
+              setSortOrder(event.target.value)
+            }
+          >
+            <option value="default">
+              Default
+            </option>
+
+            <option value="price-low">
+              Price: Low to High
+            </option>
+
+            <option value="price-high">
+              Price: High to Low
+            </option>
+          </select>
+
+          {/* Price range */}
+          <div className="products-price-filter">
+            <label htmlFor="min-price">
+              Min QAR
+            </label>
+
+            <input
+              id="min-price"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Min"
+              value={minPrice}
+              onChange={(event) =>
+                setMinPrice(event.target.value)
+              }
+            />
+
+            <label htmlFor="max-price">
+              Max QAR
+            </label>
+
+            <input
+              id="max-price"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Max"
+              value={maxPrice}
+              onChange={(event) =>
+                setMaxPrice(event.target.value)
+              }
+            />
+          </div>
+
+          {/* Reset button */}
+          {filtersAreActive && (
+            <button
+              type="button"
+              className="products-reset-btn"
+              onClick={resetFilters}
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
+
+        {/* Loading and API errors */}
+        {loading && (
+          <p>Loading products...</p>
         )}
 
+        {error && (
+          <p>{error}</p>
+        )}
+
+        {/* Price validation */}
+        {!loading && !error && negativePrice && (
+          <p role="alert">
+            Prices cannot be negative.
+          </p>
+        )}
+
+        {!loading &&
+          !error &&
+          !negativePrice &&
+          invalidPriceRange && (
+            <p role="alert">
+              Minimum price cannot exceed maximum price.
+            </p>
+          )}
+
+        {/* Empty inventory */}
+        {!loading &&
+          !error &&
+          products.length === 0 && (
+            <p>No products available yet.</p>
+          )}
+
+        {/* No matching products */}
+        {!loading &&
+          !error &&
+          !negativePrice &&
+          !invalidPriceRange &&
+          products.length > 0 &&
+          filteredProducts.length === 0 && (
+            <p>No products match your filters.</p>
+          )}
+
+        {/* Product grid */}
         {!loading && !error && (
           <div className="product-grid">
-
-            {!loading &&
-  !error &&
-  products.length > 0 &&
-  filteredProducts.length === 0 && (
-    <p>No products found in this category.</p>
-  )}
-
             {sortedProducts.map((product) => {
               const quantityInCart =
                 Number(
                   cartItems.find(
-                    (item) => item._id === product._id
+                    (item) =>
+                      item._id === product._id
                   )?.quantity
                 ) || 0;
 
-              const stock = Number(product.stock) || 0;
+              const stock =
+                Number(product.stock) || 0;
 
               return (
                 <div
                   className="product-card"
                   key={product._id}
                 >
-                  <Link to={`/products/${product.slug}`}>
+                  {/* Product image */}
+                  <Link
+                    to={`/products/${product.slug}`}
+                  >
                     <div className="product-image-wrapper">
                       {product.images?.[0] ? (
                         <img
@@ -207,12 +345,15 @@ const sortedProducts = [...filteredProducts].sort((a, b) => {
                     </div>
                   </Link>
 
+                  {/* Product information */}
                   <div className="product-info">
                     <p className="product-category">
                       {product.category}
                     </p>
 
-                    <Link to={`/products/${product.slug}`}>
+                    <Link
+                      to={`/products/${product.slug}`}
+                    >
                       <h3>{product.name}</h3>
                     </Link>
 
@@ -220,8 +361,11 @@ const sortedProducts = [...filteredProducts].sort((a, b) => {
                       {product.brand}
                     </p>
 
+                    {/* Product price */}
                     <div className="product-price">
-                      <strong>QAR {product.price}</strong>
+                      <strong>
+                        QAR {product.price}
+                      </strong>
 
                       {product.compareAtPrice && (
                         <span>
@@ -230,6 +374,7 @@ const sortedProducts = [...filteredProducts].sort((a, b) => {
                       )}
                     </div>
 
+                    {/* Add to Cart */}
                     <button
                       type="button"
                       className="add-cart-btn"
