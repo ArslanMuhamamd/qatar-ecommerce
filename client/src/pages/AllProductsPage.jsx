@@ -130,6 +130,13 @@ function AllProductsPage() {
   );
 }
 
+if (sortOrder === "oldest") {
+  return (
+    new Date(a.createdAt).getTime() -
+    new Date(b.createdAt).getTime()
+  );
+}
+
   return 0;
 });
 
@@ -251,6 +258,12 @@ function AllProductsPage() {
             <option value="newest">
              Newest Arrivals
             </option>
+
+            <option value="oldest">
+            Oldest First
+            </option>
+
+
 
             
           </select>
