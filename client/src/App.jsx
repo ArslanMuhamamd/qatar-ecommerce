@@ -25,6 +25,7 @@ import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import AllProductsPage from "./pages/AllProductsPage";
+import WishlistPage from "./pages/WishlistPage";
 
 
 
@@ -300,6 +301,11 @@ function App() {
 <Route
   path="/products"
   element={<AllProductsPage />}
+/>
+
+<Route
+  path="/wishlist"
+  element={<WishlistPage />}
 />
 
       </Routes>

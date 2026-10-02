@@ -2,9 +2,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
+import { useWishlist } from "../context/WishlistContext.jsx";
 
 function Header() {
+
 const { cartCount, cartNotice } = useCart();
+const { wishlistCount } = useWishlist();
 
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
@@ -57,7 +60,9 @@ const { cartCount, cartNotice } = useCart();
 
           <div className="header-actions">
             <span>Account</span>
-            <span>Wishlist</span>
+            <Link to="/wishlist">
+            Wishlist ({wishlistCount})
+          </Link>
 
             <Link to="/cart">
               Cart ({cartCount})
