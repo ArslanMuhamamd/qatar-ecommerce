@@ -23,7 +23,7 @@ import AdminEditProductPage from "./pages/AdminEditProductPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
-
+import SearchResultsPage from "./pages/SearchResultsPage";
 
 
 
@@ -249,6 +249,11 @@ function App() {
       <AdminDashboardPage />
     </ProtectedAdminRoute>
   }
+/>
+
+<Route
+  path="/search"
+  element={<SearchResultsPage />}
 />
 
 

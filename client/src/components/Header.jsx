@@ -1,9 +1,26 @@
-import { Link } from "react-router-dom";
+
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
 function Header() {
+  const { cartCount } = useCart();
 
-      const { cartCount } = useCart();
+  const [searchTerm, setSearchTerm] = useState("");
+  const navigate = useNavigate();
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+
+    const query = searchTerm.trim();
+
+    if (!query) {
+      return;
+    }
+
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+  };
+
   return (
     <>
       <div className="announcement-bar">
@@ -14,19 +31,26 @@ function Header() {
         <div className="header-container">
           <Link to="/" className="logo">
             QatarStore
-             </Link>
+          </Link>
 
-          <div className="search-box">
+          <form className="search-box" onSubmit={handleSearch}>
             <input
-              type="text"
+              type="search"
               placeholder="Search perfumes, flowers, beauty..."
+              aria-label="Search products"
+              value={searchTerm}
+              onChange={(event) =>
+                setSearchTerm(event.target.value)
+              }
             />
-            <button>Search</button>
-          </div>
+
+            <button type="submit">Search</button>
+          </form>
 
           <div className="header-actions">
             <span>Account</span>
             <span>Wishlist</span>
+
             <Link to="/cart">
               Cart ({cartCount})
             </Link>
@@ -35,18 +59,18 @@ function Header() {
       </header>
 
       <nav className="main-nav">
-  <div className="nav-container">
-    <Link to="/">Home</Link>
-    <Link to="/category/perfumes">Perfumes</Link>
-    <Link to="/category/flowers">Flowers</Link>
-    <Link to="/category/beauty">Beauty</Link>
-    <Link to="/category/gifts">Gifts</Link>
-    <Link to="/category/toys">Toys</Link>
-    <Link to="/category/mobile-accessories">
-      Mobile Accessories
-    </Link>
-  </div>
-</nav>
+        <div className="nav-container">
+          <Link to="/">Home</Link>
+          <Link to="/category/perfumes">Perfumes</Link>
+          <Link to="/category/flowers">Flowers</Link>
+          <Link to="/category/beauty">Beauty</Link>
+          <Link to="/category/gifts">Gifts</Link>
+          <Link to="/category/toys">Toys</Link>
+          <Link to="/category/mobile-accessories">
+            Mobile Accessories
+          </Link>
+        </div>
+      </nav>
     </>
   );
 }
