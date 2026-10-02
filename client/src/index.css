@@ -2706,13 +2706,11 @@ a.admin-dashboard-card:focus-visible {
   color: #b45309;
 }
 
+/* Homepage - View All link */
 
-/* Header - Cart Confirmation */
-
-.header-actions .header-cart-notice {
-  color: #15803d;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: default;
+a.view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }

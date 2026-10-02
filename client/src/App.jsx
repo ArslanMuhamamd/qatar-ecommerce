@@ -24,6 +24,7 @@ import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
+import AllProductsPage from "./pages/AllProductsPage";
 
 
 
@@ -110,9 +111,9 @@ function App() {
                       <h2>Featured Products</h2>
                     </div>
 
-                    <button className="view-all-btn">
+                    <Link to="/products" className="view-all-btn">
                       View All
-                    </button>
+                    </Link>
                   </div>
 
                   {loading && <p>Loading products...</p>}
@@ -295,6 +296,11 @@ function App() {
   element={<SearchResultsPage />}
 />
 
+
+<Route
+  path="/products"
+  element={<AllProductsPage />}
+/>
 
       </Routes>
     </>
