@@ -507,9 +507,33 @@ useEffect(() => {
       Previous
     </button>
 
-    <span>
-      Page {safePage} of {totalPages}
-    </span>
+    <div
+  className="products-page-numbers"
+  role="group"
+  aria-label="Choose product page"
+>
+  {Array.from(
+    { length: totalPages },
+    (_, index) => index + 1
+  ).map((pageNumber) => (
+    <button
+      key={pageNumber}
+      type="button"
+      className="products-page-number"
+      aria-label={`Go to page ${pageNumber}`}
+      aria-current={
+        safePage === pageNumber ? "page" : undefined
+      }
+      onClick={() => setCurrentPage(pageNumber)}
+    >
+      {pageNumber}
+    </button>
+  ))}
+</div>
+
+<span>
+  Page {safePage} of {totalPages}
+</span>
 
     <button
       type="button"
