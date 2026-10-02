@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
@@ -18,6 +18,7 @@ function AllProductsPage() {
   const [maxPrice, setMaxPrice] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const productsGridRef = useRef(null);
 
   // Load active products
   useEffect(() => {
@@ -156,6 +157,24 @@ const paginatedProducts = sortedProducts.slice(
   (safePage - 1) * productsPerPage,
   safePage * productsPerPage
 );
+
+const goToPage = (pageNumber) => {
+  const nextPage = Math.max(
+    1,
+    Math.min(pageNumber, totalPages)
+  );
+
+  if (nextPage === safePage) {
+    return;
+  }
+
+  setCurrentPage(nextPage);
+
+  productsGridRef.current?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
+};
 
   // Clear all filters
   const resetFilters = () => {
@@ -401,7 +420,10 @@ useEffect(() => {
         {/* Product grid */}
         {!loading && !error && (
 
-          <div className="product-grid">
+          <div
+            className="product-grid"
+            ref={productsGridRef}
+            >
             {paginatedProducts.map((product) => {
               const quantityInCart =
                 Number(
@@ -500,9 +522,7 @@ useEffect(() => {
     <button
       type="button"
       disabled={safePage === 1}
-      onClick={() =>
-        setCurrentPage((page) => Math.max(1, page - 1))
-      }
+      onClick={() => goToPage(safePage - 1)}
     >
       Previous
     </button>
@@ -524,7 +544,7 @@ useEffect(() => {
       aria-current={
         safePage === pageNumber ? "page" : undefined
       }
-      onClick={() => setCurrentPage(pageNumber)}
+      onClick={() => goToPage(pageNumber)}
     >
       {pageNumber}
     </button>
@@ -538,11 +558,7 @@ useEffect(() => {
     <button
       type="button"
       disabled={safePage === totalPages}
-      onClick={() =>
-        setCurrentPage((page) =>
-          Math.min(totalPages, page + 1)
-        )
-      }
+      onClick={() => goToPage(safePage + 1)}
     >
       Next
     </button>
