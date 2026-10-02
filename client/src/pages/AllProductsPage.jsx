@@ -141,6 +141,21 @@ const sortedProducts = [...filteredProducts].sort((a, b) => {
       Price: High to Low
     </option>
   </select>
+
+  {(selectedCategory !== "all" ||
+  sortOrder !== "default") && (
+  <button
+    type="button"
+    className="products-reset-btn"
+    onClick={() => {
+      setSelectedCategory("all");
+      setSortOrder("default");
+    }}
+  >
+    Reset Filters
+  </button>
+)}
+
 </div>
 
         {loading && <p>Loading products...</p>}
@@ -160,7 +175,7 @@ const sortedProducts = [...filteredProducts].sort((a, b) => {
   filteredProducts.length === 0 && (
     <p>No products found in this category.</p>
   )}
-  
+
             {sortedProducts.map((product) => {
               const quantityInCart =
                 Number(

@@ -2761,3 +2761,27 @@ a.view-all-btn {
     min-width: 0;
   }
 }
+
+/* All Products - Reset Filters */
+
+.products-reset-btn {
+  padding: 11px 16px;
+  border: 1px solid #111;
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.products-reset-btn:hover {
+  background: #111;
+  color: #fff;
+}
+
+.products-reset-btn:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
