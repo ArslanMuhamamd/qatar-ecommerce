@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -18,6 +19,27 @@ export function CartProvider({ children }) {
     }
   });
 
+  // Cart notification
+  const [cartNotice, setCartNotice] = useState(null);
+
+  const showCartNotice = (message) => {
+    setCartNotice({ message });
+  };
+
+  // Automatically hide the notification after 3 seconds
+  useEffect(() => {
+    if (!cartNotice) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setCartNotice(null);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [cartNotice]);
+
+  // Save cart items to localStorage
   useEffect(() => {
     localStorage.setItem(
       "qatarStoreCart",
@@ -88,9 +110,9 @@ export function CartProvider({ children }) {
   };
 
   const cartCount = cartItems.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
+  (total, item) => total + item.quantity,
+  0
+);
 
   const cartSubtotal = cartItems.reduce(
     (total, item) =>
@@ -101,14 +123,16 @@ export function CartProvider({ children }) {
   return (
     <CartContext.Provider
       value={{
-        cartItems,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        cartCount,
-        cartSubtotal,
-      }}
+  cartItems,
+  addToCart,
+  removeFromCart,
+  updateQuantity,
+  clearCart,
+  cartCount,
+  cartSubtotal,
+  cartNotice,
+  showCartNotice,
+}}
     >
       {children}
     </CartContext.Provider>

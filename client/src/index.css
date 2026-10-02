@@ -2687,3 +2687,32 @@ a.admin-dashboard-card:focus-visible {
   outline: 2px solid #111;
   outline-offset: 3px;
 }
+
+
+/* Search Results - Cart Feedback */
+
+.search-product-card .search-cart-feedback {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.search-product-card .search-cart-feedback.success {
+  color: #15803d;
+}
+
+.search-product-card .search-cart-feedback.warning {
+  color: #b45309;
+}
+
+
+/* Header - Cart Confirmation */
+
+.header-actions .header-cart-notice {
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}

@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
 function Header() {
-  const { cartCount } = useCart();
+const { cartCount, cartNotice } = useCart();
 
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
@@ -20,7 +20,7 @@ function Header() {
 
     navigate(`/search?q=${encodeURIComponent(query)}`);
   };
-
+   const logoImage = null;
   return (
     <>
       <div className="announcement-bar">
@@ -30,8 +30,16 @@ function Header() {
       <header className="main-header">
         <div className="header-container">
           <Link to="/" className="logo">
-            QatarStore
-          </Link>
+          {logoImage ? (
+            <img
+              src={logoImage}
+              alt="QatarStore"
+              className="logo-image"
+            />
+          ) : (
+            <span>QatarStore</span>
+          )}
+        </Link>
 
           <form className="search-box" onSubmit={handleSearch}>
             <input
@@ -54,6 +62,11 @@ function Header() {
             <Link to="/cart">
               Cart ({cartCount})
             </Link>
+            {cartNotice && (
+  <span className="header-cart-notice" role="status">
+    {cartNotice.message}
+  </span>
+)}
           </div>
         </div>
       </header>

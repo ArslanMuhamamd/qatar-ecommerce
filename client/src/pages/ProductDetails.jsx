@@ -1,9 +1,15 @@
+
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
 function ProductDetails() {
-  const { addToCart } = useCart();
+  const {
+    addToCart,
+    cartItems,
+    showCartNotice,
+  } = useCart();
+
   const { slug } = useParams();
 
   const [product, setProduct] = useState(null);
@@ -34,6 +40,32 @@ function ProductDetails() {
 
     fetchProduct();
   }, [slug]);
+
+  const itemInCart = product
+    ? cartItems.find((item) => item._id === product._id)
+    : null;
+
+  const quantityInCart = Number(itemInCart?.quantity) || 0;
+  const availableStock = Number(product?.stock) || 0;
+
+  const remainingStock = Math.max(
+    0,
+    availableStock - quantityInCart
+  );
+
+  const selectedQuantity = Math.min(
+    quantity,
+    remainingStock
+  );
+
+  const handleAddToCart = () => {
+    if (!product || selectedQuantity <= 0) {
+      return;
+    }
+
+    addToCart(product, selectedQuantity);
+    showCartNotice("Added to Cart!");
+  };
 
   if (loading) {
     return <p>Loading product...</p>;
@@ -89,40 +121,59 @@ function ProductDetails() {
           </p>
 
           <p className="stock-status">
-            {product.stock > 0
-              ? `${product.stock} available`
+            {availableStock > 0
+              ? `${availableStock} available`
               : "Out of stock"}
           </p>
 
           <div className="quantity-section">
-            <label>Quantity</label>
+            <label htmlFor="product-quantity">
+              Quantity
+            </label>
 
             <select
-                value={quantity}
-                onChange={(event) =>
-                    setQuantity(Number(event.target.value))
-                }
-                disabled={product.stock <= 0}
-                >
-                {Array.from(
-                    { length: product.stock },
-                    (_, index) => index + 1
+              id="product-quantity"
+              value={
+                remainingStock > 0
+                  ? selectedQuantity
+                  : 0
+              }
+              onChange={(event) =>
+                setQuantity(Number(event.target.value))
+              }
+              disabled={remainingStock <= 0}
+            >
+              {remainingStock <= 0 ? (
+                <option value={0}>
+                  None available
+                </option>
+              ) : (
+                Array.from(
+                  { length: remainingStock },
+                  (_, index) => index + 1
                 ).map((number) => (
-                    <option key={number} value={number}>
+                  <option
+                    key={number}
+                    value={number}
+                  >
                     {number}
-                    </option>
-                ))}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
           <button
+            type="button"
             className="product-details-cart-btn"
-            onClick={() => addToCart(product, quantity)}
-            disabled={product.stock <= 0}
+            onClick={handleAddToCart}
+            disabled={remainingStock <= 0}
           >
-            {product.stock > 0
-              ? "Add to Cart"
-              : "Out of Stock"}
+            {availableStock <= 0
+              ? "Out of Stock"
+              : remainingStock <= 0
+                ? "Max in Cart"
+                : "Add to Cart"}
           </button>
         </div>
       </div>

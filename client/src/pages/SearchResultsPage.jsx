@@ -11,7 +11,14 @@ function SearchResultsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const { addToCart } = useCart();
+  const {
+  addToCart,
+  cartItems,
+  showCartNotice,
+} = useCart();
+
+const [cartFeedback, setCartFeedback] = useState(null);
+
 
 
   useEffect(() => {
@@ -71,7 +78,34 @@ function SearchResultsPage() {
       </main>
     );
   }
+  const handleAddToCart = (product) => {
+  const existingItem = cartItems.find(
+    (item) => item._id === product._id
+  );
 
+  const quantityInCart = existingItem?.quantity || 0;
+  const availableStock = Number(product.stock) || 0;
+
+  if (quantityInCart >= availableStock) {
+    setCartFeedback({
+      productId: product._id,
+      message: "Maximum available stock reached",
+      type: "warning",
+    });
+
+    return;
+  }
+
+  addToCart(product);
+
+showCartNotice("Added to Cart!");
+
+setCartFeedback({
+  productId: product._id,
+  message: "Added to Cart!",
+  type: "success",
+  });
+};
   return (
     <main className="search-results-page">
       <h1>Search Results</h1>
@@ -131,15 +165,47 @@ function SearchResultsPage() {
       </Link>
 
       <button
-        type="button"
-        className="search-add-to-cart"
-        disabled={product.stock <= 0}
-        onClick={() => addToCart(product)}
-      >
-        {product.stock <= 0
-          ? "Out of Stock"
-          : "Add to Cart"}
-      </button>
+  type="button"
+  className="search-add-to-cart"
+  disabled={product.stock <= 0}
+  onClick={() => {
+    const existingItem = cartItems.find(
+      (item) => item._id === product._id
+    );
+
+    const quantityInCart = Number(existingItem?.quantity) || 0;
+    const availableStock = Number(product.stock) || 0;
+
+    if (quantityInCart >= availableStock) {
+      setCartFeedback({
+        productId: product._id,
+        message: "Maximum available stock reached",
+        type: "warning",
+      });
+      return;
+    }
+
+    addToCart(product);
+    showCartNotice("Added to Cart!");
+
+    setCartFeedback({
+      productId: product._id,
+      message: "Added to Cart!",
+      type: "success",
+    });
+  }}
+>
+  {product.stock <= 0 ? "Out of Stock" : "Add to Cart"}
+</button>
+
+{cartFeedback?.productId === product._id && (
+  <p
+    className={`search-cart-feedback ${cartFeedback.type}`}
+    role="status"
+  >
+    {cartFeedback.message}
+  </p>
+)}
     </div>
   ))}
 </div>
