@@ -1,12 +1,34 @@
 
 import { Link } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext.jsx";
+import { useCart } from "../context/CartContext.jsx";
 
 function WishlistPage() {
   const {
     wishlistItems,
     toggleWishlist,
   } = useWishlist();
+
+  const { addToCart, cartItems, showCartNotice } = useCart();
+
+  const handleAddToCart = (product) => {
+  const existingItem = cartItems.find(
+    (item) => item._id === product._id
+  );
+
+  const quantityInCart = Number(existingItem?.quantity) || 0;
+  const availableStock = Number(product.stock) || 0;
+
+  if (
+    availableStock <= 0 ||
+    quantityInCart >= availableStock
+  ) {
+    return;
+  }
+
+  addToCart(product);
+  showCartNotice("Added to Cart!");
+};
 
   return (
     <main className="wishlist-page">
@@ -79,7 +101,25 @@ function WishlistPage() {
                       QAR {Number(product.price).toFixed(2)}
                     </strong>
                   </div>
-
+<button
+  type="button"
+  className="add-cart-btn"
+  disabled={
+    Number(product.stock) <= 0 ||
+    (cartItems.find(
+      (item) => item._id === product._id
+    )?.quantity || 0) >= Number(product.stock)
+  }
+  onClick={() => handleAddToCart(product)}
+>
+  {Number(product.stock) <= 0
+    ? "Out of Stock"
+    : (cartItems.find(
+        (item) => item._id === product._id
+      )?.quantity || 0) >= Number(product.stock)
+      ? "Max in Cart"
+      : "Add to Cart"}
+</button>
                   <button
                     type="button"
                     className="wishlist-remove-btn"

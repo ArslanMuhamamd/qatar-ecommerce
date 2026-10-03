@@ -2993,3 +2993,43 @@ a.view-all-btn {
   outline: 2px solid #111;
   outline-offset: 3px;
 }
+
+
+/* Saved Wishlist Button — All Products */
+
+.product-card .wishlist-toggle-btn.is-saved {
+  background: #fff1f2;
+  color: #b91c1c;
+  border: 1px solid #b91c1c;
+}
+
+.product-card .wishlist-toggle-btn.is-saved:hover {
+  background: #ffe4e6;
+  border-color: #991b1b;
+  color: #991b1b;
+}
+
+/* Remove Button — Wishlist Page */
+
+.wishlist-remove-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  background: #fff;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wishlist-remove-btn:hover {
+  background: #fff1f2;
+}
+
+.wishlist-remove-btn:focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 3px;
+}
