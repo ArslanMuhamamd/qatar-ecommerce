@@ -1,10 +1,13 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
 } from "react";
+
+
 
 const CartContext = createContext();
 
@@ -77,6 +80,33 @@ export function CartProvider({ children }) {
     });
   };
 
+  const syncCartProducts = useCallback((activeProducts) => {
+  const productsById = new Map(
+    activeProducts.map((product) => [
+      product._id,
+      product,
+    ])
+  );
+
+  setCartItems((currentItems) =>
+    currentItems.map((item) => {
+      const currentProduct = productsById.get(item._id);
+
+      // Keep inactive or deleted products in the cart
+      // so customers can still remove them.
+      if (!currentProduct) {
+        return item;
+      }
+
+      return {
+        ...item,
+        ...currentProduct,
+        quantity: item.quantity,
+      };
+    })
+  );
+}, []);
+
   const removeFromCart = (productId) => {
     setCartItems((currentItems) =>
       currentItems.filter(
@@ -122,7 +152,7 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider
-      value={{
+     value={{
   cartItems,
   addToCart,
   removeFromCart,
@@ -132,6 +162,7 @@ export function CartProvider({ children }) {
   cartSubtotal,
   cartNotice,
   showCartNotice,
+  syncCartProducts,
 }}
     >
       {children}
