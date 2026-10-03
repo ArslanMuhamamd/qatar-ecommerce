@@ -1,8 +1,15 @@
+
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useSearchParams,
+} from "react-router-dom";
 
-
-
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function AdminOrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -11,28 +18,43 @@ function AdminOrdersPage() {
 
   const [searchParams] = useSearchParams();
 
-const showPendingOnly =
-  searchParams.get("status") === "pending";
+  const showPendingOnly =
+    searchParams.get("status") === "pending";
 
-const visibleOrders = showPendingOnly
-  ? orders.filter(
-      (order) => order.orderStatus === "pending"
-    )
-  : orders;
+  // Filter orders when the Pending Orders card is clicked.
+  const visibleOrders = showPendingOnly
+    ? orders.filter(
+        (order) => order.orderStatus === "pending"
+      )
+    : orders;
 
+  // Load orders from the protected backend API.
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchOrders = async () => {
+      setLoading(true);
+      setError("");
+
       try {
         const token = localStorage.getItem("adminToken");
 
+        if (!token) {
+          throw new Error(
+            "Admin session not found. Please sign in again."
+          );
+        }
+
         const response = await fetch(
-        "http://localhost:5000/api/orders",
-        {
-      headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
+          `${API_URL}/api/orders`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
 
         const data = await response.json();
 
@@ -42,15 +64,34 @@ const visibleOrders = showPendingOnly
           );
         }
 
-        setOrders(data);
-      } catch (error) {
-        setError(error.message);
+        if (!Array.isArray(data)) {
+          throw new Error(
+            "Invalid order information received."
+          );
+        }
+
+        if (!controller.signal.aborted) {
+          setOrders(data);
+        }
+      } catch (fetchError) {
+        if (!controller.signal.aborted) {
+          setError(
+            fetchError.message ||
+              "Could not load orders."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchOrders();
+
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   if (loading) {
@@ -58,7 +99,6 @@ const visibleOrders = showPendingOnly
       <main className="admin-orders-page">
         <h1>Orders</h1>
 
-        
         <p>Loading orders...</p>
       </main>
     );
@@ -68,13 +108,15 @@ const visibleOrders = showPendingOnly
     return (
       <main className="admin-orders-page">
         <h1>Orders</h1>
-        <p>{error}</p>
+
+        <p role="alert">{error}</p>
       </main>
     );
   }
 
   return (
     <main className="admin-orders-page">
+      {/* Page heading */}
       <div className="admin-orders-heading">
         <p className="section-eyebrow">
           ADMIN
@@ -84,35 +126,51 @@ const visibleOrders = showPendingOnly
 
         <p>
           {visibleOrders.length} order
-          {visibleOrders.length === 1 ? "" : "s"} found
+          {visibleOrders.length === 1 ? "" : "s"}{" "}
+          found
         </p>
       </div>
 
+      {/* Pending Orders filter */}
       {showPendingOnly && (
-  <div className="admin-filter-bar">
-    <span>Showing: Pending Orders</span>
-    <Link to="/admin/orders">Show All Orders</Link>
-  </div>
-)}
+        <div className="admin-filter-bar">
+          <span>
+            Showing: Pending Orders
+          </span>
 
-      {orders.length === 0 ? (
-        <p>No orders found.</p>
+          <Link to="/admin/orders">
+            Show All Orders
+          </Link>
+        </div>
+      )}
+
+      {/* Empty orders message */}
+      {visibleOrders.length === 0 ? (
+        <p>
+          {showPendingOnly
+            ? "No pending orders found."
+            : "No orders found."}
+        </p>
       ) : (
+        /* Order list */
         <div className="admin-orders-list">
           {visibleOrders.map((order) => (
-        <Link
-            to={`/admin/orders/${order._id}`}
-            className="admin-order-card"
-            key={order._id}
-  >
-            
+            <Link
+              to={`/admin/orders/${order._id}`}
+              className="admin-order-card"
+              key={order._id}
+            >
               <div>
                 <span>Order ID</span>
-                <strong>{order._id}</strong>
+
+                <strong>
+                  {order._id}
+                </strong>
               </div>
 
               <div>
                 <span>Customer</span>
+
                 <strong>
                   {order.customer.fullName}
                 </strong>
@@ -120,13 +178,16 @@ const visibleOrders = showPendingOnly
 
               <div>
                 <span>Total</span>
+
                 <strong>
-                  QAR {order.total}
+                  QAR{" "}
+                  {Number(order.total).toFixed(2)}
                 </strong>
               </div>
 
               <div>
                 <span>Payment</span>
+
                 <strong>
                   {order.paymentMethod === "cod"
                     ? "Cash on Delivery"
@@ -136,6 +197,7 @@ const visibleOrders = showPendingOnly
 
               <div>
                 <span>Status</span>
+
                 <strong>
                   {order.orderStatus}
                 </strong>
@@ -143,6 +205,7 @@ const visibleOrders = showPendingOnly
 
               <div>
                 <span>Date</span>
+
                 <strong>
                   {new Date(
                     order.createdAt

@@ -1,66 +1,113 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
 
+import { useEffect, useState } from "react";
+import {
+  Link,
+  useSearchParams,
+} from "react-router-dom";
+
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function AdminProductsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-
   const [searchParams] = useSearchParams();
+  const productFilter = searchParams.get("filter");
 
-const productFilter = searchParams.get("filter");
+  // Preserve the existing Admin Products filters.
+  const visibleProducts = products.filter((product) => {
+    if (productFilter === "active") {
+      return product.isActive;
+    }
 
-const visibleProducts = products.filter((product) => {
-  if (productFilter === "active") {
-    return product.isActive;
-  }
+    if (productFilter === "low-stock") {
+      return (
+        product.isActive &&
+        Number(product.stock) <= 10
+      );
+    }
 
-  if (productFilter === "low-stock") {
-    return product.isActive && product.stock <= 10;
-  }
+    return true;
+  });
 
-  return true;
-});
-
+  // Load all products, including inactive products,
+  // using the protected Admin API.
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchProducts = async () => {
+      setLoading(true);
+      setError("");
+
       try {
         const token = localStorage.getItem("adminToken");
 
-const response = await fetch(
-  "http://localhost:5000/api/products/admin/all",
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
+        if (!token) {
+          throw new Error(
+            "Admin session not found. Please sign in again."
+          );
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/products/admin/all`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
 
         const data = await response.json();
 
         if (!response.ok) {
           throw new Error(
-            data.message || "Failed to fetch products"
+            data.message ||
+              "Failed to fetch products"
           );
         }
 
-        setProducts(data);
-      } catch (error) {
-        setError(error.message);
+        if (!Array.isArray(data)) {
+          throw new Error(
+            "Invalid product information received."
+          );
+        }
+
+        if (!controller.signal.aborted) {
+          setProducts(data);
+        }
+      } catch (fetchError) {
+        if (!controller.signal.aborted) {
+          setError(
+            fetchError.message ||
+              "Could not load products."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProducts();
+
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   if (loading) {
     return (
       <main className="admin-products-page">
         <h1>Products</h1>
+
         <p>Loading products...</p>
       </main>
     );
@@ -70,13 +117,19 @@ const response = await fetch(
     return (
       <main className="admin-products-page">
         <h1>Products</h1>
-        <p>{error}</p>
+
+        <p role="alert">{error}</p>
       </main>
     );
   }
 
+  const filterIsActive =
+    productFilter === "active" ||
+    productFilter === "low-stock";
+
   return (
     <main className="admin-products-page">
+      {/* Page heading */}
       <div className="admin-products-heading">
         <div>
           <p className="section-eyebrow">
@@ -99,34 +152,39 @@ const response = await fetch(
         </Link>
       </div>
 
-      {(productFilter === "active" ||
-  productFilter === "low-stock") && (
-  <div className="admin-filter-bar">
-    <span>
-      Showing:{" "}
-      {productFilter === "active"
-        ? "Active Products"
-        : "Low Stock Products"}
-    </span>
+      {/* Active Products and Low Stock filters */}
+      {filterIsActive && (
+        <div className="admin-filter-bar">
+          <span>
+            Showing:{" "}
+            {productFilter === "active"
+              ? "Active Products"
+              : "Low Stock Products"}
+          </span>
 
-    <Link to="/admin/products">
-      Show All Products
-    </Link>
-  </div>
-)}
+          <Link to="/admin/products">
+            Show All Products
+          </Link>
+        </div>
+      )}
 
+      {/* Empty product list */}
       {visibleProducts.length === 0 ? (
-  <p>No products found for this filter.</p>
+        <p>
+          {filterIsActive
+            ? "No products found for this filter."
+            : "No products found."}
+        </p>
       ) : (
+        /* Product list */
         <div className="admin-products-list">
           {visibleProducts.map((product) => (
             <Link
-                to={`/admin/products/${product._id}/edit`}
-                className="admin-product-card"
-                key={product._id}
-  >
-
-
+              to={`/admin/products/${product._id}/edit`}
+              className="admin-product-card"
+              key={product._id}
+            >
+              {/* Product image */}
               <img
                 src={
                   product.images?.[0] ||
@@ -135,30 +193,47 @@ const response = await fetch(
                 alt={product.name}
               />
 
+              {/* Product name */}
               <div>
                 <span>Product</span>
-                <strong>{product.name}</strong>
-              </div>
 
-              <div>
-                <span>Category</span>
-                <strong>{product.category}</strong>
-              </div>
-
-              <div>
-                <span>Price</span>
                 <strong>
-                  QAR {product.price}
+                  {product.name}
                 </strong>
               </div>
 
+              {/* Category */}
               <div>
-                <span>Stock</span>
-                <strong>{product.stock}</strong>
+                <span>Category</span>
+
+                <strong>
+                  {product.category}
+                </strong>
               </div>
 
+              {/* Price */}
+              <div>
+                <span>Price</span>
+
+                <strong>
+                  QAR{" "}
+                  {Number(product.price).toFixed(2)}
+                </strong>
+              </div>
+
+              {/* Stock */}
+              <div>
+                <span>Stock</span>
+
+                <strong>
+                  {product.stock}
+                </strong>
+              </div>
+
+              {/* Active or inactive status */}
               <div>
                 <span>Status</span>
+
                 <strong>
                   {product.isActive
                     ? "Active"

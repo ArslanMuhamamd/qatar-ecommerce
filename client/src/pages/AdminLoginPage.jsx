@@ -1,5 +1,12 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function AdminLoginPage() {
   const navigate = useNavigate();
@@ -24,12 +31,16 @@ function AdminLoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (submitting) {
+      return;
+    }
+
     try {
       setSubmitting(true);
       setError("");
 
       const response = await fetch(
-        "http://localhost:5000/api/admin/auth/login",
+        `${API_URL}/api/admin/auth/login`,
         {
           method: "POST",
           headers: {
@@ -39,6 +50,7 @@ function AdminLoginPage() {
             email: formData.email.trim(),
             password: formData.password,
           }),
+          cache: "no-store",
         }
       );
 
@@ -50,6 +62,7 @@ function AdminLoginPage() {
         );
       }
 
+      // Preserve the existing admin authentication.
       localStorage.setItem(
         "adminToken",
         data.token
@@ -60,9 +73,13 @@ function AdminLoginPage() {
         JSON.stringify(data.admin)
       );
 
+      // Redirect to Admin Orders after login.
       navigate("/admin/orders");
-    } catch (error) {
-      setError(error.message);
+    } catch (loginError) {
+      setError(
+        loginError.message ||
+          "Could not sign in. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -118,7 +135,10 @@ function AdminLoginPage() {
           </div>
 
           {error && (
-            <p className="checkout-error">
+            <p
+              className="checkout-error"
+              role="alert"
+            >
               {error}
             </p>
           )}

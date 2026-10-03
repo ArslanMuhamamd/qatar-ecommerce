@@ -1,9 +1,16 @@
+
 import { useEffect, useState } from "react";
 import {
   Link,
   useNavigate,
   useParams,
 } from "react-router-dom";
+
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function AdminEditProductPage() {
   const { productId } = useParams();
@@ -24,22 +31,39 @@ function AdminEditProductPage() {
   });
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Load the existing product using the configured API.
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchProduct = async () => {
+      setLoading(true);
+      setLoadError("");
+
       try {
         const token = localStorage.getItem("adminToken");
 
-const response = await fetch(
-  `http://localhost:5000/api/products/${productId}`,
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
+        if (!token) {
+          throw new Error(
+            "Admin session not found. Please sign in again."
+          );
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/products/${encodeURIComponent(
+            productId
+          )}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
 
         const data = await response.json();
 
@@ -49,29 +73,44 @@ const response = await fetch(
           );
         }
 
-        setFormData({
-          name: data.name || "",
-          slug: data.slug || "",
-          description: data.description || "",
-          brand: data.brand || "",
-          category: data.category || "",
-          price: data.price ?? "",
-          compareAtPrice: data.compareAtPrice ?? "",
-          stock: data.stock ?? "",
-          image: data.images?.[0] || "",
-          isFeatured: data.isFeatured || false,
-          isActive: data.isActive ?? true,
-        });
-      } catch (error) {
-        setError(error.message);
+        if (!controller.signal.aborted) {
+          setFormData({
+            name: data.name || "",
+            slug: data.slug || "",
+            description: data.description || "",
+            brand: data.brand || "",
+            category: data.category || "",
+            price: data.price ?? "",
+            compareAtPrice:
+              data.compareAtPrice ?? "",
+            stock: data.stock ?? "",
+            image: data.images?.[0] || "",
+            isFeatured: data.isFeatured ?? false,
+            isActive: data.isActive ?? true,
+          });
+        }
+      } catch (fetchError) {
+        if (!controller.signal.aborted) {
+          setLoadError(
+            fetchError.message ||
+              "Could not load product."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProduct();
+
+    return () => {
+      controller.abort();
+    };
   }, [productId]);
 
+  // Update form fields and checkboxes.
   const handleChange = (event) => {
     const { name, value, type, checked } =
       event.target;
@@ -79,18 +118,29 @@ const response = await fetch(
     setFormData((currentData) => ({
       ...currentData,
       [name]:
-        type === "checkbox"
-          ? checked
-          : value,
+        type === "checkbox" ? checked : value,
     }));
   };
 
+  // Save changes using the configured API.
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (submitting) {
+      return;
+    }
 
     try {
       setSubmitting(true);
       setError("");
+
+      const token = localStorage.getItem("adminToken");
+
+      if (!token) {
+        throw new Error(
+          "Admin session not found. Please sign in again."
+        );
+      }
 
       const productData = {
         name: formData.name.trim(),
@@ -110,16 +160,16 @@ const response = await fetch(
         isActive: formData.isActive,
       };
 
-      const token = localStorage.getItem("adminToken");
-
       const response = await fetch(
-        `http://localhost:5000/api/products/${productId}`,
+        `${API_URL}/api/products/${encodeURIComponent(
+          productId
+        )}`,
         {
           method: "PUT",
           headers: {
-         "Content-Type": "application/json",
-           Authorization: `Bearer ${token}`,
-        },
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify(productData),
         }
       );
@@ -133,8 +183,11 @@ const response = await fetch(
       }
 
       navigate("/admin/products");
-    } catch (error) {
-      setError(error.message);
+    } catch (submitError) {
+      setError(
+        submitError.message ||
+          "Could not update product. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -144,6 +197,26 @@ const response = await fetch(
     return (
       <main className="admin-product-form-page">
         <p>Loading product...</p>
+      </main>
+    );
+  }
+
+  // Don't show an empty edit form if loading fails.
+  if (loadError) {
+    return (
+      <main className="admin-product-form-page">
+        <h1>Could not load product</h1>
+
+        <p className="checkout-error" role="alert">
+          {loadError}
+        </p>
+
+        <Link
+          to="/admin/products"
+          className="back-to-orders-link"
+        >
+          ← Back to Products
+        </Link>
       </main>
     );
   }
@@ -173,6 +246,7 @@ const response = await fetch(
         className="admin-product-form"
         onSubmit={handleSubmit}
       >
+        {/* Product name */}
         <div className="form-group">
           <label htmlFor="name">
             Product Name
@@ -188,6 +262,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Product slug */}
         <div className="form-group">
           <label htmlFor="slug">
             Slug
@@ -203,6 +278,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Description */}
         <div className="form-group form-group-full">
           <label htmlFor="description">
             Description
@@ -218,6 +294,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Brand */}
         <div className="form-group">
           <label htmlFor="brand">
             Brand
@@ -233,6 +310,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Category */}
         <div className="form-group">
           <label htmlFor="category">
             Category
@@ -275,6 +353,7 @@ const response = await fetch(
           </select>
         </div>
 
+        {/* Price */}
         <div className="form-group">
           <label htmlFor="price">
             Price
@@ -292,6 +371,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Compare-at price */}
         <div className="form-group">
           <label htmlFor="compareAtPrice">
             Compare-at Price
@@ -308,6 +388,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Stock */}
         <div className="form-group">
           <label htmlFor="stock">
             Stock
@@ -325,6 +406,7 @@ const response = await fetch(
           />
         </div>
 
+        {/* Image path */}
         <div className="form-group form-group-full">
           <label htmlFor="image">
             Image Path
@@ -336,9 +418,11 @@ const response = await fetch(
             type="text"
             value={formData.image}
             onChange={handleChange}
+            placeholder="/products/example.jpg"
           />
         </div>
 
+        {/* Featured product */}
         <label className="admin-checkbox">
           <input
             type="checkbox"
@@ -350,6 +434,7 @@ const response = await fetch(
           Featured Product
         </label>
 
+        {/* Product visibility */}
         <label className="admin-checkbox">
           <input
             type="checkbox"
@@ -361,12 +446,14 @@ const response = await fetch(
           Active Product
         </label>
 
+        {/* Save error */}
         {error && (
-          <p className="checkout-error">
+          <p className="checkout-error" role="alert">
             {error}
           </p>
         )}
 
+        {/* Save changes */}
         <button
           type="submit"
           className="admin-save-product-btn"

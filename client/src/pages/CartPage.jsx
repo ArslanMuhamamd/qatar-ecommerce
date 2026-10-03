@@ -3,6 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
 function CartPage() {
   const {
     cartItems,
@@ -17,8 +23,9 @@ function CartPage() {
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Check current prices and stock when the cart opens
-  // and whenever the customer returns to this tab.
+  // Check current prices and stock when the cart opens,
+  // when Refresh Cart is clicked, and when the customer
+  // returns to this browser tab.
   useEffect(() => {
     let controller;
 
@@ -33,7 +40,7 @@ function CartPage() {
 
       try {
         const response = await fetch(
-          "http://localhost:5000/api/products",
+          `${API_URL}/api/products`,
           {
             signal: currentController.signal,
             cache: "no-store",
@@ -60,7 +67,10 @@ function CartPage() {
         }
       } catch (err) {
         if (!currentController.signal.aborted) {
-          setError(err.message);
+          setError(
+            err.message ||
+              "Could not refresh your cart."
+          );
         }
       } finally {
         if (!currentController.signal.aborted) {
@@ -103,7 +113,7 @@ function CartPage() {
     syncCartProducts,
   ]);
 
-  // Match saved cart items with current active products.
+  // Match saved cart items to current active products.
   const productsById = useMemo(
     () =>
       new Map(
@@ -122,7 +132,7 @@ function CartPage() {
 
   const verified = !loading && !error;
 
-  // Use current database prices, not old saved prices.
+  // Calculate the subtotal using current database prices.
   const currentSubtotal = cartRows.reduce(
     (total, { item, currentProduct }) => {
       if (!currentProduct) {
@@ -138,7 +148,7 @@ function CartPage() {
     0
   );
 
-  // Every item must still be active and have enough stock.
+  // Every item must be active and have enough stock.
   const canCheckout =
     verified &&
     cartRows.length > 0 &&
@@ -147,11 +157,16 @@ function CartPage() {
         return false;
       }
 
-      const stock = Number(currentProduct.stock) || 0;
+      const stock =
+        Number(currentProduct.stock) || 0;
+
+      const quantity = Number(item.quantity);
 
       return (
         stock > 0 &&
-        Number(item.quantity) <= stock
+        Number.isInteger(quantity) &&
+        quantity > 0 &&
+        quantity <= stock
       );
     });
 
@@ -207,19 +222,22 @@ function CartPage() {
       )}
 
       <button
-  type="button"
-  className="cart-refresh-btn"
-  disabled={loading}
-  onClick={() =>
-    setRefreshKey((current) => current + 1)
-  }
->
-  {loading ? "Checking..." : "Refresh Cart"}
-</button>
+        type="button"
+        className="cart-refresh-btn"
+        disabled={loading}
+        onClick={() =>
+          setRefreshKey((current) => current + 1)
+        }
+      >
+        {loading ? "Checking..." : "Refresh Cart"}
+      </button>
 
       <div className="cart-layout">
         <div className="cart-items">
           {cartRows.map(({ item, currentProduct }) => {
+            // Use the live product when available.
+            // Keep saved details for inactive products
+            // so customers can still remove them.
             const product = currentProduct || item;
 
             const stock = currentProduct
@@ -262,6 +280,7 @@ function CartPage() {
                 className="cart-item"
                 key={item._id}
               >
+                {/* Product image */}
                 {verified && currentProduct ? (
                   <Link
                     to={`/products/${currentProduct.slug}`}
@@ -282,6 +301,7 @@ function CartPage() {
                   productImage
                 )}
 
+                {/* Product information */}
                 <div className="cart-item-info">
                   <p className="product-category">
                     {product.category}
@@ -291,7 +311,9 @@ function CartPage() {
                     <Link
                       to={`/products/${currentProduct.slug}`}
                     >
-                      <h3>{currentProduct.name}</h3>
+                      <h3>
+                        {currentProduct.name}
+                      </h3>
                     </Link>
                   ) : (
                     <h3>{item.name}</h3>
@@ -301,6 +323,7 @@ function CartPage() {
                     {product.brand}
                   </p>
 
+                  {/* Current price */}
                   {verified && currentProduct ? (
                     <p className="cart-item-price">
                       QAR{" "}
@@ -318,6 +341,7 @@ function CartPage() {
                     </p>
                   )}
 
+                  {/* Availability warnings */}
                   {unavailable && (
                     <p className="cart-item-warning">
                       Unavailable — this product may
@@ -347,6 +371,7 @@ function CartPage() {
                       </p>
                     )}
 
+                  {/* Quantity controls */}
                   <div className="cart-quantity">
                     <button
                       type="button"
@@ -387,6 +412,7 @@ function CartPage() {
                     </button>
                   </div>
 
+                  {/* Remove item */}
                   <button
                     type="button"
                     className="remove-cart-item"
@@ -398,11 +424,13 @@ function CartPage() {
                   </button>
                 </div>
 
+                {/* Product line total */}
                 <div className="cart-item-total">
                   {verified && currentProduct
                     ? `QAR ${(
-                        Number(currentProduct.price) *
-                        quantity
+                        Number(
+                          currentProduct.price
+                        ) * quantity
                       ).toFixed(2)}`
                     : "—"}
                 </div>
@@ -411,6 +439,7 @@ function CartPage() {
           })}
         </div>
 
+        {/* Order summary */}
         <aside className="cart-summary">
           <h2>Order Summary</h2>
 
@@ -428,6 +457,7 @@ function CartPage() {
 
           <div className="summary-row">
             <span>Delivery</span>
+
             <span>
               Calculated at checkout
             </span>
@@ -444,7 +474,10 @@ function CartPage() {
           </div>
 
           {!canCheckout && verified && (
-            <p role="alert" className="cart-item-warning">
+            <p
+              role="alert"
+              className="cart-item-warning"
+            >
               Please remove unavailable products
               or adjust quantities before checkout.
             </p>

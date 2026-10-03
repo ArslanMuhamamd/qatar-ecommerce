@@ -4,9 +4,14 @@ import { Link } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
 function WishlistPage() {
   const { wishlistItems, toggleWishlist } = useWishlist();
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const {
     addToCart,
@@ -17,83 +22,90 @@ function WishlistPage() {
   const [activeProducts, setActiveProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Fetch current product information from MongoDB
-  
-useEffect(() => {
-  let controller;
+  // Check current product prices and availability when
+  // Wishlist opens, Refresh is clicked, or the customer
+  // returns to this browser tab.
+  useEffect(() => {
+    let controller;
 
-  const fetchProducts = async () => {
-    // Cancel an earlier request if it's still running
-    controller?.abort();
-    controller = new AbortController();
+    const fetchProducts = async () => {
+      // Cancel any previous request still running.
+      controller?.abort();
+      controller = new AbortController();
 
-    const currentController = controller;
+      const currentController = controller;
 
-    try {
-      const response = await fetch(
-        "http://localhost:5000/api/products",
-        {
-          signal: currentController.signal,
-          cache: "no-store",
-        }
-      );
+      setLoading(true);
+      setError("");
 
-      if (!response.ok) {
-        throw new Error(
-          "Could not load current product information."
+      try {
+        const response = await fetch(
+          `${API_URL}/api/products`,
+          {
+            signal: currentController.signal,
+            cache: "no-store",
+          }
         );
+
+        if (!response.ok) {
+          throw new Error(
+            "Could not load current product information."
+          );
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error(
+            "Invalid product data received."
+          );
+        }
+
+        if (!currentController.signal.aborted) {
+          setActiveProducts(data);
+        }
+      } catch (err) {
+        if (!currentController.signal.aborted) {
+          setError(
+            err.message ||
+              "Could not check product availability."
+          );
+
+          setActiveProducts([]);
+        }
+      } finally {
+        if (!currentController.signal.aborted) {
+          setLoading(false);
+        }
       }
+    };
 
-      const data = await response.json();
+    fetchProducts();
 
-      if (!Array.isArray(data)) {
-        throw new Error("Invalid product data received.");
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchProducts();
       }
+    };
 
-      if (!currentController.signal.aborted) {
-        setActiveProducts(data);
-        setError("");
-      }
-    } catch (err) {
-      if (!currentController.signal.aborted) {
-        setError(err.message);
-      }
-    } finally {
-      if (!currentController.signal.aborted) {
-        setLoading(false);
-      }
-    }
-  };
-
-  // Refresh when the customer returns to this tab
-  const handleVisibilityChange = () => {
-    if (document.visibilityState === "visible") {
-      fetchProducts();
-    }
-  };
-
-  // Fetch when the Wishlist page first opens
-  fetchProducts();
-
-  document.addEventListener(
-    "visibilitychange",
-    handleVisibilityChange
-  );
-
-  // Clean up when leaving the Wishlist page
-  return () => {
-    document.removeEventListener(
+    document.addEventListener(
       "visibilitychange",
       handleVisibilityChange
     );
 
-    controller?.abort();
-  };
-}, [refreshKey]);
+    return () => {
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
 
+      controller?.abort();
+    };
+  }, [refreshKey]);
 
-  // Add a verified product to the cart
+  // Add a product only after checking current stock.
   const handleAddToCart = (product) => {
     if (loading || error || !product) {
       return;
@@ -120,39 +132,45 @@ useEffect(() => {
     showCartNotice("Added to Cart!");
   };
 
+  const handleRefresh = () => {
+    setRefreshKey((current) => current + 1);
+  };
+
   return (
     <main className="wishlist-page">
       <section className="products-section">
+        {/* Page heading */}
         <div className="section-heading">
-  <div>
-    <p className="section-eyebrow">
-      YOUR FAVORITES
-    </p>
+          <div>
+            <p className="section-eyebrow">
+              YOUR FAVORITES
+            </p>
 
-    <h1>My Wishlist</h1>
+            <h1>My Wishlist</h1>
 
-    <p>
-      {wishlistItems.length} saved product
-      {wishlistItems.length === 1 ? "" : "s"}
-    </p>
-  </div>
+            <p>
+              {wishlistItems.length} saved product
+              {wishlistItems.length === 1
+                ? ""
+                : "s"}
+            </p>
+          </div>
 
-  {wishlistItems.length > 0 && (
-    <button
-      type="button"
-      className="wishlist-refresh-btn"
-      disabled={loading}
-      onClick={() => {
-        setError("");
-        setLoading(true);
-        setRefreshKey((current) => current + 1);
-      }}
-    >
-      {loading ? "Refreshing..." : "Refresh Wishlist"}
-    </button>
-  )}
-</div>
+          {wishlistItems.length > 0 && (
+            <button
+              type="button"
+              className="wishlist-refresh-btn"
+              disabled={loading}
+              onClick={handleRefresh}
+            >
+              {loading
+                ? "Refreshing..."
+                : "Refresh Wishlist"}
+            </button>
+          )}
+        </div>
 
+        {/* Empty wishlist */}
         {wishlistItems.length === 0 ? (
           <div className="wishlist-empty">
             <p>Your wishlist is empty.</p>
@@ -163,47 +181,63 @@ useEffect(() => {
           </div>
         ) : (
           <>
+            {/* Loading state */}
             {loading && (
               <p>
-                Checking current prices and availability...
+                Checking current prices and
+                availability...
               </p>
             )}
 
+            {/* API error */}
             {error && (
-              <p className="wishlist-error" role="alert">
-                {error} Please refresh the page to try
-                again. You can still remove saved products.
+              <p
+                className="wishlist-error"
+                role="alert"
+              >
+                {error} Please refresh your wishlist
+                to try again. You can still remove
+                saved products.
               </p>
             )}
 
+            {/* Saved products */}
             {!loading && (
               <div className="product-grid">
                 {wishlistItems.map((savedProduct) => {
-                  // The public API returns active products only
+                  // The public API only returns active products.
                   const currentProduct = error
                     ? null
                     : activeProducts.find(
                         (item) =>
-                          item._id === savedProduct._id
+                          item._id ===
+                          savedProduct._id
                       );
 
-                  // Use current information when available
+                  // Preserve saved details when a product
+                  // becomes inactive or unavailable.
                   const product =
                     currentProduct || savedProduct;
 
                   const stock = currentProduct
-                    ? Number(currentProduct.stock) || 0
+                    ? Number(
+                        currentProduct.stock
+                      ) || 0
                     : 0;
 
                   const existingItem = cartItems.find(
                     (item) =>
-                      item._id === savedProduct._id
+                      item._id ===
+                      savedProduct._id
                   );
 
                   const quantityInCart =
-                    Number(existingItem?.quantity) || 0;
+                    Number(
+                      existingItem?.quantity
+                    ) || 0;
 
                   const canAddToCart =
+                    !error &&
                     Boolean(currentProduct) &&
                     stock > 0 &&
                     quantityInCart < stock;
@@ -229,6 +263,7 @@ useEffect(() => {
                       className="product-card"
                       key={savedProduct._id}
                     >
+                      {/* Product image */}
                       {currentProduct ? (
                         <Link
                           to={`/products/${currentProduct.slug}`}
@@ -244,20 +279,26 @@ useEffect(() => {
                           {product.category}
                         </p>
 
+                        {/* Product name */}
                         {currentProduct ? (
                           <Link
                             to={`/products/${currentProduct.slug}`}
                           >
-                            <h3>{currentProduct.name}</h3>
+                            <h3>
+                              {currentProduct.name}
+                            </h3>
                           </Link>
                         ) : (
-                          <h3>{savedProduct.name}</h3>
+                          <h3>
+                            {savedProduct.name}
+                          </h3>
                         )}
 
                         <p className="product-brand">
                           {product.brand}
                         </p>
 
+                        {/* Verified price and stock */}
                         {currentProduct ? (
                           <>
                             <div className="product-price">
@@ -283,6 +324,7 @@ useEffect(() => {
                           </p>
                         )}
 
+                        {/* Add to Cart */}
                         <button
                           type="button"
                           className="add-cart-btn"
@@ -304,6 +346,7 @@ useEffect(() => {
                                   : "Add to Cart"}
                         </button>
 
+                        {/* Remove from Wishlist */}
                         <button
                           type="button"
                           className="wishlist-remove-btn"

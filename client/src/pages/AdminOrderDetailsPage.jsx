@@ -1,5 +1,15 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const formatPrice = (amount) =>
+  `QAR ${Number(amount).toFixed(2)}`;
 
 function AdminOrderDetailsPage() {
   const { orderId } = useParams();
@@ -11,38 +21,70 @@ function AdminOrderDetailsPage() {
   const [selectedStatus, setSelectedStatus] =
     useState("");
 
-  const [selectedPaymentStatus, setSelectedPaymentStatus] =
-    useState("");
+  const [
+    selectedPaymentStatus,
+    setSelectedPaymentStatus,
+  ] = useState("");
 
   const [updatingStatus, setUpdatingStatus] =
     useState(false);
 
-  const [updatingPaymentStatus, setUpdatingPaymentStatus] =
+  const [
+    updatingPaymentStatus,
+    setUpdatingPaymentStatus,
+  ] = useState(false);
+
+  const [cancellingOrder, setCancellingOrder] =
     useState(false);
 
   const [statusError, setStatusError] =
     useState("");
 
-  const [paymentStatusError, setPaymentStatusError] =
+  const [
+    paymentStatusError,
+    setPaymentStatusError,
+  ] = useState("");
+
+  const [cancelError, setCancelError] =
     useState("");
 
-    const [cancellingOrder, setCancellingOrder] =
-  useState(false);
+  // Retrieve the admin token for protected API requests.
+  const getAdminToken = () => {
+    const token = localStorage.getItem("adminToken");
 
-const [cancelError, setCancelError] =
-  useState("");
+    if (!token) {
+      throw new Error(
+        "Admin session not found. Please sign in again."
+      );
+    }
 
+    return token;
+  };
+
+  // Load the order from the protected backend API.
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchOrder = async () => {
+      setLoading(true);
+      setError("");
+      setOrder(null);
+
       try {
+        const token = getAdminToken();
+
         const response = await fetch(
-  `http://localhost:5000/api/orders/${orderId}`,
-  {
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("adminToken")}`,
-    },
-  }
-);
+          `${API_URL}/api/orders/${encodeURIComponent(
+            orderId
+          )}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
 
         const data = await response.json();
 
@@ -52,29 +94,54 @@ const [cancelError, setCancelError] =
           );
         }
 
-        setOrder(data);
-        setSelectedStatus(data.orderStatus);
-        setSelectedPaymentStatus(data.paymentStatus);
-      } catch (error) {
-        setError(error.message);
+        if (!controller.signal.aborted) {
+          setOrder(data);
+          setSelectedStatus(data.orderStatus);
+          setSelectedPaymentStatus(
+            data.paymentStatus
+          );
+        }
+      } catch (fetchError) {
+        if (!controller.signal.aborted) {
+          setError(
+            fetchError.message ||
+              "Could not load order details."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchOrder();
+
+    return () => {
+      controller.abort();
+    };
   }, [orderId]);
 
+  // Update the order status.
   const handleStatusUpdate = async () => {
+    if (
+      updatingStatus ||
+      updatingPaymentStatus ||
+      cancellingOrder
+    ) {
+      return;
+    }
+
     try {
       setUpdatingStatus(true);
       setStatusError("");
 
+      const token = getAdminToken();
 
-      const token = localStorage.getItem("adminToken");
-      
       const response = await fetch(
-        `http://localhost:5000/api/orders/${orderId}/status`,
+        `${API_URL}/api/orders/${encodeURIComponent(
+          orderId
+        )}/status`,
         {
           method: "PATCH",
           headers: {
@@ -84,7 +151,8 @@ const [cancelError, setCancelError] =
           body: JSON.stringify({
             orderStatus: selectedStatus,
           }),
-        })
+        }
+      );
 
       const data = await response.json();
 
@@ -97,32 +165,50 @@ const [cancelError, setCancelError] =
 
       setOrder(data.order);
       setSelectedStatus(data.order.orderStatus);
-    } catch (error) {
-      setStatusError(error.message);
+      setSelectedPaymentStatus(
+        data.order.paymentStatus
+      );
+    } catch (updateError) {
+      setStatusError(
+        updateError.message ||
+          "Could not update order status."
+      );
     } finally {
       setUpdatingStatus(false);
     }
   };
 
+  // Update the payment status.
   const handlePaymentStatusUpdate = async () => {
+    if (
+      updatingStatus ||
+      updatingPaymentStatus ||
+      cancellingOrder
+    ) {
+      return;
+    }
+
     try {
       setUpdatingPaymentStatus(true);
       setPaymentStatusError("");
 
-      const token = localStorage.getItem("adminToken");
+      const token = getAdminToken();
 
       const response = await fetch(
-        `http://localhost:5000/api/orders/${orderId}/payment-status`,
+        `${API_URL}/api/orders/${encodeURIComponent(
+          orderId
+        )}/payment-status`,
         {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          paymentStatus: selectedPaymentStatus,
-        }),
-      })
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            paymentStatus: selectedPaymentStatus,
+          }),
+        }
+      );
 
       const data = await response.json();
 
@@ -134,56 +220,84 @@ const [cancelError, setCancelError] =
       }
 
       setOrder(data.order);
-
+      setSelectedStatus(data.order.orderStatus);
       setSelectedPaymentStatus(
         data.order.paymentStatus
       );
-    } catch (error) {
-      setPaymentStatusError(error.message);
+    } catch (updateError) {
+      setPaymentStatusError(
+        updateError.message ||
+          "Could not update payment status."
+      );
     } finally {
       setUpdatingPaymentStatus(false);
     }
   };
 
-
+  // Cancel an order through the backend.
+  // The backend handles stock restoration.
   const handleCancelOrder = async () => {
-  const confirmed = window.confirm(
-    "Cancel this order? The product stock will be restored."
-  );
-
-  if (!confirmed) {
-    return;
-  }
-
-  try {
-    setCancellingOrder(true);
-    setCancelError("");
-
-    const token = localStorage.getItem("adminToken");
-    const response = await fetch(
-  `http://localhost:5000/api/orders/${orderId}/cancel`,
-  {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Failed to cancel order"
-      );
+    if (
+      updatingStatus ||
+      updatingPaymentStatus ||
+      cancellingOrder
+    ) {
+      return;
     }
 
-    setOrder(data.order);
-  } catch (error) {
-    setCancelError(error.message);
-  } finally {
-    setCancellingOrder(false);
-  }
-};
+    const confirmed = window.confirm(
+      "Cancel this order? The product stock will be restored."
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setCancellingOrder(true);
+      setCancelError("");
+
+      const token = getAdminToken();
+
+      const response = await fetch(
+        `${API_URL}/api/orders/${encodeURIComponent(
+          orderId
+        )}/cancel`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to cancel order"
+        );
+      }
+
+      setOrder(data.order);
+      setSelectedStatus(data.order.orderStatus);
+      setSelectedPaymentStatus(
+        data.order.paymentStatus
+      );
+    } catch (cancelOrderError) {
+      setCancelError(
+        cancelOrderError.message ||
+          "Could not cancel the order."
+      );
+    } finally {
+      setCancellingOrder(false);
+    }
+  };
+
+  const busy =
+    updatingStatus ||
+    updatingPaymentStatus ||
+    cancellingOrder;
 
   if (loading) {
     return (
@@ -193,12 +307,14 @@ const [cancelError, setCancelError] =
     );
   }
 
-  if (error) {
+  if (error || !order) {
     return (
       <main className="admin-order-details-page">
         <h1>Order not found</h1>
 
-        <p>{error}</p>
+        <p role="alert">
+          {error || "Could not load order details."}
+        </p>
 
         <Link to="/admin/orders">
           Back to Orders
@@ -209,6 +325,7 @@ const [cancelError, setCancelError] =
 
   return (
     <main className="admin-order-details-page">
+      {/* Back navigation */}
       <Link
         to="/admin/orders"
         className="back-to-orders-link"
@@ -216,6 +333,7 @@ const [cancelError, setCancelError] =
         ← Back to Orders
       </Link>
 
+      {/* Page heading */}
       <div className="admin-order-details-heading">
         <p className="section-eyebrow">
           ADMIN ORDER
@@ -226,6 +344,7 @@ const [cancelError, setCancelError] =
         <p>{order._id}</p>
       </div>
 
+      {/* Customer, delivery and order information */}
       <div className="admin-order-details-grid">
         <section className="admin-detail-card">
           <h2>Customer</h2>
@@ -242,7 +361,8 @@ const [cancelError, setCancelError] =
 
           <p>
             <strong>Email:</strong>{" "}
-            {order.customer.email || "Not provided"}
+            {order.customer.email ||
+              "Not provided"}
           </p>
         </section>
 
@@ -294,66 +414,74 @@ const [cancelError, setCancelError] =
         </section>
       </div>
 
+      {/* Update order status */}
       <section className="admin-detail-card admin-status-card">
-  <h2>Update Order Status</h2>
+        <h2>Update Order Status</h2>
 
-  {order.orderStatus === "cancelled" ? (
-    <p>
-      This order has been cancelled. Its stock has
-      already been restored.
-    </p>
-  ) : (
-    <div className="admin-status-controls">
-      <select
-        value={selectedStatus}
-        onChange={(event) =>
-          setSelectedStatus(event.target.value)
-        }
-        disabled={updatingStatus}
-      >
-        <option value="pending">
-          Pending
-        </option>
+        {order.orderStatus === "cancelled" ? (
+          <p>
+            This order has been cancelled. Its stock
+            has already been restored.
+          </p>
+        ) : (
+          <div className="admin-status-controls">
+            <select
+              value={selectedStatus}
+              onChange={(event) =>
+                setSelectedStatus(
+                  event.target.value
+                )
+              }
+              disabled={busy}
+            >
+              <option value="pending">
+                Pending
+              </option>
 
-        <option value="confirmed">
-          Confirmed
-        </option>
+              <option value="confirmed">
+                Confirmed
+              </option>
 
-        <option value="preparing">
-          Preparing
-        </option>
+              <option value="preparing">
+                Preparing
+              </option>
 
-        <option value="out-for-delivery">
-          Out for Delivery
-        </option>
+              <option value="out-for-delivery">
+                Out for Delivery
+              </option>
 
-        <option value="delivered">
-          Delivered
-        </option>
-      </select>
+              <option value="delivered">
+                Delivered
+              </option>
+            </select>
 
-      <button
-        type="button"
-        onClick={handleStatusUpdate}
-        disabled={
-          updatingStatus ||
-          selectedStatus === order.orderStatus
-        }
-      >
-        {updatingStatus
-          ? "Updating..."
-          : "Update Status"}
-      </button>
-    </div>
-  )}
+            <button
+              type="button"
+              onClick={handleStatusUpdate}
+              disabled={
+                busy ||
+                selectedStatus ===
+                  order.orderStatus
+              }
+            >
+              {updatingStatus
+                ? "Updating..."
+                : "Update Status"}
+            </button>
+          </div>
+        )}
 
-  {statusError && (
-    <p className="checkout-error">
-      {statusError}
-    </p>
-  )}
-</section>
+        {statusError && (
+          <p
+            className="checkout-error"
+            role="alert"
+          >
+            {statusError}
+          </p>
+        )}
+      </section>
 
+      {/* Update payment status */}
       <section className="admin-detail-card admin-status-card">
         <h2>Update Payment Status</h2>
 
@@ -365,7 +493,7 @@ const [cancelError, setCancelError] =
                 event.target.value
               )
             }
-            disabled={updatingPaymentStatus}
+            disabled={busy}
           >
             <option value="pending">
               Pending
@@ -388,7 +516,7 @@ const [cancelError, setCancelError] =
             type="button"
             onClick={handlePaymentStatusUpdate}
             disabled={
-              updatingPaymentStatus ||
+              busy ||
               selectedPaymentStatus ===
                 order.paymentStatus
             }
@@ -400,87 +528,107 @@ const [cancelError, setCancelError] =
         </div>
 
         {paymentStatusError && (
-          <p className="checkout-error">
+          <p
+            className="checkout-error"
+            role="alert"
+          >
             {paymentStatusError}
           </p>
         )}
       </section>
 
+      {/* Cancel order */}
       <section className="admin-detail-card admin-cancel-card">
-  <h2>Cancel Order</h2>
+        <h2>Cancel Order</h2>
 
-  {order.orderStatus === "cancelled" ? (
-    <p>This order is already cancelled.</p>
-  ) : order.orderStatus === "delivered" ? (
-    <p>
-      Delivered orders cannot be cancelled.
-    </p>
-  ) : (
-    <>
-      <p>
-        Cancelling this order will restore the ordered
-        quantity back into product stock.
-      </p>
+        {order.orderStatus === "cancelled" ? (
+          <p>
+            This order is already cancelled.
+          </p>
+        ) : order.orderStatus === "delivered" ? (
+          <p>
+            Delivered orders cannot be cancelled.
+          </p>
+        ) : (
+          <>
+            <p>
+              Cancelling this order will restore
+              the ordered quantity back into
+              product stock.
+            </p>
 
-      <button
-        type="button"
-        className="admin-cancel-order-btn"
-        onClick={handleCancelOrder}
-        disabled={cancellingOrder}
-      >
-        {cancellingOrder
-          ? "Cancelling..."
-          : "Cancel Order"}
-      </button>
-    </>
-  )}
+            <button
+              type="button"
+              className="admin-cancel-order-btn"
+              onClick={handleCancelOrder}
+              disabled={busy}
+            >
+              {cancellingOrder
+                ? "Cancelling..."
+                : "Cancel Order"}
+            </button>
+          </>
+        )}
 
-  {cancelError && (
-    <p className="checkout-error">
-      {cancelError}
-    </p>
-  )}
-</section>
+        {cancelError && (
+          <p
+            className="checkout-error"
+            role="alert"
+          >
+            {cancelError}
+          </p>
+        )}
+      </section>
 
+      {/* Order items and totals */}
       <section className="admin-detail-card admin-order-items">
         <h2>Items</h2>
 
-        {order.items.map((item) => (
+        {order.items.map((item, index) => (
           <div
             className="admin-order-item"
-            key={item.product}
+            key={`${item.product}-${index}`}
           >
             <div>
               <strong>{item.name}</strong>
+
               <p>
                 Quantity: {item.quantity}
               </p>
             </div>
 
             <span>
-              QAR {item.price * item.quantity}
+              {formatPrice(
+                Number(item.price) *
+                  Number(item.quantity)
+              )}
             </span>
           </div>
         ))}
 
         <div className="summary-row">
           <span>Subtotal</span>
+
           <strong>
-            QAR {order.subtotal}
+            {formatPrice(order.subtotal)}
           </strong>
         </div>
 
         <div className="summary-row">
           <span>Delivery</span>
+
           <strong>
-            QAR {order.deliveryFee}
+            {Number(order.deliveryFee) === 0
+              ? "Free (QAR 0.00)"
+              : formatPrice(order.deliveryFee)}
           </strong>
         </div>
 
         <div className="summary-total">
           <span>Total</span>
+
           <strong>
-            QAR {order.total}
+            {formatPrice(order.total)}
           </strong>
         </div>
       </section>

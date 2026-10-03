@@ -1,5 +1,12 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+// Use the API address from client/.env.local.
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function AdminAddProductPage() {
   const navigate = useNavigate();
@@ -33,10 +40,23 @@ function AdminAddProductPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (submitting) {
+      return;
+    }
+
     try {
       setSubmitting(true);
       setError("");
 
+      const token = localStorage.getItem("adminToken");
+
+      if (!token) {
+        throw new Error(
+          "Admin session not found. Please sign in again."
+        );
+      }
+
+      // Prepare product information for the backend.
       const productData = {
         name: formData.name.trim(),
         slug: formData.slug.trim(),
@@ -55,16 +75,15 @@ function AdminAddProductPage() {
         isActive: formData.isActive,
       };
 
-      const token = localStorage.getItem("adminToken");
-      
+      // Create the product using the configured API URL.
       const response = await fetch(
-        "http://localhost:5000/api/products",
+        `${API_URL}/api/products`,
         {
           method: "POST",
           headers: {
-         "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify(productData),
         }
       );
@@ -77,9 +96,13 @@ function AdminAddProductPage() {
         );
       }
 
+      // Return to the Admin Products list.
       navigate("/admin/products");
-    } catch (error) {
-      setError(error.message);
+    } catch (submitError) {
+      setError(
+        submitError.message ||
+          "Could not create product. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -87,6 +110,7 @@ function AdminAddProductPage() {
 
   return (
     <main className="admin-product-form-page">
+      {/* Back navigation */}
       <Link
         to="/admin/products"
         className="back-to-orders-link"
@@ -94,6 +118,7 @@ function AdminAddProductPage() {
         ← Back to Products
       </Link>
 
+      {/* Page heading */}
       <div className="admin-product-form-heading">
         <p className="section-eyebrow">
           ADMIN
@@ -106,10 +131,12 @@ function AdminAddProductPage() {
         </p>
       </div>
 
+      {/* Product form */}
       <form
         className="admin-product-form"
         onSubmit={handleSubmit}
       >
+        {/* Product name */}
         <div className="form-group">
           <label htmlFor="name">
             Product Name
@@ -125,6 +152,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Product slug */}
         <div className="form-group">
           <label htmlFor="slug">
             Slug
@@ -141,6 +169,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Description */}
         <div className="form-group form-group-full">
           <label htmlFor="description">
             Description
@@ -156,6 +185,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Brand */}
         <div className="form-group">
           <label htmlFor="brand">
             Brand
@@ -171,6 +201,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Category */}
         <div className="form-group">
           <label htmlFor="category">
             Category
@@ -213,6 +244,7 @@ function AdminAddProductPage() {
           </select>
         </div>
 
+        {/* Price */}
         <div className="form-group">
           <label htmlFor="price">
             Price
@@ -230,6 +262,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Compare-at price */}
         <div className="form-group">
           <label htmlFor="compareAtPrice">
             Compare-at Price
@@ -246,6 +279,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Stock */}
         <div className="form-group">
           <label htmlFor="stock">
             Stock
@@ -263,6 +297,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Product image */}
         <div className="form-group form-group-full">
           <label htmlFor="image">
             Image Path
@@ -278,6 +313,7 @@ function AdminAddProductPage() {
           />
         </div>
 
+        {/* Featured product */}
         <label className="admin-checkbox">
           <input
             type="checkbox"
@@ -289,6 +325,7 @@ function AdminAddProductPage() {
           Featured Product
         </label>
 
+        {/* Product visibility */}
         <label className="admin-checkbox">
           <input
             type="checkbox"
@@ -300,12 +337,17 @@ function AdminAddProductPage() {
           Active Product
         </label>
 
+        {/* Submission error */}
         {error && (
-          <p className="checkout-error">
+          <p
+            className="checkout-error"
+            role="alert"
+          >
             {error}
           </p>
         )}
 
+        {/* Create product */}
         <button
           type="submit"
           className="admin-save-product-btn"
