@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
+import { useWishlist } from "../context/WishlistContext.jsx";
 
 function CategoryPage() {
 
@@ -10,6 +11,7 @@ function CategoryPage() {
   showCartNotice,
 } = useCart();
 
+const { toggleWishlist, isInWishlist } = useWishlist();
 
 
 
@@ -166,6 +168,21 @@ function CategoryPage() {
       ? "Max in Cart"
       : "Add to Cart"}
 </button>
+
+<button
+  type="button"
+  className={`wishlist-toggle-btn ${
+    isInWishlist(product._id) ? "is-saved" : ""
+  }`}
+  aria-pressed={isInWishlist(product._id)}
+  onClick={() => toggleWishlist(product)}
+>
+  {isInWishlist(product._id)
+    ? "♥ Remove from Wishlist"
+    : "♡ Add to Wishlist"}
+</button>
+
+
               </div>
             </div>
           ))}

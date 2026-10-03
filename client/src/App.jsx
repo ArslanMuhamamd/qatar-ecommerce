@@ -26,7 +26,7 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import AllProductsPage from "./pages/AllProductsPage";
 import WishlistPage from "./pages/WishlistPage";
-
+import { useWishlist } from "./context/WishlistContext.jsx";
 
 
 function App() {
@@ -39,6 +39,7 @@ function App() {
   showCartNotice,
 } = useCart();
 
+  const { toggleWishlist, isInWishlist } = useWishlist();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -180,24 +181,44 @@ function App() {
                           </div>
 
                           <button
-  type="button"
-  className="add-cart-btn"
-  disabled={
-    Number(product.stock) <= 0 ||
-    (cartItems.find(
-      (item) => item._id === product._id
-    )?.quantity || 0) >= Number(product.stock)
-  }
-  onClick={() => handleAddToCart(product)}
->
-  {Number(product.stock) <= 0
-    ? "Out of Stock"
-    : (cartItems.find(
-        (item) => item._id === product._id
-      )?.quantity || 0) >= Number(product.stock)
-      ? "Max in Cart"
-      : "Add to Cart"}
-</button>
+                type="button"
+                className="add-cart-btn"
+                disabled={
+                  Number(product.stock) <= 0 ||
+                  (cartItems.find(
+                    (item) => item._id === product._id
+                  )?.quantity || 0) >= Number(product.stock)
+                }
+                onClick={() => handleAddToCart(product)}
+              >
+                {Number(product.stock) <= 0
+                  ? "Out of Stock"
+                  : (cartItems.find(
+                      (item) => item._id === product._id
+                    )?.quantity || 0) >= Number(product.stock)
+                    ? "Max in Cart"
+                    : "Add to Cart"}
+
+                    
+
+              </button>
+
+
+
+        <button
+          type="button"
+          className={`wishlist-toggle-btn ${
+            isInWishlist(product._id) ? "is-saved" : ""
+          }`}
+          aria-pressed={isInWishlist(product._id)}
+          onClick={() => toggleWishlist(product)}
+        >
+          {isInWishlist(product._id)
+            ? "♥ Remove from Wishlist"
+            : "♡ Add to Wishlist"}
+        </button>
+
+
                         </div>
                       </div>
                     ))}
