@@ -3,6 +3,46 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
+const API_URL = "http://localhost:5000";
+
+const formatPrice = (amount) =>
+  `QAR ${Number(amount).toFixed(2)}`;
+
+// Get the current delivery fee from the backend.
+async function fetchDeliveryQuote(area, signal) {
+  const response = await fetch(
+    `${API_URL}/api/orders/delivery-quote?area=${encodeURIComponent(area)}`,
+    {
+      cache: "no-store",
+      signal,
+    }
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message || "Could not calculate the delivery fee."
+    );
+  }
+
+  const deliveryFee = Number(data?.deliveryFee);
+
+  if (
+    data?.area !== area ||
+    data?.currency !== "QAR" ||
+    !Number.isFinite(deliveryFee) ||
+    deliveryFee < 0
+  ) {
+    throw new Error("Invalid delivery quote received.");
+  }
+
+  return {
+    area,
+    deliveryFee,
+  };
+}
+
 function CheckoutPage() {
   const {
     cartItems,
@@ -22,17 +62,24 @@ function CheckoutPage() {
     paymentMethod: "cod",
   });
 
+  // Current product prices and availability
   const [currentProducts, setCurrentProducts] = useState([]);
   const [checking, setChecking] = useState(true);
   const [checkError, setCheckError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // Delivery fee returned by the backend
+  const [deliveryQuote, setDeliveryQuote] = useState(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+
+  // Order submission
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
-  // Check current products when Checkout opens,
-  // when the customer refreshes availability,
-  // and when they return to this browser tab.
+  // Refresh products when Checkout opens,
+  // when the customer clicks Refresh,
+  // or when they return to this browser tab.
   useEffect(() => {
     if (cartItems.length === 0) {
       setChecking(false);
@@ -47,7 +94,7 @@ function CheckoutPage() {
 
       try {
         const response = await fetch(
-          "http://localhost:5000/api/products",
+          `${API_URL}/api/products`,
           {
             signal: controller.signal,
             cache: "no-store",
@@ -74,7 +121,10 @@ function CheckoutPage() {
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setCheckError(error.message);
+          setCheckError(
+            error.message ||
+              "Could not check product availability."
+          );
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -105,6 +155,51 @@ function CheckoutPage() {
       );
     };
   }, [cartItems.length, refreshKey, syncCartProducts]);
+
+  // Automatically request a delivery quote whenever
+  // the selected area changes or Checkout refreshes.
+  useEffect(() => {
+    if (!formData.area) {
+      setDeliveryQuote(null);
+      setQuoteLoading(false);
+      setQuoteError("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const loadDeliveryQuote = async () => {
+      setQuoteLoading(true);
+      setQuoteError("");
+      setDeliveryQuote(null);
+
+      try {
+        const quote = await fetchDeliveryQuote(
+          formData.area,
+          controller.signal
+        );
+
+        if (!controller.signal.aborted) {
+          setDeliveryQuote(quote);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setQuoteError(
+            error.message ||
+              "Could not calculate the delivery fee."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setQuoteLoading(false);
+        }
+      }
+    };
+
+    loadDeliveryQuote();
+
+    return () => controller.abort();
+  }, [formData.area, refreshKey]);
 
   // Match saved cart items to current active products.
   const productsById = new Map(
@@ -142,8 +237,27 @@ function CheckoutPage() {
     0
   );
 
+  // Only use a delivery quote for the currently
+  // selected area.
+  const quoteReady =
+    !quoteLoading &&
+    !quoteError &&
+    deliveryQuote !== null &&
+    deliveryQuote.area === formData.area;
+
+  const deliveryFee = quoteReady
+    ? deliveryQuote.deliveryFee
+    : null;
+
+  const currentTotal =
+    deliveryFee === null
+      ? null
+      : currentSubtotal + deliveryFee;
+
   const canPlaceOrder =
     productsVerified &&
+    quoteReady &&
+    formData.paymentMethod === "cod" &&
     checkoutItems.length > 0 &&
     checkoutItems.every(
       ({ savedItem, currentProduct }) => {
@@ -169,6 +283,20 @@ function CheckoutPage() {
       ...currentData,
       [name]: value,
     }));
+
+    setSubmitError("");
+
+    if (name === "area") {
+      // Remove the previous area's quote immediately.
+      setDeliveryQuote(null);
+      setQuoteError("");
+      setQuoteLoading(Boolean(value));
+    }
+  };
+
+  const handleRefresh = () => {
+    setSubmitError("");
+    setRefreshKey((value) => value + 1);
   };
 
   const handleSubmit = async (event) => {
@@ -180,7 +308,7 @@ function CheckoutPage() {
 
     if (!canPlaceOrder) {
       setSubmitError(
-        "Please check your cart and product availability before placing an order."
+        "Please verify your products and delivery fee before placing an order."
       );
       return;
     }
@@ -189,10 +317,10 @@ function CheckoutPage() {
       setSubmitting(true);
       setSubmitError("");
 
-      // Check the database again immediately before
+      // Verify products again immediately before
       // submitting the order.
       const productsResponse = await fetch(
-        "http://localhost:5000/api/products",
+        `${API_URL}/api/products`,
         { cache: "no-store" }
       );
 
@@ -218,8 +346,7 @@ function CheckoutPage() {
         ])
       );
 
-      // Check whether any product has become unavailable
-      // or no longer has enough stock.
+      // Detect unavailable products or insufficient stock.
       const invalidCart = cartItems.some((item) => {
         const product = latestById.get(item._id);
         const quantity = Number(item.quantity);
@@ -232,8 +359,8 @@ function CheckoutPage() {
         );
       });
 
-      // Check whether a price has changed since the
-      // customer last saw the Checkout summary.
+      // Detect prices that changed since the customer
+      // last reviewed the Checkout summary.
       const priceChanged = cartItems.some((item) => {
         const displayedProduct =
           productsById.get(item._id);
@@ -249,7 +376,6 @@ function CheckoutPage() {
         );
       });
 
-      // Update the displayed information and saved cart.
       setCurrentProducts(latestProducts);
       syncCartProducts(latestProducts);
 
@@ -267,6 +393,26 @@ function CheckoutPage() {
         return;
       }
 
+      // Verify the delivery fee one more time.
+      const latestQuote = await fetchDeliveryQuote(
+        formData.area
+      );
+
+      setDeliveryQuote(latestQuote);
+
+      const deliveryFeeChanged =
+        Math.round(latestQuote.deliveryFee * 100) !==
+        Math.round(deliveryFee * 100);
+
+      if (deliveryFeeChanged) {
+        setSubmitError(
+          "The delivery fee has changed. Please review your updated total and click Place Order again."
+        );
+        return;
+      }
+
+      // The backend independently calculates
+      // product prices and the delivery fee.
       const orderData = {
         customer: {
           fullName: formData.fullName.trim(),
@@ -289,7 +435,7 @@ function CheckoutPage() {
       };
 
       const response = await fetch(
-        "http://localhost:5000/api/orders",
+        `${API_URL}/api/orders`,
         {
           method: "POST",
           headers: {
@@ -303,12 +449,13 @@ function CheckoutPage() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Failed to place order"
+          data.message || "Failed to place order."
         );
       }
 
       const orderId = data.order._id;
 
+      // Preserve the secure order-confirmation flow.
       sessionStorage.setItem(
         `orderConfirmationToken:${orderId}`,
         data.confirmationToken
@@ -321,7 +468,7 @@ function CheckoutPage() {
       });
     } catch (error) {
       setSubmitError(
-        error.message || "Something went wrong"
+        error.message || "Something went wrong."
       );
     } finally {
       setSubmitting(false);
@@ -362,12 +509,10 @@ function CheckoutPage() {
       <button
         type="button"
         className="cart-refresh-btn"
-        disabled={checking || submitting}
-        onClick={() =>
-          setRefreshKey((value) => value + 1)
-        }
+        disabled={checking || quoteLoading || submitting}
+        onClick={handleRefresh}
       >
-        {checking
+        {checking || quoteLoading
           ? "Checking..."
           : "Refresh Availability"}
       </button>
@@ -382,11 +527,10 @@ function CheckoutPage() {
         </p>
       )}
 
-      {productsVerified && !canPlaceOrder && (
+      {productsVerified && !allProductsAvailable && (
         <p className="checkout-error" role="alert">
-          Your cart contains an unavailable product or
-          an invalid quantity. Please return to your cart
-          before placing an order.
+          Your cart contains an unavailable product.
+          Please return to your cart.
         </p>
       )}
 
@@ -464,31 +608,61 @@ function CheckoutPage() {
                   name="area"
                   value={formData.area}
                   onChange={handleChange}
+                  disabled={submitting}
                   required
                 >
                   <option value="">
                     Select delivery area
                   </option>
 
-                  <option value="Doha">Doha</option>
+                  <option value="Doha">
+                    Doha
+                  </option>
+
                   <option value="Al Rayyan">
                     Al Rayyan
                   </option>
-                  <option value="Lusail">Lusail</option>
+
+                  <option value="Lusail">
+                    Lusail
+                  </option>
+
                   <option value="Al Wakrah">
                     Al Wakrah
                   </option>
+
                   <option value="Al Khor">
                     Al Khor
                   </option>
+
                   <option value="The Pearl">
                     The Pearl
                   </option>
+
                   <option value="West Bay">
                     West Bay
                   </option>
-                  <option value="Other">Other</option>
+
+                  <option value="Other">
+                    Other
+                  </option>
                 </select>
+
+                {quoteLoading && (
+                  <p>
+                    Calculating delivery fee...
+                  </p>
+                )}
+
+                {quoteError && (
+                  <p
+                    className="checkout-error"
+                    role="alert"
+                  >
+                    {quoteError} Click Refresh
+                    Availability to try again.
+                  </p>
+                )}
               </div>
 
               <div className="form-group form-group-full">
@@ -546,21 +720,24 @@ function CheckoutPage() {
             </label>
 
             <label className="payment-option payment-option-disabled">
-  <input
-    type="radio"
-    name="paymentMethod"
-    value="online"
-    disabled
-  />
+              <input
+                type="radio"
+                name="paymentMethod"
+                value="online"
+                disabled
+              />
 
-  <div>
-    <strong>Online Payment — Coming Soon</strong>
-    <p>
-      Online payment is not available yet.
-      Please choose Cash on Delivery.
-    </p>
-  </div>
-</label>
+              <div>
+                <strong>
+                  Online Payment — Coming Soon
+                </strong>
+
+                <p>
+                  Online payment is not available yet.
+                  Please choose Cash on Delivery.
+                </p>
+              </div>
+            </label>
           </section>
         </div>
 
@@ -589,7 +766,9 @@ function CheckoutPage() {
                           savedItem.name}
                       </strong>
 
-                      <p>Qty: {quantity}</p>
+                      <p>
+                        Qty: {quantity}
+                      </p>
 
                       {productsVerified &&
                         !currentProduct && (
@@ -610,11 +789,11 @@ function CheckoutPage() {
                     <span>
                       {productsVerified &&
                       currentProduct
-                        ? `QAR ${(
+                        ? formatPrice(
                             Number(
                               currentProduct.price
                             ) * quantity
-                          ).toFixed(2)}`
+                          )
                         : "—"}
                     </span>
                   </div>
@@ -628,27 +807,45 @@ function CheckoutPage() {
 
             <strong>
               {allProductsAvailable
-                ? `QAR ${currentSubtotal.toFixed(2)}`
+                ? formatPrice(currentSubtotal)
                 : "—"}
             </strong>
           </div>
 
           <div className="summary-row">
-          <span>Delivery</span>
-          <span>Free (QAR 0.00)</span>
-        </div>
+            <span>Delivery</span>
+
+            <span>
+              {!formData.area
+                ? "Select a delivery area"
+                : quoteLoading
+                  ? "Calculating..."
+                  : quoteError
+                    ? "Unavailable"
+                    : quoteReady
+                      ? deliveryFee === 0
+                        ? "Free (QAR 0.00)"
+                        : formatPrice(deliveryFee)
+                      : "—"}
+            </span>
+          </div>
 
           <div className="summary-total">
             <span>Total</span>
 
             <strong>
-              {allProductsAvailable
-                ? `QAR ${currentSubtotal.toFixed(2)}`
+              {allProductsAvailable &&
+              currentTotal !== null
+                ? formatPrice(currentTotal)
                 : "—"}
             </strong>
           </div>
+
           {submitError && (
-            <p className="checkout-error" role="alert">
+            <p
+              className="checkout-error"
+              role="alert"
+            >
               {submitError}
             </p>
           )}
@@ -656,15 +853,11 @@ function CheckoutPage() {
           <button
             type="submit"
             className="place-order-btn"
-            disabled={
-              submitting ||
-              checking ||
-              !canPlaceOrder
-            }
+            disabled={submitting || !canPlaceOrder}
           >
             {submitting
               ? "Verifying and placing order..."
-              : checking
+              : checking || quoteLoading
                 ? "Checking availability..."
                 : "Place Order"}
           </button>

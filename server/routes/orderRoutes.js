@@ -5,8 +5,28 @@ import crypto from "crypto";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import adminAuth from "../middleware/adminAuth.js";
+import { getDeliveryFee } from "../config/deliveryFees.js";
 
 const router = express.Router();
+
+// Public delivery fee quote
+router.get("/delivery-quote", (req, res) => {
+  const { area } = req.query;
+
+  const deliveryFee = getDeliveryFee(area);
+
+  if (deliveryFee === null) {
+    return res.status(400).json({
+      message: "Please select a valid delivery area.",
+    });
+  }
+
+  return res.json({
+    area,
+    deliveryFee,
+    currency: "QAR",
+  });
+});
 
 // CREATE a new order
 router.post("/", async (req, res) => {
@@ -17,6 +37,16 @@ if (req.body?.paymentMethod !== "cod") {
   return res.status(400).json({
     message:
       "Online Payment is not available yet. Please use Cash on Delivery.",
+  });
+}
+
+const selectedDeliveryFee = getDeliveryFee(
+  req.body?.delivery?.area
+);
+
+if (selectedDeliveryFee === null) {
+  return res.status(400).json({
+    message: "Please select a valid delivery area.",
   });
 }
   const session = await mongoose.startSession();
@@ -141,8 +171,8 @@ if (req.body?.paymentMethod !== "cod") {
         });
       }
 
-      const deliveryFee = 0;
-      const total = subtotal + deliveryFee;
+      const deliveryFee = selectedDeliveryFee;
+       const total = subtotal + deliveryFee;
 
       const orders = await Order.create(
         [
