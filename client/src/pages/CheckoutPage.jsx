@@ -545,25 +545,22 @@ function CheckoutPage() {
               </div>
             </label>
 
-            <label className="payment-option">
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="online"
-                checked={
-                  formData.paymentMethod === "online"
-                }
-                onChange={handleChange}
-              />
+            <label className="payment-option payment-option-disabled">
+  <input
+    type="radio"
+    name="paymentMethod"
+    value="online"
+    disabled
+  />
 
-              <div>
-                <strong>Online Payment</strong>
-                <p>
-                  Online payment integration will be
-                  added later.
-                </p>
-              </div>
-            </label>
+  <div>
+    <strong>Online Payment — Coming Soon</strong>
+    <p>
+      Online payment is not available yet.
+      Please choose Cash on Delivery.
+    </p>
+  </div>
+</label>
           </section>
         </div>
 

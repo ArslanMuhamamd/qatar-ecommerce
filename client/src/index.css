@@ -3143,3 +3143,15 @@ a.view-all-btn {
   outline: 2px solid #111;
   outline-offset: 3px;
 }
+
+
+/* Unavailable payment methods */
+
+.payment-option-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.payment-option-disabled input {
+  cursor: not-allowed;
+}

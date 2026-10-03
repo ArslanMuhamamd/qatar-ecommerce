@@ -10,6 +10,15 @@ const router = express.Router();
 
 // CREATE a new order
 router.post("/", async (req, res) => {
+
+  // Temporarily disable online payment until
+// the payment gateway is integrated.
+if (req.body?.paymentMethod !== "cod") {
+  return res.status(400).json({
+    message:
+      "Online Payment is not available yet. Please use Cash on Delivery.",
+  });
+}
   const session = await mongoose.startSession();
 
   try {
