@@ -634,12 +634,12 @@ function CheckoutPage() {
           </div>
 
           <div className="summary-row">
-            <span>Delivery</span>
-            <span>To be calculated</span>
-          </div>
+          <span>Delivery</span>
+          <span>Free (QAR 0.00)</span>
+        </div>
 
           <div className="summary-total">
-            <span>Total before delivery</span>
+            <span>Total</span>
 
             <strong>
               {allProductsAvailable
@@ -647,7 +647,6 @@ function CheckoutPage() {
                 : "—"}
             </strong>
           </div>
-
           {submitError && (
             <p className="checkout-error" role="alert">
               {submitError}
