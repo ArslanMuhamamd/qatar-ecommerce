@@ -1,12 +1,13 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 
 function CheckoutPage() {
   const {
     cartItems,
-    cartSubtotal,
     clearCart,
+    syncCartProducts,
   } = useCart();
 
   const navigate = useNavigate();
@@ -21,8 +22,145 @@ function CheckoutPage() {
     paymentMethod: "cod",
   });
 
+  const [currentProducts, setCurrentProducts] = useState([]);
+  const [checking, setChecking] = useState(true);
+  const [checkError, setCheckError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+
+  // Check current products when Checkout opens,
+  // when the customer refreshes availability,
+  // and when they return to this browser tab.
+  useEffect(() => {
+    if (cartItems.length === 0) {
+      setChecking(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchCurrentProducts = async () => {
+      setChecking(true);
+      setCheckError("");
+
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/products",
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            "Could not check current prices and stock."
+          );
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error(
+            "Invalid product information received."
+          );
+        }
+
+        if (!controller.signal.aborted) {
+          setCurrentProducts(data);
+          syncCartProducts(data);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setCheckError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setChecking(false);
+        }
+      }
+    };
+
+    fetchCurrentProducts();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        setRefreshKey((value) => value + 1);
+      }
+    };
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      controller.abort();
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, [cartItems.length, refreshKey, syncCartProducts]);
+
+  // Match saved cart items to current active products.
+  const productsById = new Map(
+    currentProducts.map((product) => [
+      product._id,
+      product,
+    ])
+  );
+
+  const checkoutItems = cartItems.map((item) => ({
+    savedItem: item,
+    currentProduct: productsById.get(item._id),
+  }));
+
+  const productsVerified = !checking && !checkError;
+
+  const allProductsAvailable =
+    productsVerified &&
+    checkoutItems.every(
+      ({ currentProduct }) => Boolean(currentProduct)
+    );
+
+  const currentSubtotal = checkoutItems.reduce(
+    (total, { savedItem, currentProduct }) => {
+      if (!currentProduct) {
+        return total;
+      }
+
+      return (
+        total +
+        Number(currentProduct.price) *
+          Number(savedItem.quantity)
+      );
+    },
+    0
+  );
+
+  const canPlaceOrder =
+    productsVerified &&
+    checkoutItems.length > 0 &&
+    checkoutItems.every(
+      ({ savedItem, currentProduct }) => {
+        if (!currentProduct) {
+          return false;
+        }
+
+        const quantity = Number(savedItem.quantity);
+        const stock = Number(currentProduct.stock);
+
+        return (
+          Number.isInteger(quantity) &&
+          quantity > 0 &&
+          stock >= quantity
+        );
+      }
+    );
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -36,14 +174,98 @@ function CheckoutPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (cartItems.length === 0) {
-      setSubmitError("Your cart is empty.");
+    if (submitting) {
+      return;
+    }
+
+    if (!canPlaceOrder) {
+      setSubmitError(
+        "Please check your cart and product availability before placing an order."
+      );
       return;
     }
 
     try {
       setSubmitting(true);
       setSubmitError("");
+
+      // Check the database again immediately before
+      // submitting the order.
+      const productsResponse = await fetch(
+        "http://localhost:5000/api/products",
+        { cache: "no-store" }
+      );
+
+      if (!productsResponse.ok) {
+        throw new Error(
+          "Could not verify product availability. Please try again."
+        );
+      }
+
+      const latestProducts =
+        await productsResponse.json();
+
+      if (!Array.isArray(latestProducts)) {
+        throw new Error(
+          "Invalid product information received."
+        );
+      }
+
+      const latestById = new Map(
+        latestProducts.map((product) => [
+          product._id,
+          product,
+        ])
+      );
+
+      // Check whether any product has become unavailable
+      // or no longer has enough stock.
+      const invalidCart = cartItems.some((item) => {
+        const product = latestById.get(item._id);
+        const quantity = Number(item.quantity);
+
+        return (
+          !product ||
+          !Number.isInteger(quantity) ||
+          quantity <= 0 ||
+          Number(product.stock) < quantity
+        );
+      });
+
+      // Check whether a price has changed since the
+      // customer last saw the Checkout summary.
+      const priceChanged = cartItems.some((item) => {
+        const displayedProduct =
+          productsById.get(item._id);
+
+        const latestProduct =
+          latestById.get(item._id);
+
+        return (
+          displayedProduct &&
+          latestProduct &&
+          Number(displayedProduct.price) !==
+            Number(latestProduct.price)
+        );
+      });
+
+      // Update the displayed information and saved cart.
+      setCurrentProducts(latestProducts);
+      syncCartProducts(latestProducts);
+
+      if (invalidCart) {
+        setSubmitError(
+          "Product availability has changed. Please return to your cart to adjust or remove affected products."
+        );
+        return;
+      }
+
+      if (priceChanged) {
+        setSubmitError(
+          "One or more prices have changed. Please review the updated total and click Place Order again."
+        );
+        return;
+      }
 
       const orderData = {
         customer: {
@@ -87,16 +309,16 @@ function CheckoutPage() {
 
       const orderId = data.order._id;
 
-        sessionStorage.setItem(
-          `orderConfirmationToken:${orderId}`,
-          data.confirmationToken
-        );
+      sessionStorage.setItem(
+        `orderConfirmationToken:${orderId}`,
+        data.confirmationToken
+      );
 
-        clearCart();
+      clearCart();
 
-        navigate(`/order-success/${orderId}`, {
-          replace: true,
-        });
+      navigate(`/order-success/${orderId}`, {
+        replace: true,
+      });
     } catch (error) {
       setSubmitError(
         error.message || "Something went wrong"
@@ -136,6 +358,37 @@ function CheckoutPage() {
 
         <h1>Checkout</h1>
       </div>
+
+      <button
+        type="button"
+        className="cart-refresh-btn"
+        disabled={checking || submitting}
+        onClick={() =>
+          setRefreshKey((value) => value + 1)
+        }
+      >
+        {checking
+          ? "Checking..."
+          : "Refresh Availability"}
+      </button>
+
+      {checking && (
+        <p>Checking current prices and stock...</p>
+      )}
+
+      {checkError && (
+        <p className="checkout-error" role="alert">
+          {checkError} Please try refreshing availability.
+        </p>
+      )}
+
+      {productsVerified && !canPlaceOrder && (
+        <p className="checkout-error" role="alert">
+          Your cart contains an unavailable product or
+          an invalid quantity. Please return to your cart
+          before placing an order.
+        </p>
+      )}
 
       <form
         className="checkout-layout"
@@ -217,37 +470,24 @@ function CheckoutPage() {
                     Select delivery area
                   </option>
 
-                  <option value="Doha">
-                    Doha
-                  </option>
-
+                  <option value="Doha">Doha</option>
                   <option value="Al Rayyan">
                     Al Rayyan
                   </option>
-
-                  <option value="Lusail">
-                    Lusail
-                  </option>
-
+                  <option value="Lusail">Lusail</option>
                   <option value="Al Wakrah">
                     Al Wakrah
                   </option>
-
                   <option value="Al Khor">
                     Al Khor
                   </option>
-
                   <option value="The Pearl">
                     The Pearl
                   </option>
-
                   <option value="West Bay">
                     West Bay
                   </option>
-
-                  <option value="Other">
-                    Other
-                  </option>
+                  <option value="Other">Other</option>
                 </select>
               </div>
 
@@ -301,9 +541,7 @@ function CheckoutPage() {
 
               <div>
                 <strong>Cash on Delivery</strong>
-                <p>
-                  Pay when your order arrives.
-                </p>
+                <p>Pay when your order arrives.</p>
               </div>
             </label>
 
@@ -334,27 +572,67 @@ function CheckoutPage() {
           <h2>Order Summary</h2>
 
           <div className="checkout-products">
-            {cartItems.map((item) => (
-              <div
-                className="checkout-product"
-                key={item._id}
-              >
-                <div>
-                  <strong>{item.name}</strong>
-                  <p>Qty: {item.quantity}</p>
-                </div>
+            {checkoutItems.map(
+              ({ savedItem, currentProduct }) => {
+                const quantity =
+                  Number(savedItem.quantity);
 
-                <span>
-                  QAR {item.price * item.quantity}
-                </span>
-              </div>
-            ))}
+                const stock = currentProduct
+                  ? Number(currentProduct.stock)
+                  : 0;
+
+                return (
+                  <div
+                    className="checkout-product"
+                    key={savedItem._id}
+                  >
+                    <div>
+                      <strong>
+                        {currentProduct?.name ||
+                          savedItem.name}
+                      </strong>
+
+                      <p>Qty: {quantity}</p>
+
+                      {productsVerified &&
+                        !currentProduct && (
+                          <p className="checkout-error">
+                            Unavailable
+                          </p>
+                        )}
+
+                      {productsVerified &&
+                        currentProduct &&
+                        stock < quantity && (
+                          <p className="checkout-error">
+                            Only {stock} available
+                          </p>
+                        )}
+                    </div>
+
+                    <span>
+                      {productsVerified &&
+                      currentProduct
+                        ? `QAR ${(
+                            Number(
+                              currentProduct.price
+                            ) * quantity
+                          ).toFixed(2)}`
+                        : "—"}
+                    </span>
+                  </div>
+                );
+              }
+            )}
           </div>
 
           <div className="summary-row">
             <span>Subtotal</span>
+
             <strong>
-              QAR {cartSubtotal}
+              {allProductsAvailable
+                ? `QAR ${currentSubtotal.toFixed(2)}`
+                : "—"}
             </strong>
           </div>
 
@@ -364,14 +642,17 @@ function CheckoutPage() {
           </div>
 
           <div className="summary-total">
-            <span>Total</span>
+            <span>Total before delivery</span>
+
             <strong>
-              QAR {cartSubtotal}
+              {allProductsAvailable
+                ? `QAR ${currentSubtotal.toFixed(2)}`
+                : "—"}
             </strong>
           </div>
 
           {submitError && (
-            <p className="checkout-error">
+            <p className="checkout-error" role="alert">
               {submitError}
             </p>
           )}
@@ -379,11 +660,17 @@ function CheckoutPage() {
           <button
             type="submit"
             className="place-order-btn"
-            disabled={submitting}
+            disabled={
+              submitting ||
+              checking ||
+              !canPlaceOrder
+            }
           >
             {submitting
-              ? "Placing Order..."
-              : "Place Order"}
+              ? "Verifying and placing order..."
+              : checking
+                ? "Checking availability..."
+                : "Place Order"}
           </button>
 
           <Link
