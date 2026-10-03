@@ -6,6 +6,7 @@ import { useCart } from "../context/CartContext.jsx";
 
 function WishlistPage() {
   const { wishlistItems, toggleWishlist } = useWishlist();
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const {
     addToCart,
@@ -89,7 +90,7 @@ useEffect(() => {
 
     controller?.abort();
   };
-}, []);
+}, [refreshKey]);
 
 
   // Add a verified product to the cart
@@ -123,19 +124,34 @@ useEffect(() => {
     <main className="wishlist-page">
       <section className="products-section">
         <div className="section-heading">
-          <div>
-            <p className="section-eyebrow">
-              YOUR FAVORITES
-            </p>
+  <div>
+    <p className="section-eyebrow">
+      YOUR FAVORITES
+    </p>
 
-            <h1>My Wishlist</h1>
+    <h1>My Wishlist</h1>
 
-            <p>
-              {wishlistItems.length} saved product
-              {wishlistItems.length === 1 ? "" : "s"}
-            </p>
-          </div>
-        </div>
+    <p>
+      {wishlistItems.length} saved product
+      {wishlistItems.length === 1 ? "" : "s"}
+    </p>
+  </div>
+
+  {wishlistItems.length > 0 && (
+    <button
+      type="button"
+      className="wishlist-refresh-btn"
+      disabled={loading}
+      onClick={() => {
+        setError("");
+        setLoading(true);
+        setRefreshKey((current) => current + 1);
+      }}
+    >
+      {loading ? "Refreshing..." : "Refresh Wishlist"}
+    </button>
+  )}
+</div>
 
         {wishlistItems.length === 0 ? (
           <div className="wishlist-empty">
