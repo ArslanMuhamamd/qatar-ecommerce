@@ -3033,3 +3033,29 @@ a.view-all-btn {
   outline: 2px solid #b91c1c;
   outline-offset: 3px;
 }
+
+/* Wishlist - Current Product Status */
+
+.wishlist-stock {
+  margin: 12px 0;
+  color: #15803d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wishlist-unavailable {
+  margin: 12px 0;
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wishlist-error {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #f0caca;
+  border-radius: 8px;
+  color: #991b1b;
+  background: #fff7f7;
+  font-size: 14px;
+}
