@@ -697,6 +697,50 @@ function SiteFooter() {
   );
 }
 
+function NotFoundPage() {
+  return (
+    <main
+      style={{
+        maxWidth: "800px",
+        margin: "0 auto",
+        padding: "80px 20px",
+        textAlign: "center",
+      }}
+    >
+      <p
+        style={{
+          fontSize: "14px",
+          fontWeight: "600",
+          letterSpacing: "0.12em",
+          marginBottom: "12px",
+        }}
+      >
+        404
+      </p>
+
+      <h1>Page Not Found</h1>
+
+      <p
+        style={{
+          margin: "18px auto 28px",
+          maxWidth: "520px",
+          lineHeight: "1.7",
+        }}
+      >
+        Sorry, the page you are looking for does not exist or
+        may have been moved.
+      </p>
+
+      <Link
+        to="/"
+        className="view-all-btn"
+      >
+        Back to Home
+      </Link>
+    </main>
+  );
+}
+
 function App() {
   const location = useLocation();
 
@@ -1119,6 +1163,13 @@ function App() {
             </ProtectedAdminRoute>
           }
         />
+
+        {/* Page not found */}
+        <Route
+          path="*"
+          element={<NotFoundPage />}
+        />
+
       </Routes>
 
       {!isAdminRoute && <SiteFooter />}
