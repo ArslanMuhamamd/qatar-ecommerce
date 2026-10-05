@@ -700,6 +700,15 @@ function SiteFooter() {
 function App() {
   const location = useLocation();
 
+    // Scroll to the top whenever the customer opens a new page.
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "auto",
+    });
+  }, [location.pathname]);
+
   const {
     addToCart,
     cartItems,
