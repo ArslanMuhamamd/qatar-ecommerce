@@ -77,19 +77,34 @@ function DeliveryPolicyPage() {
   return (
     <PolicyLayout title="Delivery Policy">
       <p>
-        QatarStore currently provides delivery within Qatar.
-        Available delivery areas and any applicable delivery
-        charges are shown during checkout before an order is
-        placed.
+        QatarStore currently provides delivery across Qatar.
+        Available delivery charges are shown during checkout
+        before an order is placed.
       </p>
+
+      <section style={policySectionStyle}>
+        <h2>Delivery time</h2>
+        <p>
+          Orders are normally delivered within 1–2 days.
+          Delivery times may vary depending on product
+          availability, delivery location and other operational
+          circumstances.
+        </p>
+      </section>
 
       <section style={policySectionStyle}>
         <h2>Delivery charges</h2>
         <p>
-          Delivery charges are calculated according to the
-          delivery area selected at checkout. The complete
-          order total is displayed before you confirm your
+          Delivery within Doha is currently free of charge.
+          Delivery charges may change in the future, and the
+          applicable fee shown at checkout will apply to the
           order.
+        </p>
+
+        <p>
+          For other areas in Qatar, the applicable delivery fee
+          is calculated and displayed during checkout before
+          the order is confirmed.
         </p>
       </section>
 
@@ -100,16 +115,6 @@ function DeliveryPolicyPage() {
           name, phone number, delivery area and address. We may
           contact you to confirm delivery information before
           dispatching an order.
-        </p>
-      </section>
-
-      <section style={policySectionStyle}>
-        <h2>Delivery timing</h2>
-        <p>
-          Delivery timing may vary depending on the delivery
-          location, product availability and other operational
-          circumstances. Delivery arrangements may be confirmed
-          with the customer after the order is received.
         </p>
       </section>
 
@@ -130,47 +135,113 @@ function ReturnsPolicyPage() {
   return (
     <PolicyLayout title="Returns & Refunds Policy">
       <p>
-        We want customers to receive the correct products in
-        good condition. If there is a problem with your order,
-        please contact us as soon as possible after receiving
-        it.
+        We want every QatarStore order to arrive correctly and
+        in good condition. The following policy applies in
+        addition to any rights available to customers under
+        applicable consumer-protection laws in Qatar.
       </p>
 
       <section style={policySectionStyle}>
-        <h2>Damaged or incorrect items</h2>
+        <h2>7-day return period</h2>
         <p>
-          If you receive an incorrect or damaged product,
-          contact us promptly with your order information and,
-          where appropriate, photographs showing the issue. We
-          will review the matter and explain the available
-          solution.
+          For eligible non-perishable products, customers may
+          request a return within 7 days of delivery.
+        </p>
+
+        <p>
+          To qualify for a change-of-mind return, the product
+          must be unused, unopened, in its original condition
+          and, where applicable, in its original packaging.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Return eligibility</h2>
+        <h2>Perfumes and sealed products</h2>
         <p>
-          Return eligibility may depend on the type of product,
-          its condition, whether it has been opened or used, and
-          any applicable consumer-protection requirements.
+          Perfumes, cosmetics and other sealed products may be
+          returned for a change of mind only if they remain
+          unopened, unused and in their original condition.
+        </p>
+
+        <p>
+          Once a seal has been broken or the product has been
+          used, we normally cannot accept a change-of-mind
+          return.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Flowers and perishable products</h2>
+        <p>
+          Flowers, fresh products, perishable goods and
+          customized arrangements are normally not eligible for
+          change-of-mind returns because of their nature.
+        </p>
+
+        <p>
+          This does not affect your rights if the item arrives
+          damaged, defective, incorrect or materially different
+          from what was ordered.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Damaged, defective or incorrect items</h2>
+        <p>
+          If an item arrives damaged, defective or incorrect,
+          please contact us as soon as possible. Where
+          reasonably possible, we recommend contacting us
+          within 24 hours of delivery and providing your order
+          number and clear photographs of the issue.
+        </p>
+
+        <p>
+          After reviewing the issue, we may provide an
+          appropriate replacement, exchange, refund or other
+          remedy in accordance with the circumstances and
+          applicable law.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Return condition</h2>
+        <p>
+          Products returned for reasons other than a defect or
+          error must be in a resalable condition. We may decline
+          a change-of-mind return where a product has been used,
+          damaged after delivery, altered or returned without
+          its original packaging where that packaging is
+          necessary to resell the item.
         </p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>Refunds</h2>
         <p>
-          Where a refund is approved, we will communicate the
-          refund method and any necessary next steps directly
-          with the customer.
+          Once a return or refund request has been reviewed and
+          approved, we will agree the appropriate refund method
+          with the customer. For Cash on Delivery orders, the
+          refund may be arranged by an appropriate cash or
+          electronic transfer method.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Your legal rights</h2>
+        <h2>How to request a return</h2>
         <p>
-          Nothing in this policy is intended to limit any
-          consumer rights that apply under the laws and
-          regulations of Qatar.
+          Contact QatarStore using the email or WhatsApp details
+          shown on our Contact page. Please provide your order
+          number and a brief explanation of the reason for the
+          return.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Consumer rights</h2>
+        <p>
+          Nothing in this policy is intended to exclude or limit
+          any rights or remedies available to consumers under
+          the laws and regulations of Qatar.
         </p>
       </section>
     </PolicyLayout>
@@ -181,56 +252,136 @@ function PrivacyPolicyPage() {
   return (
     <PolicyLayout title="Privacy Policy">
       <p>
-        This Privacy Policy explains how QatarStore handles
-        information provided by customers when they browse the
-        website or place an order.
+        This Privacy Policy explains how QatarStore collects,
+        uses and protects information when customers browse our
+        website, contact us or place an order.
       </p>
 
       <section style={policySectionStyle}>
         <h2>Information we collect</h2>
         <p>
           When you place an order, we may collect information
-          such as your name, phone number, delivery address,
+          including your name, phone number, delivery address,
           delivery area, order details and any delivery notes
-          you provide.
+          you choose to provide.
+        </p>
+
+        <p>
+          If you contact us by email, WhatsApp or another
+          support channel, we may also receive the information
+          you provide as part of that communication.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>How we use information</h2>
+        <h2>How we use your information</h2>
         <p>
-          Customer information may be used to process orders,
-          arrange delivery, provide customer support, maintain
-          store security and operate the website.
+          We may use customer information to:
+        </p>
+
+        <ul>
+          <li>Process and manage orders.</li>
+          <li>Arrange and complete deliveries.</li>
+          <li>Contact customers about their orders.</li>
+          <li>Provide customer support.</li>
+          <li>Handle returns, refunds or complaints.</li>
+          <li>
+            Maintain the security and proper operation of the
+            website.
+          </li>
+          <li>
+            Meet applicable legal or regulatory obligations.
+          </li>
+        </ul>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Payment information</h2>
+        <p>
+          QatarStore currently offers Cash on Delivery. Online
+          card payments are not currently enabled, and we do
+          not ask customers to enter card details through the
+          website.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Service providers</h2>
+        <h2>Sharing of information</h2>
         <p>
-          Information may be processed using service providers
-          that support the operation of our website, database,
-          hosting or delivery services where necessary to
-          provide the requested service.
+          We do not sell customer personal information.
+        </p>
+
+        <p>
+          We may share information where reasonably necessary
+          with service providers involved in operating the
+          website, storing information, processing orders,
+          providing technical services or completing
+          deliveries.
+        </p>
+
+        <p>
+          We may also disclose information where required by
+          applicable law or a lawful request from an
+          appropriate authority.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Data retention</h2>
+        <p>
+          We may retain order and customer information for as
+          long as reasonably necessary to operate the store,
+          provide customer support, maintain business records
+          and meet applicable legal or regulatory
+          requirements.
         </p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>Data security</h2>
         <p>
-          We take reasonable measures to protect customer
-          information. However, no internet service or data
-          storage system can guarantee absolute security.
+          We use reasonable technical and organizational
+          measures to protect customer information. However,
+          no internet service, transmission method or storage
+          system can guarantee absolute security.
         </p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>Your information</h2>
         <p>
-          Customers may contact us regarding questions about
-          their personal information, including requests for
-          correction or other requests available under
-          applicable law.
+          If you believe information you provided to us is
+          incorrect, or if you have a question or request
+          concerning your personal information, please contact
+          us using the details on our Contact page.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Third-party services</h2>
+        <p>
+          QatarStore uses third-party technology and hosting
+          services to operate the website and store business
+          data. Those services may process information as
+          necessary to provide their services to us.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Changes to this policy</h2>
+        <p>
+          We may update this Privacy Policy when our services,
+          technology or legal requirements change. The latest
+          version will be published on this page.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Contact us</h2>
+        <p>
+          For privacy-related questions, contact QatarStore
+          through the email or WhatsApp details shown on our
+          Contact page.
         </p>
       </section>
     </PolicyLayout>
@@ -241,66 +392,182 @@ function TermsPage() {
   return (
     <PolicyLayout title="Terms & Conditions">
       <p>
-        These terms apply when using QatarStore and placing
-        orders through the website.
+        These Terms & Conditions apply to the use of QatarStore
+        and to orders placed through our website. By using the
+        website or placing an order, you agree to these terms.
       </p>
 
       <section style={policySectionStyle}>
-        <h2>Products and availability</h2>
+        <h2>Products and information</h2>
         <p>
-          We aim to display accurate product descriptions,
-          prices and stock information. Product availability
-          may change, and an order may be cancelled if an item
-          becomes unavailable or if there is an obvious pricing
-          or product-information error.
+          We aim to provide accurate product descriptions,
+          images, prices and stock information. Product colours
+          and appearance may vary slightly depending on the
+          device or screen used to view the website.
+        </p>
+
+        <p>
+          We may correct an obvious error in a product
+          description, price or other information when
+          necessary.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Orders</h2>
+        <h2>Product availability</h2>
         <p>
-          Customers must provide accurate contact and delivery
-          information when placing an order. We may contact you
-          when necessary to verify or complete an order.
+          All products are subject to availability. Although
+          our website tracks stock levels, an item may become
+          unavailable before an order can be completed or
+          fulfilled.
+        </p>
+
+        <p>
+          If an ordered product is unavailable, we may contact
+          the customer to discuss an alternative or cancel the
+          affected item or order.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Placing an order</h2>
+        <p>
+          Customers must provide accurate and complete
+          information when placing an order, including their
+          name, phone number, delivery area and delivery
+          address.
+        </p>
+
+        <p>
+          After an order is submitted, QatarStore may contact
+          the customer when necessary to confirm the order,
+          delivery details or other relevant information.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Prices</h2>
+        <p>
+          Product prices are displayed in Qatari Riyals (QAR).
+          Any applicable delivery fee is shown during checkout
+          before the customer confirms the order.
+        </p>
+
+        <p>
+          Prices and delivery charges may be updated from time
+          to time. The amounts displayed at checkout when the
+          order is placed will apply to that order, subject to
+          the correction of any obvious pricing error.
         </p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>Payment</h2>
         <p>
-          QatarStore currently supports Cash on Delivery where
-          available. Online payment options are not currently
-          enabled unless they are clearly shown as available on
-          the website.
+          QatarStore currently accepts Cash on Delivery where
+          available.
+        </p>
+
+        <p>
+          Online card payments are not currently enabled.
+          Customers should not provide payment-card details by
+          email, WhatsApp, delivery notes or other website
+          fields.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Cancellations</h2>
+        <h2>Delivery</h2>
         <p>
-          An order may be cancelled when necessary because of
-          stock availability, incorrect delivery information,
-          operational issues or other legitimate reasons. If
-          possible, customers should contact us promptly when
-          requesting a cancellation.
+          QatarStore provides delivery across Qatar. Delivery
+          times and charges are described in our Delivery
+          Policy and are subject to the delivery information
+          provided by the customer.
+        </p>
+
+        <p>
+          Customers are responsible for ensuring that someone
+          can receive the order at the provided delivery
+          address.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Acceptable use</h2>
+        <h2>Order cancellation</h2>
         <p>
-          The website must not be used for unlawful activity,
-          fraudulent orders, interference with the website or
-          misuse of its services.
+          If you need to cancel an order, please contact us as
+          soon as possible. We will try to accommodate the
+          request, but cancellation may not always be possible
+          once an order has been prepared or dispatched.
+        </p>
+
+        <p>
+          QatarStore may also cancel an order where reasonably
+          necessary because of stock availability, incorrect
+          information, suspected fraudulent activity,
+          operational difficulties or an obvious pricing or
+          product-information error.
         </p>
       </section>
 
       <section style={policySectionStyle}>
-        <h2>Applicable rights</h2>
+        <h2>Returns and refunds</h2>
         <p>
-          These terms do not remove any rights provided to
-          consumers under applicable laws and regulations in
-          Qatar.
+          Returns and refunds are handled according to our
+          Returns & Refunds Policy. Some products, including
+          certain opened, perishable or customized items, may
+          have different return conditions because of their
+          nature.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Website use</h2>
+        <p>
+          You must not misuse the website, attempt unauthorized
+          access, interfere with its operation, submit
+          fraudulent orders or use the website for unlawful
+          purposes.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Website availability</h2>
+        <p>
+          We aim to keep QatarStore available and functioning
+          correctly, but we cannot guarantee that the website
+          will always operate without interruption or technical
+          problems.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Changes to these terms</h2>
+        <p>
+          We may update these Terms & Conditions when our
+          products, services, policies or operating
+          requirements change. The latest version will be
+          published on this page.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Applicable law</h2>
+        <p>
+          These Terms & Conditions are intended to operate in
+          accordance with the applicable laws and regulations
+          of the State of Qatar. Nothing in these terms is
+          intended to limit rights provided to consumers under
+          applicable law.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Contact us</h2>
+        <p>
+          If you have questions about these terms or an order,
+          contact QatarStore using the email or WhatsApp
+          details available on our Contact page.
         </p>
       </section>
     </PolicyLayout>
@@ -308,57 +575,69 @@ function TermsPage() {
 }
 
 function ContactPage() {
+  const whatsappMessage = encodeURIComponent(
+    "Hello QatarStore, I need help with my order."
+  );
+
   return (
     <PolicyLayout title="Contact Us">
       <p>
-        Need help with an order, delivery or product? Our
-        customer-support details will be listed here.
+        Need help with an order, delivery or product? You can
+        contact QatarStore by email or WhatsApp using the
+        details below.
       </p>
 
       <section style={policySectionStyle}>
         <h2>Email</h2>
 
-        {SUPPORT_EMAIL ? (
-          <p>
-            <a href={`mailto:${SUPPORT_EMAIL}`}>
-              {SUPPORT_EMAIL}
-            </a>
-          </p>
-        ) : (
-          <p>
-            Customer-support email will be added before public
-            launch.
-          </p>
-        )}
+        <p>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>
+            {SUPPORT_EMAIL}
+          </a>
+        </p>
+
+        <p>
+          Please include your order number when contacting us
+          about an existing order.
+        </p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>WhatsApp / Phone</h2>
 
-        {SUPPORT_WHATSAPP ? (
-  <p>
-    <a
-      href="https://wa.me/97471437270"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {SUPPORT_WHATSAPP}
-    </a>
-  </p>
-) : (
-  <p>
-    Customer-support WhatsApp or phone number will be
-    added before public launch.
-  </p>
-)}
+        <p>
+          <a
+            href={`https://wa.me/97471437270?text=${whatsappMessage}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {SUPPORT_WHATSAPP}
+          </a>
+        </p>
+
+        <p>
+          Click the number above to start a WhatsApp
+          conversation with QatarStore.
+        </p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>Order support</h2>
+
         <p>
           When contacting us about an existing order, please
           have your order number available so we can assist you
           more efficiently.
+        </p>
+      </section>
+
+      <section style={policySectionStyle}>
+        <h2>Response times</h2>
+
+        <p>
+          We aim to respond to customer-support messages as
+          soon as reasonably possible. Response times may vary
+          during busy periods.
         </p>
       </section>
     </PolicyLayout>
