@@ -617,6 +617,10 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const featuredProducts = products.filter(
+  (product) => product.isFeatured === true
+);
+
   const isAdminRoute =
     location.pathname.startsWith("/admin");
 
@@ -744,7 +748,7 @@ function App() {
 
                   {!loading &&
                     !error &&
-                    products.length === 0 && (
+                    featuredProducts.length === 0 && (
                       <p>
                         {t("home.noProducts")}
                       </p>
@@ -753,7 +757,7 @@ function App() {
                   <div className="product-grid">
                     {!loading &&
                       !error &&
-                      products.map((product) => {
+                      featuredProducts.map((product) => {
                         const existingItem =
                           cartItems.find(
                             (item) =>
