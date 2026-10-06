@@ -6,6 +6,7 @@ import "./index.css";
 import App from "./App.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
 import { WishlistProvider } from "./context/WishlistContext.jsx";
+import "./i18n.js";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

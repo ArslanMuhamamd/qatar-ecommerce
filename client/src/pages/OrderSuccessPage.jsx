@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 // Use the API address from client/.env.local.
 const API_URL = (
@@ -8,15 +8,16 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const formatPrice = (amount) =>
-  `QAR ${Number(amount).toFixed(2)}`;
-
 function OrderSuccessPage() {
+  const { t } = useTranslation();
   const { orderId } = useParams();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const formatPrice = (amount) =>
+    `${t("common.qar")} ${Number(amount).toFixed(2)}`;
 
   // Retrieve the order using its private confirmation token.
   useEffect(() => {
@@ -34,9 +35,7 @@ function OrderSuccessPage() {
           );
 
         if (!confirmationToken) {
-          throw new Error(
-            "Order confirmation is no longer available."
-          );
+          throw new Error("tokenMissing");
         }
 
         const response = await fetch(
@@ -59,20 +58,19 @@ function OrderSuccessPage() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.message ||
-              "Failed to fetch order confirmation."
-          );
+          throw new Error("fetchFailed");
         }
 
         if (!controller.signal.aborted) {
           setOrder(data);
         }
       } catch (fetchError) {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          fetchError.name !== "AbortError"
+        ) {
           setError(
-            fetchError.message ||
-              "Could not load order confirmation."
+            fetchError.message || "loadFailed"
           );
         }
       } finally {
@@ -89,11 +87,30 @@ function OrderSuccessPage() {
     };
   }, [orderId]);
 
+  const getErrorText = () => {
+    if (!error) {
+      return t(
+        "orderSuccess.unavailableMessage"
+      );
+    }
+
+    return t(
+      `orderSuccess.errors.${error}`,
+      {
+        defaultValue: t(
+          "orderSuccess.unavailableMessage"
+        ),
+      }
+    );
+  };
+
   if (loading) {
     return (
       <main className="order-success-page">
         <div className="order-success-card">
-          <p>Loading order details...</p>
+          <p>
+            {t("orderSuccess.loading")}
+          </p>
         </div>
       </main>
     );
@@ -103,18 +120,23 @@ function OrderSuccessPage() {
     return (
       <main className="order-success-page">
         <div className="order-success-card">
-          <h1>Order confirmation unavailable</h1>
+          <h1>
+            {t(
+              "orderSuccess.unavailableTitle"
+            )}
+          </h1>
 
           <p className="order-success-message">
-            {error ||
-              "Could not load order confirmation."}
+            {getErrorText()}
           </p>
 
           <Link
             to="/"
             className="continue-shopping-btn"
           >
-            Continue Shopping
+            {t(
+              "common.continueShopping"
+            )}
           </Link>
         </div>
       </main>
@@ -130,41 +152,75 @@ function OrderSuccessPage() {
         </div>
 
         <p className="section-eyebrow">
-          ORDER CONFIRMED
+          {t(
+            "orderSuccess.confirmedEyebrow"
+          )}
         </p>
 
-        <h1>Thank you for your order!</h1>
+        <h1>
+          {t("orderSuccess.thankYou")}
+        </h1>
 
         <p className="order-success-message">
-          Hi {order.customer.fullName}, your order
-          has been received successfully. We’ll
-          prepare it for delivery.
+          {t(
+            "orderSuccess.successMessage",
+            {
+              name:
+                order.customer.fullName,
+            }
+          )}
         </p>
 
         {/* Order number */}
         <div className="order-number">
-          <span>Order ID</span>
-          <strong>{order._id}</strong>
+          <span>
+            {t("orderSuccess.orderId")}
+          </span>
+
+          <strong>
+            {order._id}
+          </strong>
         </div>
 
         {/* Order details */}
         <div className="order-success-details">
           <div className="summary-row">
-            <span>Order Status</span>
-            <strong>{order.orderStatus}</strong>
-          </div>
+            <span>
+              {t(
+                "orderSuccess.orderStatus"
+              )}
+            </span>
 
-          <div className="summary-row">
-            <span>Payment Method</span>
             <strong>
-              {order.paymentMethod === "cod"
-                ? "Cash on Delivery"
-                : "Online Payment"}
+              {order.orderStatus}
             </strong>
           </div>
 
           <div className="summary-row">
-            <span>Delivery Area</span>
+            <span>
+              {t(
+                "orderSuccess.paymentMethod"
+              )}
+            </span>
+
+            <strong>
+              {order.paymentMethod === "cod"
+                ? t(
+                    "orderSuccess.cashOnDelivery"
+                  )
+                : t(
+                    "orderSuccess.onlinePayment"
+                  )}
+            </strong>
+          </div>
+
+          <div className="summary-row">
+            <span>
+              {t(
+                "orderSuccess.deliveryArea"
+              )}
+            </span>
+
             <strong>
               {order.delivery.area}
             </strong>
@@ -173,52 +229,87 @@ function OrderSuccessPage() {
 
         {/* Ordered products */}
         <div className="order-success-items">
-          <h2>Order Items</h2>
+          <h2>
+            {t(
+              "orderSuccess.orderItems"
+            )}
+          </h2>
 
-          {order.items.map((item, index) => (
-            <div
-              className="checkout-product"
-              key={`${item.product}-${index}`}
-            >
-              <div>
-                <strong>{item.name}</strong>
+          {order.items.map(
+            (item, index) => (
+              <div
+                className="checkout-product"
+                key={`${item.product}-${index}`}
+              >
+                <div>
+                  <strong>
+                    {item.name}
+                  </strong>
 
-                <p>
-                  Qty: {item.quantity}
-                </p>
+                  <p>
+                    {t(
+                      "orderSuccess.quantityShort"
+                    )}
+                    : {item.quantity}
+                  </p>
+                </div>
+
+                <span>
+                  {formatPrice(
+                    Number(item.price) *
+                      Number(
+                        item.quantity
+                      )
+                  )}
+                </span>
               </div>
-
-              <span>
-                {formatPrice(
-                  Number(item.price) *
-                    Number(item.quantity)
-                )}
-              </span>
-            </div>
-          ))}
+            )
+          )}
         </div>
 
         {/* Order totals */}
         <div className="summary-row">
-          <span>Subtotal</span>
+          <span>
+            {t(
+              "orderSuccess.subtotal"
+            )}
+          </span>
 
           <strong>
-            {formatPrice(order.subtotal)}
+            {formatPrice(
+              order.subtotal
+            )}
           </strong>
         </div>
 
         <div className="summary-row">
-          <span>Delivery</span>
+          <span>
+            {t(
+              "orderSuccess.delivery"
+            )}
+          </span>
 
           <strong>
-            {Number(order.deliveryFee) === 0
-              ? "Free (QAR 0.00)"
-              : formatPrice(order.deliveryFee)}
+            {Number(
+              order.deliveryFee
+            ) === 0
+              ? t(
+                  "orderSuccess.freeDelivery",
+                  {
+                    price:
+                      formatPrice(0),
+                  }
+                )
+              : formatPrice(
+                  order.deliveryFee
+                )}
           </strong>
         </div>
 
         <div className="summary-total">
-          <span>Total</span>
+          <span>
+            {t("orderSuccess.total")}
+          </span>
 
           <strong>
             {formatPrice(order.total)}
@@ -226,14 +317,18 @@ function OrderSuccessPage() {
         </div>
 
         <p className="order-success-note">
-          Keep this order ID for your reference.
+          {t(
+            "orderSuccess.referenceNote"
+          )}
         </p>
 
         <Link
           to="/"
           className="continue-shopping-btn"
         >
-          Continue Shopping
+          {t(
+            "common.continueShopping"
+          )}
         </Link>
       </div>
     </main>

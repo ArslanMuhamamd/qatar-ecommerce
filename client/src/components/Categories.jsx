@@ -1,55 +1,57 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const categories = [
   {
-    name: "Perfumes",
-    description: "Fragrances for him and her",
+    key: "perfumes",
     className: "category-perfumes",
     path: "/category/perfumes",
   },
   {
-    name: "Flowers",
-    description: "Fresh flowers for every occasion",
+    key: "flowers",
     className: "category-flowers",
     path: "/category/flowers",
   },
   {
-    name: "Beauty",
-    description: "Beauty and self-care essentials",
+    key: "beauty",
     className: "category-beauty",
     path: "/category/beauty",
   },
   {
-    name: "Gifts",
-    description: "Thoughtful gifts for special moments",
+    key: "gifts",
     className: "category-gifts",
     path: "/category/gifts",
   },
   {
-    name: "Toys",
-    description: "Fun gifts for children",
+    key: "toys",
     className: "category-toys",
     path: "/category/toys",
   },
   {
-    name: "Mobile Accessories",
-    description: "Everyday tech essentials",
+    key: "mobileAccessories",
     className: "category-mobile",
     path: "/category/mobile-accessories",
   },
 ];
 
 function Categories() {
+  const { t } = useTranslation();
+
   return (
     <section className="categories-section">
       <div className="section-heading">
         <div>
-          <p className="section-eyebrow">SHOP YOUR WAY</p>
-          <h2>Shop by Category</h2>
+          <p className="section-eyebrow">
+            {t("categories.eyebrow")}
+          </p>
+
+          <h2>
+            {t("categories.heading")}
+          </h2>
         </div>
 
         <p className="categories-intro">
-          Discover products for every occasion.
+          {t("categories.intro")}
         </p>
       </div>
 
@@ -57,18 +59,26 @@ function Categories() {
         {categories.map((category) => (
           <div
             className={`category-card ${category.className}`}
-            key={category.name}
+            key={category.key}
           >
             <div className="category-content">
-              <h3>{category.name}</h3>
+              <h3>
+                {t(
+                  `categories.items.${category.key}.name`
+                )}
+              </h3>
 
-              <p>{category.description}</p>
+              <p>
+                {t(
+                  `categories.items.${category.key}.description`
+                )}
+              </p>
 
               <Link
                 to={category.path}
                 className="category-button"
               >
-                Shop Now
+                {t("categories.shopNow")}
               </Link>
             </div>
           </div>

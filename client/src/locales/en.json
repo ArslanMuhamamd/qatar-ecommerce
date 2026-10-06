@@ -1,0 +1,455 @@
+{
+  "common": {
+    "qar": "QAR",
+    "loading": "Loading...",
+    "previous": "Previous",
+    "next": "Next",
+    "remove": "Remove",
+    "continueShopping": "Continue Shopping",
+    "productImage": "Product Image",
+    "outOfStock": "Out of Stock",
+    "addToCart": "Add to Cart",
+    "addedToCart": "Added to Cart!",
+    "maxInCart": "Max in Cart",
+    "addWishlist": "♡ Add to Wishlist",
+    "removeWishlist": "♥ Remove from Wishlist",
+    "unavailable": "Unavailable"
+  },
+
+  "header": {
+    "announcement": "Same-day delivery across Qatar • Secure online shopping",
+    "searchPlaceholder": "Search perfumes, flowers, beauty...",
+    "search": "Search",
+    "account": "Account",
+    "wishlist": "Wishlist",
+    "cart": "Cart",
+    "home": "Home",
+    "perfumes": "Perfumes",
+    "flowers": "Flowers",
+    "beauty": "Beauty",
+    "gifts": "Gifts",
+    "toys": "Toys",
+    "mobileAccessories": "Mobile Accessories",
+    "switchLanguage": "العربية"
+  },
+
+  "hero": {
+    "eyebrow": "Flowers • Perfumes • Beauty • Gifts",
+    "titleMain": "Gifts for every",
+    "titleAccent": " special moment.",
+    "description": "Discover perfumes, flowers, beauty essentials and thoughtful gifts with fast delivery across Qatar.",
+    "shopNow": "Shop Now",
+    "exploreGifts": "Explore Gifts",
+    "featureLabel": "Same-Day Delivery",
+    "featureTitle": "Need a gift today?",
+    "featureDescription": "Selected products can be delivered quickly across Qatar.",
+    "shopGifts": "Shop Gifts"
+  },
+
+  "categories": {
+    "eyebrow": "SHOP YOUR WAY",
+    "heading": "Shop by Category",
+    "intro": "Discover products for every occasion.",
+    "shopNow": "Shop Now",
+
+    "items": {
+      "perfumes": {
+        "name": "Perfumes",
+        "description": "Fragrances for him and her"
+      },
+      "flowers": {
+        "name": "Flowers",
+        "description": "Fresh flowers for every occasion"
+      },
+      "beauty": {
+        "name": "Beauty",
+        "description": "Beauty and self-care essentials"
+      },
+      "gifts": {
+        "name": "Gifts",
+        "description": "Thoughtful gifts for special moments"
+      },
+      "toys": {
+        "name": "Toys",
+        "description": "Fun gifts for children"
+      },
+      "mobileAccessories": {
+        "name": "Mobile Accessories",
+        "description": "Everyday tech essentials"
+      }
+    }
+  },
+
+  "home": {
+    "collection": "OUR COLLECTION",
+    "featuredProducts": "Featured Products",
+    "viewAll": "View All",
+    "loadingProducts": "Loading products...",
+    "noProducts": "No products available yet."
+  },
+
+  "allProducts": {
+    "eyebrow": "EXPLORE OUR STORE",
+    "heading": "All Products",
+    "productAvailable": "product available",
+    "productsAvailable": "products available",
+    "category": "Category:",
+    "allCategories": "All Categories",
+    "sortBy": "Sort by:",
+    "defaultSort": "Default",
+    "priceLowHigh": "Price: Low to High",
+    "priceHighLow": "Price: High to Low",
+    "nameAZ": "Name: A to Z",
+    "nameZA": "Name: Z to A",
+    "newest": "Newest Arrivals",
+    "oldest": "Oldest First",
+    "minQar": "Min QAR",
+    "maxQar": "Max QAR",
+    "minPlaceholder": "Min",
+    "maxPlaceholder": "Max",
+    "inStockOnly": "In Stock Only",
+    "resetFilters": "Reset Filters",
+    "loadingProducts": "Loading products...",
+    "loadError": "Could not load products.",
+    "negativePrice": "Prices cannot be negative.",
+    "invalidPriceRange": "Minimum price cannot exceed maximum price.",
+    "noProducts": "No products available yet.",
+    "noMatches": "No products match your filters.",
+    "page": "Page",
+    "of": "of",
+    "productPages": "Product pages",
+    "chooseProductPage": "Choose product page",
+    "goToPage": "Go to page"
+  },
+
+  "categoryPage": {
+    "eyebrow": "SHOP CATEGORY",
+    "loading": "Loading products...",
+    "loadError": "Could not load products.",
+    "noProducts": "No products available in this category yet."
+  },
+
+  "categoryNames": {
+    "perfumes": "Perfumes",
+    "flowers": "Flowers",
+    "beauty": "Beauty",
+    "gifts": "Gifts",
+    "toys": "Toys",
+    "mobile-accessories": "Mobile Accessories"
+  },
+
+  "cart": {
+    "yourCart": "Your Cart",
+    "emptyCart": "Your cart is currently empty.",
+    "eyebrow": "YOUR ORDER",
+    "shoppingCart": "Shopping Cart",
+    "clearCart": "Clear Cart",
+    "checkingAvailability": "Checking current prices and availability...",
+    "refreshError": "Could not refresh your cart. Please try refreshing your cart.",
+    "checking": "Checking...",
+    "refreshCart": "Refresh Cart",
+    "priceNotVerified": "Price could not be verified",
+    "checkingPrice": "Checking price...",
+    "priceUnavailable": "Price unavailable",
+    "unavailable": "Unavailable — this product may be inactive or deleted.",
+    "outOfStockMessage": "Out of stock. Please remove this product.",
+    "onlyAvailable": "available. Please reduce your quantity.",
+    "currentlyInStock": "currently in stock",
+    "orderSummary": "Order Summary",
+    "subtotalActive": "Subtotal of active products",
+    "delivery": "Delivery",
+    "calculatedCheckout": "Calculated at checkout",
+    "subtotal": "Subtotal",
+    "checkoutWarning": "Please remove unavailable products or adjust quantities before checkout.",
+    "proceedCheckout": "Proceed to Checkout",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity"
+  },
+
+  "wishlist": {
+    "eyebrow": "YOUR FAVORITES",
+    "heading": "My Wishlist",
+    "savedProduct": "saved product",
+    "savedProducts": "saved products",
+    "refreshing": "Refreshing...",
+    "refreshWishlist": "Refresh Wishlist",
+    "empty": "Your wishlist is empty.",
+    "browseProducts": "Browse Products",
+    "checking": "Checking current prices and availability...",
+    "error": "Could not check product availability. Please refresh your wishlist to try again. You can still remove saved products.",
+    "inStock": "in stock",
+    "availabilityUnknown": "Availability could not be checked",
+    "availabilityUnknownButton": "Availability Unknown",
+    "removeWishlist": "Remove from Wishlist"
+  },
+
+  "checkout": {
+  "emptyCartTitle": "Your cart is empty",
+  "emptyCartText": "Add some products before continuing to checkout.",
+  "eyebrow": "SECURE CHECKOUT",
+  "heading": "Checkout",
+
+  "checking": "Checking...",
+  "refreshAvailability": "Refresh Availability",
+  "checkingPricesStock": "Checking current prices and stock...",
+  "checkErrorRetry": "Please try refreshing availability.",
+  "unavailableCart": "Your cart contains an unavailable product. Please return to your cart.",
+
+  "contactInformation": "Contact Information",
+  "fullName": "Full Name",
+  "fullNamePlaceholder": "Your full name",
+  "phoneNumber": "Phone Number",
+  "email": "Email",
+
+  "deliveryInformation": "Delivery Information",
+  "deliveryArea": "Delivery Area",
+  "selectDeliveryArea": "Select delivery area",
+
+  "areas": {
+    "doha": "Doha",
+    "alRayyan": "Al Rayyan",
+    "lusail": "Lusail",
+    "alWakrah": "Al Wakrah",
+    "alKhor": "Al Khor",
+    "thePearl": "The Pearl",
+    "westBay": "West Bay",
+    "other": "Other"
+  },
+
+  "calculatingDeliveryFee": "Calculating delivery fee...",
+  "quoteRetry": "Click Refresh Availability to try again.",
+
+  "deliveryAddress": "Delivery Address",
+  "addressPlaceholder": "Building, street, zone, landmark...",
+  "deliveryNotes": "Delivery Notes",
+  "notesPlaceholder": "Optional delivery instructions",
+
+  "paymentMethod": "Payment Method",
+  "cashOnDelivery": "Cash on Delivery",
+  "cashOnDeliveryDescription": "Pay when your order arrives.",
+  "onlinePaymentComingSoon": "Online Payment — Coming Soon",
+  "onlinePaymentUnavailable": "Online payment is not available yet. Please choose Cash on Delivery.",
+
+  "orderSummary": "Order Summary",
+  "quantityShort": "Qty",
+  "onlyAvailable": "Only {{stock}} available",
+  "subtotal": "Subtotal",
+  "delivery": "Delivery",
+  "calculating": "Calculating...",
+  "freeDelivery": "Free ({{price}})",
+  "total": "Total",
+
+  "verifyingAndPlacing": "Verifying and placing order...",
+  "checkingAvailability": "Checking availability...",
+  "placeOrder": "Place Order",
+  "backToCart": "Back to Cart",
+
+  "errors": {
+    "checkProducts": "Could not check current prices and stock.",
+    "invalidProductInfo": "Invalid product information received.",
+    "deliveryQuote": "Could not calculate the delivery fee.",
+    "invalidDeliveryQuote": "Invalid delivery quote received.",
+    "verifyBeforeOrder": "Please verify your products and delivery fee before placing an order.",
+    "verifyProductAvailability": "Could not verify product availability. Please try again.",
+    "availabilityChanged": "Product availability has changed. Please return to your cart to adjust or remove affected products.",
+    "pricesChanged": "One or more prices have changed. Please review the updated total and click Place Order again.",
+    "deliveryFeeChanged": "The delivery fee has changed. Please review your updated total and click Place Order again.",
+    "failedPlaceOrder": "Failed to place order.",
+    "somethingWrong": "Something went wrong. Please try again."
+  }
+},
+
+"productDetails": {
+  "loading": "Loading product...",
+  "notFound": "Product not found.",
+  "loadError": "Could not load product.",
+  "available": "{{count}} available",
+  "quantity": "Quantity",
+  "noneAvailable": "None available"
+},
+
+"search": {
+  "heading": "Search Results",
+  "loading": "Loading products...",
+  "enterSearch": "Enter a product name in the search bar.",
+  "resultFor": "{{count}} result for \"{{query}}\"",
+  "resultsFor": "{{count}} results for \"{{query}}\"",
+  "noMatches": "No matching products found.",
+  "inStock": "{{count}} in stock",
+  "maxStockReached": "Maximum available stock reached"
+},
+
+"orderSuccess": {
+  "loading": "Loading order details...",
+  "unavailableTitle": "Order confirmation unavailable",
+  "unavailableMessage": "Could not load order confirmation.",
+  "confirmedEyebrow": "ORDER CONFIRMED",
+  "thankYou": "Thank you for your order!",
+  "successMessage": "Hi {{name}}, your order has been received successfully. We’ll prepare it for delivery.",
+  "orderId": "Order ID",
+  "orderStatus": "Order Status",
+  "paymentMethod": "Payment Method",
+  "cashOnDelivery": "Cash on Delivery",
+  "onlinePayment": "Online Payment",
+  "deliveryArea": "Delivery Area",
+  "orderItems": "Order Items",
+  "quantityShort": "Qty",
+  "subtotal": "Subtotal",
+  "delivery": "Delivery",
+  "freeDelivery": "Free ({{price}})",
+  "total": "Total",
+  "referenceNote": "Keep this order ID for your reference.",
+  "errors": {
+    "tokenMissing": "Order confirmation is no longer available.",
+    "fetchFailed": "Failed to fetch order confirmation.",
+    "loadFailed": "Could not load order confirmation."
+  }
+},
+
+"policies": {
+  "lastUpdated": "Last updated: October 2026",
+
+  "delivery": {
+    "title": "Delivery Policy",
+    "intro": "QatarStore currently provides delivery across Qatar. Available delivery charges are shown during checkout before an order is placed.",
+    "timeTitle": "Delivery time",
+    "timeText": "Orders are normally delivered within 1–2 days. Delivery times may vary depending on product availability, delivery location and other operational circumstances.",
+    "chargesTitle": "Delivery charges",
+    "dohaText": "Delivery within Doha is currently free of charge. Delivery charges may change in the future, and the applicable fee shown at checkout will apply to the order.",
+    "otherAreasText": "For other areas in Qatar, the applicable delivery fee is calculated and displayed during checkout before the order is confirmed.",
+    "detailsTitle": "Delivery details",
+    "detailsText": "Customers are responsible for providing an accurate name, phone number, delivery area and address. We may contact you to confirm delivery information before dispatching an order.",
+    "changesTitle": "Order changes",
+    "changesText": "If you need to change your delivery information, please contact us as soon as possible. Changes may not be possible once an order has been prepared or dispatched."
+  },
+
+  "returns": {
+    "title": "Returns & Refunds Policy",
+    "intro": "We want every QatarStore order to arrive correctly and in good condition. The following policy applies in addition to any rights available to customers under applicable consumer-protection laws in Qatar.",
+    "periodTitle": "7-day return period",
+    "periodText": "For eligible non-perishable products, customers may request a return within 7 days of delivery.",
+    "conditionText": "To qualify for a change-of-mind return, the product must be unused, unopened, in its original condition and, where applicable, in its original packaging.",
+    "sealedTitle": "Perfumes and sealed products",
+    "sealedText1": "Perfumes, cosmetics and other sealed products may be returned for a change of mind only if they remain unopened, unused and in their original condition.",
+    "sealedText2": "Once a seal has been broken or the product has been used, we normally cannot accept a change-of-mind return.",
+    "perishableTitle": "Flowers and perishable products",
+    "perishableText1": "Flowers, fresh products, perishable goods and customized arrangements are normally not eligible for change-of-mind returns because of their nature.",
+    "perishableText2": "This does not affect your rights if the item arrives damaged, defective, incorrect or materially different from what was ordered.",
+    "damagedTitle": "Damaged, defective or incorrect items",
+    "damagedText1": "If an item arrives damaged, defective or incorrect, please contact us as soon as possible. Where reasonably possible, we recommend contacting us within 24 hours of delivery and providing your order number and clear photographs of the issue.",
+    "damagedText2": "After reviewing the issue, we may provide an appropriate replacement, exchange, refund or other remedy in accordance with the circumstances and applicable law.",
+    "returnConditionTitle": "Return condition",
+    "returnConditionText": "Products returned for reasons other than a defect or error must be in a resalable condition. We may decline a change-of-mind return where a product has been used, damaged after delivery, altered or returned without its original packaging where that packaging is necessary to resell the item.",
+    "refundsTitle": "Refunds",
+    "refundsText": "Once a return or refund request has been reviewed and approved, we will agree the appropriate refund method with the customer. For Cash on Delivery orders, the refund may be arranged by an appropriate cash or electronic transfer method.",
+    "requestTitle": "How to request a return",
+    "requestText": "Contact QatarStore using the email or WhatsApp details shown on our Contact page. Please provide your order number and a brief explanation of the reason for the return.",
+    "rightsTitle": "Consumer rights",
+    "rightsText": "Nothing in this policy is intended to exclude or limit any rights or remedies available to consumers under the laws and regulations of Qatar."
+  },
+
+  "privacy": {
+    "title": "Privacy Policy",
+    "intro": "This Privacy Policy explains how QatarStore collects, uses and protects information when customers browse our website, contact us or place an order.",
+    "collectTitle": "Information we collect",
+    "collectText1": "When you place an order, we may collect information including your name, phone number, delivery address, delivery area, order details and any delivery notes you choose to provide.",
+    "collectText2": "If you contact us by email, WhatsApp or another support channel, we may also receive the information you provide as part of that communication.",
+    "useTitle": "How we use your information",
+    "useIntro": "We may use customer information to:",
+    "use1": "Process and manage orders.",
+    "use2": "Arrange and complete deliveries.",
+    "use3": "Contact customers about their orders.",
+    "use4": "Provide customer support.",
+    "use5": "Handle returns, refunds or complaints.",
+    "use6": "Maintain the security and proper operation of the website.",
+    "use7": "Meet applicable legal or regulatory obligations.",
+    "paymentTitle": "Payment information",
+    "paymentText": "QatarStore currently offers Cash on Delivery. Online card payments are not currently enabled, and we do not ask customers to enter card details through the website.",
+    "sharingTitle": "Sharing of information",
+    "sharingText1": "We do not sell customer personal information.",
+    "sharingText2": "We may share information where reasonably necessary with service providers involved in operating the website, storing information, processing orders, providing technical services or completing deliveries.",
+    "sharingText3": "We may also disclose information where required by applicable law or a lawful request from an appropriate authority.",
+    "retentionTitle": "Data retention",
+    "retentionText": "We may retain order and customer information for as long as reasonably necessary to operate the store, provide customer support, maintain business records and meet applicable legal or regulatory requirements.",
+    "securityTitle": "Data security",
+    "securityText": "We use reasonable technical and organizational measures to protect customer information. However, no internet service, transmission method or storage system can guarantee absolute security.",
+    "yourInfoTitle": "Your information",
+    "yourInfoText": "If you believe information you provided to us is incorrect, or if you have a question or request concerning your personal information, please contact us using the details on our Contact page.",
+    "thirdPartyTitle": "Third-party services",
+    "thirdPartyText": "QatarStore uses third-party technology and hosting services to operate the website and store business data. Those services may process information as necessary to provide their services to us.",
+    "changesTitle": "Changes to this policy",
+    "changesText": "We may update this Privacy Policy when our services, technology or legal requirements change. The latest version will be published on this page.",
+    "contactTitle": "Contact us",
+    "contactText": "For privacy-related questions, contact QatarStore through the email or WhatsApp details shown on our Contact page."
+  },
+
+  "terms": {
+    "title": "Terms & Conditions",
+    "intro": "These Terms & Conditions apply to the use of QatarStore and to orders placed through our website. By using the website or placing an order, you agree to these terms.",
+    "productsTitle": "Products and information",
+    "productsText1": "We aim to provide accurate product descriptions, images, prices and stock information. Product colours and appearance may vary slightly depending on the device or screen used to view the website.",
+    "productsText2": "We may correct an obvious error in a product description, price or other information when necessary.",
+    "availabilityTitle": "Product availability",
+    "availabilityText1": "All products are subject to availability. Although our website tracks stock levels, an item may become unavailable before an order can be completed or fulfilled.",
+    "availabilityText2": "If an ordered product is unavailable, we may contact the customer to discuss an alternative or cancel the affected item or order.",
+    "placingTitle": "Placing an order",
+    "placingText1": "Customers must provide accurate and complete information when placing an order, including their name, phone number, delivery area and delivery address.",
+    "placingText2": "After an order is submitted, QatarStore may contact the customer when necessary to confirm the order, delivery details or other relevant information.",
+    "pricesTitle": "Prices",
+    "pricesText1": "Product prices are displayed in Qatari Riyals (QAR). Any applicable delivery fee is shown during checkout before the customer confirms the order.",
+    "pricesText2": "Prices and delivery charges may be updated from time to time. The amounts displayed at checkout when the order is placed will apply to that order, subject to the correction of any obvious pricing error.",
+    "paymentTitle": "Payment",
+    "paymentText1": "QatarStore currently accepts Cash on Delivery where available.",
+    "paymentText2": "Online card payments are not currently enabled. Customers should not provide payment-card details by email, WhatsApp, delivery notes or other website fields.",
+    "deliveryTitle": "Delivery",
+    "deliveryText1": "QatarStore provides delivery across Qatar. Delivery times and charges are described in our Delivery Policy and are subject to the delivery information provided by the customer.",
+    "deliveryText2": "Customers are responsible for ensuring that someone can receive the order at the provided delivery address.",
+    "cancellationTitle": "Order cancellation",
+    "cancellationText1": "If you need to cancel an order, please contact us as soon as possible. We will try to accommodate the request, but cancellation may not always be possible once an order has been prepared or dispatched.",
+    "cancellationText2": "QatarStore may also cancel an order where reasonably necessary because of stock availability, incorrect information, suspected fraudulent activity, operational difficulties or an obvious pricing or product-information error.",
+    "returnsTitle": "Returns and refunds",
+    "returnsText": "Returns and refunds are handled according to our Returns & Refunds Policy. Some products, including certain opened, perishable or customized items, may have different return conditions because of their nature.",
+    "useTitle": "Website use",
+    "useText": "You must not misuse the website, attempt unauthorized access, interfere with its operation, submit fraudulent orders or use the website for unlawful purposes.",
+    "availabilitySiteTitle": "Website availability",
+    "availabilitySiteText": "We aim to keep QatarStore available and functioning correctly, but we cannot guarantee that the website will always operate without interruption or technical problems.",
+    "changesTitle": "Changes to these terms",
+    "changesText": "We may update these Terms & Conditions when our products, services, policies or operating requirements change. The latest version will be published on this page.",
+    "lawTitle": "Applicable law",
+    "lawText": "These Terms & Conditions are intended to operate in accordance with the applicable laws and regulations of the State of Qatar. Nothing in these terms is intended to limit rights provided to consumers under applicable law.",
+    "contactTitle": "Contact us",
+    "contactText": "If you have questions about these terms or an order, contact QatarStore using the email or WhatsApp details available on our Contact page."
+  }
+},
+
+"contactPage": {
+  "title": "Contact Us",
+  "intro": "Need help with an order, delivery or product? You can contact QatarStore by email or WhatsApp using the details below.",
+  "email": "Email",
+  "emailNote": "Please include your order number when contacting us about an existing order.",
+  "whatsappPhone": "WhatsApp / Phone",
+  "whatsappNote": "Click the number above to start a WhatsApp conversation with QatarStore.",
+  "orderSupport": "Order support",
+  "orderSupportText": "When contacting us about an existing order, please have your order number available so we can assist you more efficiently.",
+  "responseTimes": "Response times",
+  "responseText": "We aim to respond to customer-support messages as soon as reasonably possible. Response times may vary during busy periods.",
+  "whatsappMessage": "Hello QatarStore, I need help with my order."
+},
+
+"footer": {
+  "deliveryPolicy": "Delivery Policy",
+  "returnsRefunds": "Returns & Refunds",
+  "privacyPolicy": "Privacy Policy",
+  "terms": "Terms & Conditions",
+  "contact": "Contact Us",
+  "copyright": "© {{year}} QatarStore. All rights reserved."
+},
+
+"notFound": {
+  "title": "Page Not Found",
+  "message": "Sorry, the page you are looking for does not exist or may have been moved.",
+  "backHome": "Back to Home"
+}
+
+
+}

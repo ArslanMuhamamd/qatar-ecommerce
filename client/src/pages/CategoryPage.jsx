@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
@@ -9,6 +8,74 @@ const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000"
 ).replace(/\/+$/, "");
+
+const translations = {
+  en: {
+    eyebrow: "SHOP CATEGORY",
+    loading: "Loading products...",
+    loadError: "Could not load products.",
+    noProducts:
+      "No products available in this category yet.",
+    productImage: "Product Image",
+
+    addToCart: "Add to Cart",
+    addedToCart: "Added to Cart!",
+    outOfStock: "Out of Stock",
+    maxInCart: "Max in Cart",
+
+    addWishlist: "♡ Add to Wishlist",
+    removeWishlist: "♥ Remove from Wishlist",
+  },
+
+  ar: {
+    eyebrow: "تسوق حسب الفئة",
+    loading: "جاري تحميل المنتجات...",
+    loadError: "تعذر تحميل المنتجات.",
+    noProducts:
+      "لا توجد منتجات متاحة في هذه الفئة حالياً.",
+    productImage: "صورة المنتج",
+
+    addToCart: "أضف إلى السلة",
+    addedToCart: "تمت الإضافة إلى السلة!",
+    outOfStock: "غير متوفر",
+    maxInCart: "الحد الأقصى في السلة",
+
+    addWishlist: "♡ أضف إلى المفضلة",
+    removeWishlist: "♥ إزالة من المفضلة",
+  },
+};
+
+const categoryLabels = {
+  perfumes: {
+    en: "Perfumes",
+    ar: "العطور",
+  },
+
+  flowers: {
+    en: "Flowers",
+    ar: "الزهور",
+  },
+
+  beauty: {
+    en: "Beauty",
+    ar: "الجمال",
+  },
+
+  gifts: {
+    en: "Gifts",
+    ar: "الهدايا",
+  },
+
+  toys: {
+    en: "Toys",
+    ar: "الألعاب",
+  },
+
+  "mobile-accessories": {
+    en: "Mobile Accessories",
+    ar: "إكسسوارات الجوال",
+  },
+};
 
 function CategoryPage() {
   const { category } = useParams();
@@ -24,9 +91,39 @@ function CategoryPage() {
     isInWishlist,
   } = useWishlist();
 
+  const [language, setLanguage] = useState(() => {
+    const savedLanguage =
+      localStorage.getItem("qatarstore-language");
+
+    return savedLanguage === "ar" ? "ar" : "en";
+  });
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const t = translations[language];
+
+  // Listen for the language switch from Header.
+  useEffect(() => {
+    const handleLanguageChange = (event) => {
+      setLanguage(
+        event.detail === "ar" ? "ar" : "en"
+      );
+    };
+
+    window.addEventListener(
+      "qatarstore-language-change",
+      handleLanguageChange
+    );
+
+    return () => {
+      window.removeEventListener(
+        "qatarstore-language-change",
+        handleLanguageChange
+      );
+    };
+  }, []);
 
   // Add products without exceeding available stock.
   const handleAddToCart = (product) => {
@@ -48,7 +145,7 @@ function CategoryPage() {
     }
 
     addToCart(product);
-    showCartNotice("Added to Cart!");
+    showCartNotice(t.addedToCart);
   };
 
   // Fetch active products whenever the category changes.
@@ -82,20 +179,21 @@ function CategoryPage() {
           );
         }
 
-        const filteredProducts = data.filter(
-          (product) =>
-            product.category === category
-        );
+        const filteredProducts =
+          data.filter(
+            (product) =>
+              product.category === category
+          );
 
         if (!controller.signal.aborted) {
           setProducts(filteredProducts);
         }
       } catch (fetchError) {
-        if (!controller.signal.aborted) {
-          setError(
-            fetchError.message ||
-              "Could not load products"
-          );
+        if (
+          !controller.signal.aborted &&
+          fetchError.name !== "AbortError"
+        ) {
+          setError("load-error");
           setProducts([]);
         }
       } finally {
@@ -112,15 +210,27 @@ function CategoryPage() {
     };
   }, [category]);
 
-  // Format the URL category for the page heading.
-  const categoryTitle = (category || "")
-    .split("-")
-    .map(
-      (word) =>
-        word.charAt(0).toUpperCase() +
-        word.slice(1)
-    )
-    .join(" ");
+  const getCategoryLabel = (categoryValue) => {
+    if (categoryLabels[categoryValue]) {
+      return categoryLabels[categoryValue][language];
+    }
+
+    if (language === "ar") {
+      return categoryValue || "";
+    }
+
+    return (categoryValue || "")
+      .split("-")
+      .map(
+        (word) =>
+          word.charAt(0).toUpperCase() +
+          word.slice(1)
+      )
+      .join(" ");
+  };
+
+  const categoryTitle =
+    getCategoryLabel(category);
 
   return (
     <main>
@@ -128,7 +238,7 @@ function CategoryPage() {
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">
-              SHOP CATEGORY
+              {t.eyebrow}
             </p>
 
             <h1>{categoryTitle}</h1>
@@ -136,29 +246,31 @@ function CategoryPage() {
         </div>
 
         {loading && (
-          <p>Loading products...</p>
+          <p>{t.loading}</p>
         )}
 
         {error && (
-          <p role="alert">{error}</p>
+          <p role="alert">
+            {t.loadError}
+          </p>
         )}
 
         {!loading &&
           !error &&
           products.length === 0 && (
             <p>
-              No products available in this
-              category yet.
+              {t.noProducts}
             </p>
           )}
 
         {!loading && !error && (
           <div className="product-grid">
             {products.map((product) => {
-              const existingItem = cartItems.find(
-                (item) =>
-                  item._id === product._id
-              );
+              const existingItem =
+                cartItems.find(
+                  (item) =>
+                    item._id === product._id
+                );
 
               const quantityInCart =
                 Number(
@@ -182,7 +294,6 @@ function CategoryPage() {
                   className="product-card"
                   key={product._id}
                 >
-                  {/* Product image */}
                   <Link
                     to={`/products/${product.slug}`}
                   >
@@ -195,16 +306,17 @@ function CategoryPage() {
                         />
                       ) : (
                         <div className="product-image-placeholder">
-                          Product Image
+                          {t.productImage}
                         </div>
                       )}
                     </div>
                   </Link>
 
-                  {/* Product information */}
                   <div className="product-info">
                     <p className="product-category">
-                      {product.category}
+                      {getCategoryLabel(
+                        product.category
+                      )}
                     </p>
 
                     <Link
@@ -217,7 +329,6 @@ function CategoryPage() {
                       {product.brand}
                     </p>
 
-                    {/* Product price */}
                     <div className="product-price">
                       <strong>
                         QAR {product.price}
@@ -231,25 +342,26 @@ function CategoryPage() {
                       )}
                     </div>
 
-                    {/* Add to Cart */}
                     <button
                       type="button"
                       className="add-cart-btn"
                       disabled={
-                        outOfStock || maxInCart
+                        outOfStock ||
+                        maxInCart
                       }
                       onClick={() =>
-                        handleAddToCart(product)
+                        handleAddToCart(
+                          product
+                        )
                       }
                     >
                       {outOfStock
-                        ? "Out of Stock"
+                        ? t.outOfStock
                         : maxInCart
-                          ? "Max in Cart"
-                          : "Add to Cart"}
+                          ? t.maxInCart
+                          : t.addToCart}
                     </button>
 
-                    {/* Wishlist */}
                     <button
                       type="button"
                       className={`wishlist-toggle-btn ${
@@ -261,12 +373,14 @@ function CategoryPage() {
                         savedToWishlist
                       }
                       onClick={() =>
-                        toggleWishlist(product)
+                        toggleWishlist(
+                          product
+                        )
                       }
                     >
                       {savedToWishlist
-                        ? "♥ Remove from Wishlist"
-                        : "♡ Add to Wishlist"}
+                        ? t.removeWishlist
+                        : t.addWishlist}
                     </button>
                   </div>
                 </div>

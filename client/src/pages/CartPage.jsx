@@ -1,6 +1,7 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import { useCart } from "../context/CartContext.jsx";
 
 // Use the API address from client/.env.local.
@@ -10,6 +11,8 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function CartPage() {
+  const { t } = useTranslation();
+
   const {
     cartItems,
     updateQuantity,
@@ -18,7 +21,9 @@ function CartPage() {
     syncCartProducts,
   } = useCart();
 
-  const [currentProducts, setCurrentProducts] = useState([]);
+  const [currentProducts, setCurrentProducts] =
+    useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -31,6 +36,7 @@ function CartPage() {
 
     const fetchProducts = async () => {
       controller?.abort();
+
       controller = new AbortController();
 
       const currentController = controller;
@@ -66,11 +72,11 @@ function CartPage() {
           syncCartProducts(data);
         }
       } catch (err) {
-        if (!currentController.signal.aborted) {
-          setError(
-            err.message ||
-              "Could not refresh your cart."
-          );
+        if (
+          !currentController.signal.aborted &&
+          err.name !== "AbortError"
+        ) {
+          setError("refresh-error");
         }
       } finally {
         if (!currentController.signal.aborted) {
@@ -132,7 +138,7 @@ function CartPage() {
 
   const verified = !loading && !error;
 
-  // Calculate the subtotal using current database prices.
+  // Calculate subtotal using current database prices.
   const currentSubtotal = cartRows.reduce(
     (total, { item, currentProduct }) => {
       if (!currentProduct) {
@@ -170,19 +176,28 @@ function CartPage() {
       );
     });
 
+  const getCategoryLabel = (category) =>
+    t(`categoryNames.${category}`, {
+      defaultValue: category,
+    });
+
   if (cartItems.length === 0) {
     return (
       <main className="cart-page">
         <div className="empty-cart">
-          <h1>Your Cart</h1>
+          <h1>
+            {t("cart.yourCart")}
+          </h1>
 
-          <p>Your cart is currently empty.</p>
+          <p>
+            {t("cart.emptyCart")}
+          </p>
 
           <Link
             to="/"
             className="continue-shopping-btn"
           >
-            Continue Shopping
+            {t("common.continueShopping")}
           </Link>
         </div>
       </main>
@@ -194,10 +209,12 @@ function CartPage() {
       <div className="cart-heading">
         <div>
           <p className="section-eyebrow">
-            YOUR ORDER
+            {t("cart.eyebrow")}
           </p>
 
-          <h1>Shopping Cart</h1>
+          <h1>
+            {t("cart.shoppingCart")}
+          </h1>
         </div>
 
         <button
@@ -205,19 +222,19 @@ function CartPage() {
           className="clear-cart-btn"
           onClick={clearCart}
         >
-          Clear Cart
+          {t("cart.clearCart")}
         </button>
       </div>
 
       {loading && (
         <p>
-          Checking current prices and availability...
+          {t("cart.checkingAvailability")}
         </p>
       )}
 
       {error && (
         <p role="alert">
-          {error} Please try refreshing your cart.
+          {t("cart.refreshError")}
         </p>
       )}
 
@@ -226,276 +243,349 @@ function CartPage() {
         className="cart-refresh-btn"
         disabled={loading}
         onClick={() =>
-          setRefreshKey((current) => current + 1)
+          setRefreshKey(
+            (current) => current + 1
+          )
         }
       >
-        {loading ? "Checking..." : "Refresh Cart"}
+        {loading
+          ? t("cart.checking")
+          : t("cart.refreshCart")}
       </button>
 
       <div className="cart-layout">
         <div className="cart-items">
-          {cartRows.map(({ item, currentProduct }) => {
-            // Use the live product when available.
-            // Keep saved details for inactive products
-            // so customers can still remove them.
-            const product = currentProduct || item;
+          {cartRows.map(
+            ({ item, currentProduct }) => {
+              // Use the live product when available.
+              // Keep saved details for inactive products
+              // so customers can still remove them.
+              const product =
+                currentProduct || item;
 
-            const stock = currentProduct
-              ? Number(currentProduct.stock) || 0
-              : 0;
+              const stock = currentProduct
+                ? Number(
+                    currentProduct.stock
+                  ) || 0
+                : 0;
 
-            const quantity = Number(item.quantity);
+              const quantity =
+                Number(item.quantity);
 
-            const unavailable =
-              verified && !currentProduct;
+              const unavailable =
+                verified && !currentProduct;
 
-            const outOfStock =
-              verified &&
-              Boolean(currentProduct) &&
-              stock <= 0;
+              const outOfStock =
+                verified &&
+                Boolean(currentProduct) &&
+                stock <= 0;
 
-            const insufficientStock =
-              verified &&
-              Boolean(currentProduct) &&
-              stock > 0 &&
-              quantity > stock;
+              const insufficientStock =
+                verified &&
+                Boolean(currentProduct) &&
+                stock > 0 &&
+                quantity > stock;
 
-            const productImage = (
-              <div className="cart-item-image">
-                {product.images?.[0] ? (
-                  <img
-                    src={product.images[0]}
-                    alt={product.name}
-                  />
-                ) : (
-                  <div className="product-image-placeholder">
-                    Product Image
-                  </div>
-                )}
-              </div>
-            );
+              const productImage = (
+                <div className="cart-item-image">
+                  {product.images?.[0] ? (
+                    <img
+                      src={product.images[0]}
+                      alt={product.name}
+                    />
+                  ) : (
+                    <div className="product-image-placeholder">
+                      {t(
+                        "common.productImage"
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
 
-            return (
-              <div
-                className="cart-item"
-                key={item._id}
-              >
-                {/* Product image */}
-                {verified && currentProduct ? (
-                  <Link
-                    to={`/products/${currentProduct.slug}`}
-                    className="cart-item-image"
-                  >
-                    {product.images?.[0] ? (
-                      <img
-                        src={product.images[0]}
-                        alt={product.name}
-                      />
-                    ) : (
-                      <div className="product-image-placeholder">
-                        Product Image
-                      </div>
-                    )}
-                  </Link>
-                ) : (
-                  productImage
-                )}
-
-                {/* Product information */}
-                <div className="cart-item-info">
-                  <p className="product-category">
-                    {product.category}
-                  </p>
-
-                  {verified && currentProduct ? (
+              return (
+                <div
+                  className="cart-item"
+                  key={item._id}
+                >
+                  {/* Product image */}
+                  {verified &&
+                  currentProduct ? (
                     <Link
                       to={`/products/${currentProduct.slug}`}
+                      className="cart-item-image"
                     >
-                      <h3>
-                        {currentProduct.name}
-                      </h3>
+                      {product.images?.[0] ? (
+                        <img
+                          src={
+                            product.images[0]
+                          }
+                          alt={product.name}
+                        />
+                      ) : (
+                        <div className="product-image-placeholder">
+                          {t(
+                            "common.productImage"
+                          )}
+                        </div>
+                      )}
                     </Link>
                   ) : (
-                    <h3>{item.name}</h3>
+                    productImage
                   )}
 
-                  <p className="product-brand">
-                    {product.brand}
-                  </p>
-
-                  {/* Current price */}
-                  {verified && currentProduct ? (
-                    <p className="cart-item-price">
-                      QAR{" "}
-                      {Number(
-                        currentProduct.price
-                      ).toFixed(2)}
+                  {/* Product information */}
+                  <div className="cart-item-info">
+                    <p className="product-category">
+                      {getCategoryLabel(
+                        product.category
+                      )}
                     </p>
-                  ) : (
-                    <p className="cart-item-price">
-                      {error
-                        ? "Price could not be verified"
-                        : loading
-                          ? "Checking price..."
-                          : "Price unavailable"}
-                    </p>
-                  )}
 
-                  {/* Availability warnings */}
-                  {unavailable && (
-                    <p className="cart-item-warning">
-                      Unavailable — this product may
-                      be inactive or deleted.
-                    </p>
-                  )}
+                    {verified &&
+                    currentProduct ? (
+                      <Link
+                        to={`/products/${currentProduct.slug}`}
+                      >
+                        <h3>
+                          {
+                            currentProduct.name
+                          }
+                        </h3>
+                      </Link>
+                    ) : (
+                      <h3>{item.name}</h3>
+                    )}
 
-                  {outOfStock && (
-                    <p className="cart-item-warning">
-                      Out of stock. Please remove
-                      this product.
+                    <p className="product-brand">
+                      {product.brand}
                     </p>
-                  )}
 
-                  {insufficientStock && (
-                    <p className="cart-item-warning">
-                      Only {stock} available. Please
-                      reduce your quantity.
-                    </p>
-                  )}
-
-                  {verified &&
-                    currentProduct &&
-                    stock > 0 && (
-                      <p>
-                        {stock} currently in stock
+                    {/* Current price */}
+                    {verified &&
+                    currentProduct ? (
+                      <p className="cart-item-price">
+                        {t("common.qar")}{" "}
+                        {Number(
+                          currentProduct.price
+                        ).toFixed(2)}
+                      </p>
+                    ) : (
+                      <p className="cart-item-price">
+                        {error
+                          ? t(
+                              "cart.priceNotVerified"
+                            )
+                          : loading
+                            ? t(
+                                "cart.checkingPrice"
+                              )
+                            : t(
+                                "cart.priceUnavailable"
+                              )}
                       </p>
                     )}
 
-                  {/* Quantity controls */}
-                  <div className="cart-quantity">
+                    {/* Availability warnings */}
+                    {unavailable && (
+                      <p className="cart-item-warning">
+                        {t(
+                          "cart.unavailable"
+                        )}
+                      </p>
+                    )}
+
+                    {outOfStock && (
+                      <p className="cart-item-warning">
+                        {t(
+                          "cart.outOfStockMessage"
+                        )}
+                      </p>
+                    )}
+
+                    {insufficientStock && (
+                      <p className="cart-item-warning">
+                        {stock}{" "}
+                        {t(
+                          "cart.onlyAvailable"
+                        )}
+                      </p>
+                    )}
+
+                    {verified &&
+                      currentProduct &&
+                      stock > 0 && (
+                        <p>
+                          {stock}{" "}
+                          {t(
+                            "cart.currentlyInStock"
+                          )}
+                        </p>
+                      )}
+
+                    {/* Quantity controls */}
+                    <div className="cart-quantity">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuantity(
+                            item._id,
+                            quantity - 1
+                          )
+                        }
+                        disabled={
+                          !verified ||
+                          !currentProduct ||
+                          stock <= 0 ||
+                          quantity <= 1
+                        }
+                        aria-label={t(
+                          "cart.decreaseQuantity"
+                        )}
+                      >
+                        −
+                      </button>
+
+                      <span>
+                        {quantity}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuantity(
+                            item._id,
+                            quantity + 1
+                          )
+                        }
+                        disabled={
+                          !verified ||
+                          !currentProduct ||
+                          stock <= 0 ||
+                          quantity >= stock
+                        }
+                        aria-label={t(
+                          "cart.increaseQuantity"
+                        )}
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    {/* Remove item */}
                     <button
                       type="button"
+                      className="remove-cart-item"
                       onClick={() =>
-                        updateQuantity(
-                          item._id,
-                          quantity - 1
+                        removeFromCart(
+                          item._id
                         )
                       }
-                      disabled={
-                        !verified ||
-                        !currentProduct ||
-                        stock <= 0 ||
-                        quantity <= 1
-                      }
                     >
-                      −
-                    </button>
-
-                    <span>{quantity}</span>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateQuantity(
-                          item._id,
-                          quantity + 1
-                        )
-                      }
-                      disabled={
-                        !verified ||
-                        !currentProduct ||
-                        stock <= 0 ||
-                        quantity >= stock
-                      }
-                    >
-                      +
+                      {t("common.remove")}
                     </button>
                   </div>
 
-                  {/* Remove item */}
-                  <button
-                    type="button"
-                    className="remove-cart-item"
-                    onClick={() =>
-                      removeFromCart(item._id)
-                    }
-                  >
-                    Remove
-                  </button>
+                  {/* Product line total */}
+                  <div className="cart-item-total">
+                    {verified &&
+                    currentProduct
+                      ? `${t(
+                          "common.qar"
+                        )} ${(
+                          Number(
+                            currentProduct.price
+                          ) * quantity
+                        ).toFixed(2)}`
+                      : "—"}
+                  </div>
                 </div>
-
-                {/* Product line total */}
-                <div className="cart-item-total">
-                  {verified && currentProduct
-                    ? `QAR ${(
-                        Number(
-                          currentProduct.price
-                        ) * quantity
-                      ).toFixed(2)}`
-                    : "—"}
-                </div>
-              </div>
-            );
-          })}
+              );
+            }
+          )}
         </div>
 
         {/* Order summary */}
         <aside className="cart-summary">
-          <h2>Order Summary</h2>
+          <h2>
+            {t("cart.orderSummary")}
+          </h2>
 
           <div className="summary-row">
             <span>
-              Subtotal of active products
+              {t(
+                "cart.subtotalActive"
+              )}
             </span>
 
             <strong>
               {verified
-                ? `QAR ${currentSubtotal.toFixed(2)}`
-                : "Checking..."}
+                ? `${t(
+                    "common.qar"
+                  )} ${currentSubtotal.toFixed(
+                    2
+                  )}`
+                : t("cart.checking")}
             </strong>
           </div>
 
           <div className="summary-row">
-            <span>Delivery</span>
+            <span>
+              {t("cart.delivery")}
+            </span>
 
             <span>
-              Calculated at checkout
+              {t(
+                "cart.calculatedCheckout"
+              )}
             </span>
           </div>
 
           <div className="summary-total">
-            <span>Subtotal</span>
+            <span>
+              {t("cart.subtotal")}
+            </span>
 
             <strong>
               {verified
-                ? `QAR ${currentSubtotal.toFixed(2)}`
+                ? `${t(
+                    "common.qar"
+                  )} ${currentSubtotal.toFixed(
+                    2
+                  )}`
                 : "—"}
             </strong>
           </div>
 
-          {!canCheckout && verified && (
-            <p
-              role="alert"
-              className="cart-item-warning"
-            >
-              Please remove unavailable products
-              or adjust quantities before checkout.
-            </p>
-          )}
+          {!canCheckout &&
+            verified && (
+              <p
+                role="alert"
+                className="cart-item-warning"
+              >
+                {t(
+                  "cart.checkoutWarning"
+                )}
+              </p>
+            )}
 
           {canCheckout ? (
             <Link
               to="/checkout"
               className="checkout-btn"
             >
-              Proceed to Checkout
+              {t(
+                "cart.proceedCheckout"
+              )}
             </Link>
           ) : (
             <span
               className="checkout-btn"
               aria-disabled="true"
             >
-              Proceed to Checkout
+              {t(
+                "cart.proceedCheckout"
+              )}
             </span>
           )}
 
@@ -503,7 +593,9 @@ function CartPage() {
             to="/"
             className="continue-shopping-link"
           >
-            Continue Shopping
+            {t(
+              "common.continueShopping"
+            )}
           </Link>
         </aside>
       </div>

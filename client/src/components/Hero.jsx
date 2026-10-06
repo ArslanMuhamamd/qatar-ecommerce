@@ -1,46 +1,51 @@
+import { useTranslation } from "react-i18next";
+
 function Hero() {
+  const { t } = useTranslation();
+
   return (
     <section className="hero">
       <div className="hero-content">
         <p className="hero-eyebrow">
-          Flowers • Perfumes • Beauty • Gifts
+          {t("hero.eyebrow")}
         </p>
 
         <h1>
-          Gifts for every
-          <span> special moment.</span>
+          {t("hero.titleMain")}
+          <span>{t("hero.titleAccent")}</span>
         </h1>
 
         <p className="hero-description">
-          Discover perfumes, flowers, beauty essentials and thoughtful gifts
-          with fast delivery across Qatar.
+          {t("hero.description")}
         </p>
 
         <div className="hero-buttons">
           <button className="hero-primary">
-            Shop Now
+            {t("hero.shopNow")}
           </button>
 
           <button className="hero-secondary">
-            Explore Gifts
+            {t("hero.exploreGifts")}
           </button>
         </div>
       </div>
 
       <div className="hero-feature">
         <div className="hero-feature-content">
-          <span>Same-Day Delivery</span>
+          <span>
+            {t("hero.featureLabel")}
+          </span>
 
           <h2>
-            Need a gift today?
+            {t("hero.featureTitle")}
           </h2>
 
           <p>
-            Selected products can be delivered quickly across Qatar.
+            {t("hero.featureDescription")}
           </p>
 
           <button>
-            Shop Gifts
+            {t("hero.shopGifts")}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
-
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 
@@ -11,6 +12,8 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function ProductDetails() {
+  const { t } = useTranslation();
+
   const {
     addToCart,
     cartItems,
@@ -41,7 +44,9 @@ function ProductDetails() {
 
       try {
         const response = await fetch(
-          `${API_URL}/api/products/slug/${encodeURIComponent(slug)}`,
+          `${API_URL}/api/products/slug/${encodeURIComponent(
+            slug
+          )}`,
           {
             signal: controller.signal,
             cache: "no-store",
@@ -51,27 +56,29 @@ function ProductDetails() {
         if (!response.ok) {
           throw new Error(
             response.status === 404
-              ? "Product not found"
-              : "Failed to load product"
+              ? "notFound"
+              : "loadError"
           );
         }
 
         const data = await response.json();
 
         if (!data || !data._id) {
-          throw new Error(
-            "Invalid product information received"
-          );
+          throw new Error("loadError");
         }
 
         if (!controller.signal.aborted) {
           setProduct(data);
         }
       } catch (fetchError) {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          fetchError.name !== "AbortError"
+        ) {
           setError(
-            fetchError.message ||
-              "Could not load product"
+            fetchError.message === "notFound"
+              ? "notFound"
+              : "loadError"
           );
         }
       } finally {
@@ -101,7 +108,7 @@ function ProductDetails() {
   const availableStock =
     Number(product?.stock) || 0;
 
-  // Prevent adding more than the available stock.
+  // Prevent adding more than available stock.
   const remainingStock = Math.max(
     0,
     availableStock - quantityInCart
@@ -121,14 +128,27 @@ function ProductDetails() {
       return;
     }
 
-    addToCart(product, selectedQuantity);
-    showCartNotice("Added to Cart!");
+    addToCart(
+      product,
+      selectedQuantity
+    );
+
+    showCartNotice(
+      t("common.addedToCart")
+    );
   };
+
+  const getCategoryLabel = (category) =>
+    t(`categoryNames.${category}`, {
+      defaultValue: category,
+    });
 
   if (loading) {
     return (
       <main className="product-details-page">
-        <p>Loading product...</p>
+        <p>
+          {t("productDetails.loading")}
+        </p>
       </main>
     );
   }
@@ -136,7 +156,11 @@ function ProductDetails() {
   if (error) {
     return (
       <main className="product-details-page">
-        <p role="alert">{error}</p>
+        <p role="alert">
+          {error === "notFound"
+            ? t("productDetails.notFound")
+            : t("productDetails.loadError")}
+        </p>
       </main>
     );
   }
@@ -144,7 +168,9 @@ function ProductDetails() {
   if (!product) {
     return (
       <main className="product-details-page">
-        <p>Product not found.</p>
+        <p>
+          {t("productDetails.notFound")}
+        </p>
       </main>
     );
   }
@@ -164,7 +190,7 @@ function ProductDetails() {
             />
           ) : (
             <div className="product-image-placeholder">
-              Product Image
+              {t("common.productImage")}
             </div>
           )}
         </div>
@@ -172,10 +198,14 @@ function ProductDetails() {
         {/* Product information */}
         <div className="product-details-info">
           <p className="product-category">
-            {product.category}
+            {getCategoryLabel(
+              product.category
+            )}
           </p>
 
-          <h1>{product.name}</h1>
+          <h1>
+            {product.name}
+          </h1>
 
           <p className="product-brand">
             {product.brand}
@@ -183,12 +213,14 @@ function ProductDetails() {
 
           <div className="product-details-price">
             <strong>
-              QAR {product.price}
+              {t("common.qar")}{" "}
+              {product.price}
             </strong>
 
             {product.compareAtPrice && (
               <span>
-                QAR {product.compareAtPrice}
+                {t("common.qar")}{" "}
+                {product.compareAtPrice}
               </span>
             )}
           </div>
@@ -200,14 +232,24 @@ function ProductDetails() {
           {/* Stock information */}
           <p className="stock-status">
             {availableStock > 0
-              ? `${availableStock} available`
-              : "Out of stock"}
+              ? t(
+                  "productDetails.available",
+                  {
+                    count:
+                      availableStock,
+                  }
+                )
+              : t(
+                  "common.outOfStock"
+                )}
           </p>
 
           {/* Quantity selector */}
           <div className="quantity-section">
             <label htmlFor="product-quantity">
-              Quantity
+              {t(
+                "productDetails.quantity"
+              )}
             </label>
 
             <select
@@ -219,19 +261,29 @@ function ProductDetails() {
               }
               onChange={(event) =>
                 setQuantity(
-                  Number(event.target.value)
+                  Number(
+                    event.target.value
+                  )
                 )
               }
-              disabled={remainingStock <= 0}
+              disabled={
+                remainingStock <= 0
+              }
             >
               {remainingStock <= 0 ? (
                 <option value={0}>
-                  None available
+                  {t(
+                    "productDetails.noneAvailable"
+                  )}
                 </option>
               ) : (
                 Array.from(
-                  { length: remainingStock },
-                  (_, index) => index + 1
+                  {
+                    length:
+                      remainingStock,
+                  },
+                  (_, index) =>
+                    index + 1
                 ).map((number) => (
                   <option
                     key={number}
@@ -249,13 +301,21 @@ function ProductDetails() {
             type="button"
             className="product-details-cart-btn"
             onClick={handleAddToCart}
-            disabled={remainingStock <= 0}
+            disabled={
+              remainingStock <= 0
+            }
           >
             {availableStock <= 0
-              ? "Out of Stock"
+              ? t(
+                  "common.outOfStock"
+                )
               : remainingStock <= 0
-                ? "Max in Cart"
-                : "Add to Cart"}
+                ? t(
+                    "common.maxInCart"
+                  )
+                : t(
+                    "common.addToCart"
+                  )}
           </button>
 
           {/* Wishlist */}
@@ -266,14 +326,20 @@ function ProductDetails() {
                 ? "is-saved"
                 : ""
             }`}
-            aria-pressed={savedToWishlist}
+            aria-pressed={
+              savedToWishlist
+            }
             onClick={() =>
               toggleWishlist(product)
             }
           >
             {savedToWishlist
-              ? "♥ Remove from Wishlist"
-              : "♡ Add to Wishlist"}
+              ? t(
+                  "common.removeWishlist"
+                )
+              : t(
+                  "common.addWishlist"
+                )}
           </button>
         </div>
       </div>
