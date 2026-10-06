@@ -1,7 +1,9 @@
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 function Hero() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   return (
     <section className="hero">
@@ -20,11 +22,21 @@ function Hero() {
         </p>
 
         <div className="hero-buttons">
-          <button className="hero-primary">
+          <button
+            type="button"
+            className="hero-primary"
+            onClick={() => navigate("/products")}
+          >
             {t("hero.shopNow")}
           </button>
 
-          <button className="hero-secondary">
+          <button
+            type="button"
+            className="hero-secondary"
+            onClick={() =>
+              navigate("/category/gifts")
+            }
+          >
             {t("hero.exploreGifts")}
           </button>
         </div>
@@ -44,7 +56,12 @@ function Hero() {
             {t("hero.featureDescription")}
           </p>
 
-          <button>
+          <button
+            type="button"
+            onClick={() =>
+              navigate("/category/gifts")
+            }
+          >
             {t("hero.shopGifts")}
           </button>
         </div>
