@@ -15,7 +15,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function AllProductsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const {
     addToCart,
@@ -28,14 +28,9 @@ function AllProductsPage() {
     isInWishlist,
   } = useWishlist();
 
-  const [products, setProducts] =
-    useState([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [addedProductId, setAddedProductId] =
     useState(null);
@@ -62,10 +57,20 @@ function AllProductsPage() {
 
   const productsGridRef = useRef(null);
 
+  // Current store language.
+  const isArabic =
+    i18n.language?.startsWith("ar");
+
+  // Use Arabic product name when available.
+  // Otherwise fall back to English.
+  const getProductName = (product) =>
+    isArabic && product.nameAr?.trim()
+      ? product.nameAr
+      : product.name;
+
   // Fetch active products.
   useEffect(() => {
-    const controller =
-      new AbortController();
+    const controller = new AbortController();
 
     const fetchProducts = async () => {
       setLoading(true);
@@ -86,8 +91,7 @@ function AllProductsPage() {
           );
         }
 
-        const data =
-          await response.json();
+        const data = await response.json();
 
         if (!Array.isArray(data)) {
           throw new Error(
@@ -95,9 +99,7 @@ function AllProductsPage() {
           );
         }
 
-        if (
-          !controller.signal.aborted
-        ) {
+        if (!controller.signal.aborted) {
           setProducts(data);
         }
       } catch (err) {
@@ -108,9 +110,7 @@ function AllProductsPage() {
           setError("load-error");
         }
       } finally {
-        if (
-          !controller.signal.aborted
-        ) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -124,19 +124,13 @@ function AllProductsPage() {
   }, []);
 
   // Add a product without exceeding stock.
-  const handleAddToCart = (
-    product
-  ) => {
-    const existingItem =
-      cartItems.find(
-        (item) =>
-          item._id === product._id
-      );
+  const handleAddToCart = (product) => {
+    const existingItem = cartItems.find(
+      (item) => item._id === product._id
+    );
 
     const quantityInCart =
-      Number(
-        existingItem?.quantity
-      ) || 0;
+      Number(existingItem?.quantity) || 0;
 
     const availableStock =
       Number(product.stock) || 0;
@@ -158,11 +152,10 @@ function AllProductsPage() {
     setAddedProductId(product._id);
 
     window.setTimeout(() => {
-      setAddedProductId(
-        (currentId) =>
-          currentId === product._id
-            ? null
-            : currentId
+      setAddedProductId((currentId) =>
+        currentId === product._id
+          ? null
+          : currentId
       );
     }, 2000);
   };
@@ -217,51 +210,41 @@ function AllProductsPage() {
   const sortedProducts = [
     ...filteredProducts,
   ].sort((a, b) => {
-    if (
-      sortOrder === "price-low"
-    ) {
+    if (sortOrder === "price-low") {
       return (
         Number(a.price) -
         Number(b.price)
       );
     }
 
-    if (
-      sortOrder === "price-high"
-    ) {
+    if (sortOrder === "price-high") {
       return (
         Number(b.price) -
         Number(a.price)
       );
     }
 
-    if (
-      sortOrder === "name-az"
-    ) {
-      return a.name.localeCompare(
-        b.name,
-        "en",
+    if (sortOrder === "name-az") {
+      return getProductName(a).localeCompare(
+        getProductName(b),
+        isArabic ? "ar" : "en",
         {
           sensitivity: "base",
         }
       );
     }
 
-    if (
-      sortOrder === "name-za"
-    ) {
-      return b.name.localeCompare(
-        a.name,
-        "en",
+    if (sortOrder === "name-za") {
+      return getProductName(b).localeCompare(
+        getProductName(a),
+        isArabic ? "ar" : "en",
         {
           sensitivity: "base",
         }
       );
     }
 
-    if (
-      sortOrder === "newest"
-    ) {
+    if (sortOrder === "newest") {
       return (
         new Date(
           b.createdAt
@@ -272,9 +255,7 @@ function AllProductsPage() {
       );
     }
 
-    if (
-      sortOrder === "oldest"
-    ) {
+    if (sortOrder === "oldest") {
       return (
         new Date(
           a.createdAt
@@ -311,9 +292,7 @@ function AllProductsPage() {
       safePage * productsPerPage
     );
 
-  const goToPage = (
-    pageNumber
-  ) => {
+  const goToPage = (pageNumber) => {
     const nextPage = Math.max(
       1,
       Math.min(
@@ -322,9 +301,7 @@ function AllProductsPage() {
       )
     );
 
-    if (
-      nextPage === safePage
-    ) {
+    if (nextPage === safePage) {
       return;
     }
 
@@ -721,6 +698,11 @@ function AllProductsPage() {
                   addedProductId ===
                   product._id;
 
+                const productName =
+                  getProductName(
+                    product
+                  );
+
                 return (
                   <div
                     className="product-card"
@@ -739,7 +721,7 @@ function AllProductsPage() {
                                 .images[0]
                             }
                             alt={
-                              product.name
+                              productName
                             }
                             className="product-image"
                           />
@@ -765,16 +747,12 @@ function AllProductsPage() {
                         to={`/products/${product.slug}`}
                       >
                         <h3>
-                          {
-                            product.name
-                          }
+                          {productName}
                         </h3>
                       </Link>
 
                       <p className="product-brand">
-                        {
-                          product.brand
-                        }
+                        {product.brand}
                       </p>
 
                       {/* Product price */}
