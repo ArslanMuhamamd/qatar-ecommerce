@@ -31,6 +31,7 @@ function ProductDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   // Load the current product using the configured API.
   useEffect(() => {
@@ -120,23 +121,37 @@ function ProductDetails() {
   );
 
   const handleAddToCart = () => {
-    if (
-      !product ||
-      remainingStock <= 0 ||
-      selectedQuantity <= 0
-    ) {
-      return;
-    }
+  if (!product) {
+    return;
+  }
 
-    addToCart(
-      product,
-      selectedQuantity
-    );
+  const safeQuantity = Math.max(
+    1,
+    Math.min(
+      Number(quantity) || 1,
+      remainingStock
+    )
+  );
 
-    showCartNotice(
-      t("common.addedToCart")
-    );
-  };
+  if (
+    remainingStock <= 0 ||
+    safeQuantity <= 0
+  ) {
+    return;
+  }
+
+  addToCart(product, safeQuantity);
+
+  showCartNotice(
+    t("common.addedToCart")
+  );
+
+  setAddedToCart(true);
+
+  window.setTimeout(() => {
+    setAddedToCart(false);
+  }, 2000);
+};
 
   const getCategoryLabel = (category) =>
     t(`categoryNames.${category}`, {
@@ -298,25 +313,34 @@ function ProductDetails() {
 
           {/* Add to Cart */}
           <button
-            type="button"
-            className="product-details-cart-btn"
-            onClick={handleAddToCart}
-            disabled={
-              remainingStock <= 0
-            }
-          >
-            {availableStock <= 0
-              ? t(
-                  "common.outOfStock"
-                )
-              : remainingStock <= 0
-                ? t(
-                    "common.maxInCart"
-                  )
-                : t(
-                    "common.addToCart"
-                  )}
-          </button>
+  type="button"
+  className="product-details-cart-btn"
+  onClick={handleAddToCart}
+  disabled={remainingStock <= 0}
+>
+  {addedToCart
+    ? t("common.addedToCart")
+    : availableStock <= 0
+      ? t("common.outOfStock")
+      : remainingStock <= 0
+        ? t("common.maxInCart")
+        : t("common.addToCart")}
+</button>
+
+{addedToCart && (
+  <p
+    role="status"
+    aria-live="polite"
+    style={{
+      margin: "10px 0 0",
+      textAlign: "center",
+      fontWeight: 600,
+      color: "#159447",
+    }}
+  >
+    {t("common.addedToCart")}
+  </p>
+)}
 
           {/* Wishlist */}
           <button
