@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 
@@ -11,7 +12,7 @@ const API_URL = (
 
 function CategoryPage() {
   const { category } = useParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const {
     addToCart,
@@ -30,6 +31,9 @@ function CategoryPage() {
 
   const [addedProductId, setAddedProductId] =
     useState(null);
+
+  const isArabic =
+    i18n.language?.startsWith("ar");
 
   const handleAddToCart = (product) => {
     const existingItem = cartItems.find(
@@ -200,6 +204,12 @@ function CategoryPage() {
                 addedProductId ===
                 product._id;
 
+              const productName =
+                isArabic &&
+                product.nameAr?.trim()
+                  ? product.nameAr
+                  : product.name;
+
               return (
                 <div
                   className="product-card"
@@ -212,7 +222,7 @@ function CategoryPage() {
                       {product.images?.[0] ? (
                         <img
                           src={product.images[0]}
-                          alt={product.name}
+                          alt={productName}
                           className="product-image"
                         />
                       ) : (
@@ -240,7 +250,7 @@ function CategoryPage() {
                       to={`/products/${product.slug}`}
                     >
                       <h3>
-                        {product.name}
+                        {productName}
                       </h3>
                     </Link>
 
