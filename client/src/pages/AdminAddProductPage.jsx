@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -13,8 +12,10 @@ function AdminAddProductPage() {
 
   const [formData, setFormData] = useState({
     name: "",
+    nameAr: "",
     slug: "",
     description: "",
+    descriptionAr: "",
     brand: "",
     category: "",
     price: "",
@@ -59,8 +60,10 @@ function AdminAddProductPage() {
       // Prepare product information for the backend.
       const productData = {
         name: formData.name.trim(),
+        nameAr: formData.nameAr.trim(),
         slug: formData.slug.trim(),
         description: formData.description.trim(),
+        descriptionAr: formData.descriptionAr.trim(),
         brand: formData.brand.trim(),
         category: formData.category,
         price: Number(formData.price),
@@ -96,7 +99,6 @@ function AdminAddProductPage() {
         );
       }
 
-      // Return to the Admin Products list.
       navigate("/admin/products");
     } catch (submitError) {
       setError(
@@ -110,7 +112,6 @@ function AdminAddProductPage() {
 
   return (
     <main className="admin-product-form-page">
-      {/* Back navigation */}
       <Link
         to="/admin/products"
         className="back-to-orders-link"
@@ -118,7 +119,6 @@ function AdminAddProductPage() {
         ← Back to Products
       </Link>
 
-      {/* Page heading */}
       <div className="admin-product-form-heading">
         <p className="section-eyebrow">
           ADMIN
@@ -131,15 +131,14 @@ function AdminAddProductPage() {
         </p>
       </div>
 
-      {/* Product form */}
       <form
         className="admin-product-form"
         onSubmit={handleSubmit}
       >
-        {/* Product name */}
+        {/* English product name */}
         <div className="form-group">
           <label htmlFor="name">
-            Product Name
+            Product Name (English)
           </label>
 
           <input
@@ -149,6 +148,23 @@ function AdminAddProductPage() {
             value={formData.name}
             onChange={handleChange}
             required
+          />
+        </div>
+
+        {/* Arabic product name */}
+        <div className="form-group">
+          <label htmlFor="nameAr">
+            Product Name (Arabic)
+          </label>
+
+          <input
+            id="nameAr"
+            name="nameAr"
+            type="text"
+            value={formData.nameAr}
+            onChange={handleChange}
+            dir="rtl"
+            placeholder="اسم المنتج بالعربية"
           />
         </div>
 
@@ -169,10 +185,10 @@ function AdminAddProductPage() {
           />
         </div>
 
-        {/* Description */}
+        {/* English description */}
         <div className="form-group form-group-full">
           <label htmlFor="description">
-            Description
+            Description (English)
           </label>
 
           <textarea
@@ -182,6 +198,23 @@ function AdminAddProductPage() {
             onChange={handleChange}
             rows="5"
             required
+          />
+        </div>
+
+        {/* Arabic description */}
+        <div className="form-group form-group-full">
+          <label htmlFor="descriptionAr">
+            Description (Arabic)
+          </label>
+
+          <textarea
+            id="descriptionAr"
+            name="descriptionAr"
+            value={formData.descriptionAr}
+            onChange={handleChange}
+            rows="5"
+            dir="rtl"
+            placeholder="وصف المنتج بالعربية"
           />
         </div>
 
@@ -337,7 +370,6 @@ function AdminAddProductPage() {
           Active Product
         </label>
 
-        {/* Submission error */}
         {error && (
           <p
             className="checkout-error"
@@ -347,7 +379,6 @@ function AdminAddProductPage() {
           </p>
         )}
 
-        {/* Create product */}
         <button
           type="submit"
           className="admin-save-product-btn"

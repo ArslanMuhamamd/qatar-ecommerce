@@ -12,7 +12,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function ProductDetails() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const {
     addToCart,
@@ -42,6 +42,7 @@ function ProductDetails() {
       setError("");
       setProduct(null);
       setQuantity(1);
+      setAddedToCart(false);
 
       try {
         const response = await fetch(
@@ -121,37 +122,37 @@ function ProductDetails() {
   );
 
   const handleAddToCart = () => {
-  if (!product) {
-    return;
-  }
+    if (!product) {
+      return;
+    }
 
-  const safeQuantity = Math.max(
-    1,
-    Math.min(
-      Number(quantity) || 1,
-      remainingStock
-    )
-  );
+    const safeQuantity = Math.max(
+      1,
+      Math.min(
+        Number(quantity) || 1,
+        remainingStock
+      )
+    );
 
-  if (
-    remainingStock <= 0 ||
-    safeQuantity <= 0
-  ) {
-    return;
-  }
+    if (
+      remainingStock <= 0 ||
+      safeQuantity <= 0
+    ) {
+      return;
+    }
 
-  addToCart(product, safeQuantity);
+    addToCart(product, safeQuantity);
 
-  showCartNotice(
-    t("common.addedToCart")
-  );
+    showCartNotice(
+      t("common.addedToCart")
+    );
 
-  setAddedToCart(true);
+    setAddedToCart(true);
 
-  window.setTimeout(() => {
-    setAddedToCart(false);
-  }, 2000);
-};
+    window.setTimeout(() => {
+      setAddedToCart(false);
+    }, 2000);
+  };
 
   const getCategoryLabel = (category) =>
     t(`categoryNames.${category}`, {
@@ -193,6 +194,21 @@ function ProductDetails() {
   const savedToWishlist =
     isInWishlist(product._id);
 
+  // Use Arabic product content when Arabic is selected.
+  // Fall back to English if Arabic content has not been added yet.
+  const isArabic =
+    i18n.language?.startsWith("ar");
+
+  const productName =
+    isArabic && product.nameAr?.trim()
+      ? product.nameAr
+      : product.name;
+
+  const productDescription =
+    isArabic && product.descriptionAr?.trim()
+      ? product.descriptionAr
+      : product.description;
+
   return (
     <main className="product-details-page">
       <div className="product-details-grid">
@@ -201,7 +217,7 @@ function ProductDetails() {
           {product.images?.[0] ? (
             <img
               src={product.images[0]}
-              alt={product.name}
+              alt={productName}
             />
           ) : (
             <div className="product-image-placeholder">
@@ -219,7 +235,7 @@ function ProductDetails() {
           </p>
 
           <h1>
-            {product.name}
+            {productName}
           </h1>
 
           <p className="product-brand">
@@ -241,7 +257,7 @@ function ProductDetails() {
           </div>
 
           <p className="product-details-description">
-            {product.description}
+            {productDescription}
           </p>
 
           {/* Stock information */}
@@ -313,34 +329,34 @@ function ProductDetails() {
 
           {/* Add to Cart */}
           <button
-  type="button"
-  className="product-details-cart-btn"
-  onClick={handleAddToCart}
-  disabled={remainingStock <= 0}
->
-  {addedToCart
-    ? t("common.addedToCart")
-    : availableStock <= 0
-      ? t("common.outOfStock")
-      : remainingStock <= 0
-        ? t("common.maxInCart")
-        : t("common.addToCart")}
-</button>
+            type="button"
+            className="product-details-cart-btn"
+            onClick={handleAddToCart}
+            disabled={remainingStock <= 0}
+          >
+            {addedToCart
+              ? t("common.addedToCart")
+              : availableStock <= 0
+                ? t("common.outOfStock")
+                : remainingStock <= 0
+                  ? t("common.maxInCart")
+                  : t("common.addToCart")}
+          </button>
 
-{addedToCart && (
-  <p
-    role="status"
-    aria-live="polite"
-    style={{
-      margin: "10px 0 0",
-      textAlign: "center",
-      fontWeight: 600,
-      color: "#159447",
-    }}
-  >
-    {t("common.addedToCart")}
-  </p>
-)}
+          {addedToCart && (
+            <p
+              role="status"
+              aria-live="polite"
+              style={{
+                margin: "10px 0 0",
+                textAlign: "center",
+                fontWeight: 600,
+                color: "#159447",
+              }}
+            >
+              {t("common.addedToCart")}
+            </p>
+          )}
 
           {/* Wishlist */}
           <button

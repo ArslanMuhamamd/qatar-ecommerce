@@ -8,6 +8,12 @@ const productSchema = new mongoose.Schema(
       trim: true,
     },
 
+    nameAr: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     slug: {
       type: String,
       required: true,
@@ -19,6 +25,12 @@ const productSchema = new mongoose.Schema(
     description: {
       type: String,
       required: true,
+    },
+
+    descriptionAr: {
+      type: String,
+      trim: true,
+      default: "",
     },
 
     brand: {

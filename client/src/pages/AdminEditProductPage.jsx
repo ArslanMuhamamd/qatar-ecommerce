@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -18,8 +17,10 @@ function AdminEditProductPage() {
 
   const [formData, setFormData] = useState({
     name: "",
+    nameAr: "",
     slug: "",
     description: "",
+    descriptionAr: "",
     brand: "",
     category: "",
     price: "",
@@ -76,8 +77,10 @@ function AdminEditProductPage() {
         if (!controller.signal.aborted) {
           setFormData({
             name: data.name || "",
+            nameAr: data.nameAr || "",
             slug: data.slug || "",
             description: data.description || "",
+            descriptionAr: data.descriptionAr || "",
             brand: data.brand || "",
             category: data.category || "",
             price: data.price ?? "",
@@ -144,8 +147,11 @@ function AdminEditProductPage() {
 
       const productData = {
         name: formData.name.trim(),
+        nameAr: formData.nameAr.trim(),
         slug: formData.slug.trim(),
         description: formData.description.trim(),
+        descriptionAr:
+          formData.descriptionAr.trim(),
         brand: formData.brand.trim(),
         category: formData.category,
         price: Number(formData.price),
@@ -246,10 +252,10 @@ function AdminEditProductPage() {
         className="admin-product-form"
         onSubmit={handleSubmit}
       >
-        {/* Product name */}
+        {/* English product name */}
         <div className="form-group">
           <label htmlFor="name">
-            Product Name
+            Product Name (English)
           </label>
 
           <input
@@ -259,6 +265,23 @@ function AdminEditProductPage() {
             value={formData.name}
             onChange={handleChange}
             required
+          />
+        </div>
+
+        {/* Arabic product name */}
+        <div className="form-group">
+          <label htmlFor="nameAr">
+            Product Name (Arabic)
+          </label>
+
+          <input
+            id="nameAr"
+            name="nameAr"
+            type="text"
+            value={formData.nameAr}
+            onChange={handleChange}
+            dir="rtl"
+            placeholder="اسم المنتج بالعربية"
           />
         </div>
 
@@ -278,10 +301,10 @@ function AdminEditProductPage() {
           />
         </div>
 
-        {/* Description */}
+        {/* English description */}
         <div className="form-group form-group-full">
           <label htmlFor="description">
-            Description
+            Description (English)
           </label>
 
           <textarea
@@ -291,6 +314,23 @@ function AdminEditProductPage() {
             onChange={handleChange}
             rows="5"
             required
+          />
+        </div>
+
+        {/* Arabic description */}
+        <div className="form-group form-group-full">
+          <label htmlFor="descriptionAr">
+            Description (Arabic)
+          </label>
+
+          <textarea
+            id="descriptionAr"
+            name="descriptionAr"
+            value={formData.descriptionAr}
+            onChange={handleChange}
+            rows="5"
+            dir="rtl"
+            placeholder="وصف المنتج بالعربية"
           />
         </div>
 
@@ -448,7 +488,10 @@ function AdminEditProductPage() {
 
         {/* Save error */}
         {error && (
-          <p className="checkout-error" role="alert">
+          <p
+            className="checkout-error"
+            role="alert"
+          >
             {error}
           </p>
         )}
