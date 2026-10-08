@@ -15,9 +15,10 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function SearchResultsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [searchParams] = useSearchParams();
+
   const query = (
     searchParams.get("q") || ""
   ).trim();
@@ -46,6 +47,16 @@ function SearchResultsPage() {
     cartFeedback,
     setCartFeedback,
   ] = useState(null);
+
+  const isArabic =
+    i18n.language?.startsWith("ar");
+
+  // Use Arabic product name when available.
+  // Otherwise fall back to English.
+  const getProductName = (product) =>
+    isArabic && product.nameAr?.trim()
+      ? product.nameAr
+      : product.name;
 
   // Load active products from the configured backend.
   useEffect(() => {
@@ -119,25 +130,44 @@ function SearchResultsPage() {
     };
   }, []);
 
-  // Search product names, brands,
-  // categories and descriptions.
+  // Search both English and Arabic product content.
   const matchingProducts = query
-    ? products.filter((product) => {
-        const searchableText = [
-          product.name,
-          product.brand,
-          product.category,
-          product.description,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+  ? products.filter((product) => {
+      const categoryEnglish = i18n.t(
+        `categoryNames.${product.category}`,
+        {
+          lng: "en",
+          defaultValue: product.category,
+        }
+      );
 
-        return searchableText.includes(
-          query.toLowerCase()
-        );
-      })
-    : [];
+      const categoryArabic = i18n.t(
+        `categoryNames.${product.category}`,
+        {
+          lng: "ar",
+          defaultValue: product.category,
+        }
+      );
+
+      const searchableText = [
+        product.name,
+        product.nameAr,
+        product.brand,
+        product.category,
+        categoryEnglish,
+        categoryArabic,
+        product.description,
+        product.descriptionAr,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return searchableText.includes(
+        query.toLowerCase()
+      );
+    })
+  : [];
 
   // Add a product without exceeding its available stock.
   const handleAddToCart = (
@@ -296,6 +326,11 @@ function SearchResultsPage() {
                       product._id
                     );
 
+                  const productName =
+                    getProductName(
+                      product
+                    );
+
                   return (
                     <div
                       key={
@@ -315,7 +350,7 @@ function SearchResultsPage() {
                                 .images[0]
                             }
                             alt={
-                              product.name
+                              productName
                             }
                           />
                         )}
@@ -327,7 +362,7 @@ function SearchResultsPage() {
                         </p>
 
                         <h2>
-                          {product.name}
+                          {productName}
                         </h2>
 
                         <p>
