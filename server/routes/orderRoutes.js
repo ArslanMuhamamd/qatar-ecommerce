@@ -9,6 +9,108 @@ import { getDeliveryFee } from "../config/deliveryFees.js";
 
 const router = express.Router();
 
+// Notify the store owner after an order is successfully created.
+// Email failures must never cancel a customer's order.
+async function sendNewOrderEmail(order) {
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (!apiKey) {
+    console.warn(
+      "Order notification skipped: RESEND_API_KEY is not configured."
+    );
+    return;
+  }
+
+  try {
+    const recipient =
+      process.env.ORDER_NOTIFICATION_EMAIL ||
+      "arslanmuhammad.dev@gmail.com";
+
+    const sender =
+      process.env.RESEND_FROM_EMAIL ||
+      "QatarStore <onboarding@resend.dev>";
+
+    const orderItems = order.items.map((item) => {
+      const itemTotal =
+        Number(item.price) * Number(item.quantity);
+
+      return (
+        `${item.name} × ${item.quantity}` +
+        ` — QAR ${itemTotal.toFixed(2)}`
+      );
+    });
+
+    const adminBaseUrl = (
+      process.env.CLIENT_URL ||
+      "https://qatar-ecommerce.pages.dev"
+    ).replace(/\/+$/, "");
+
+    const message = [
+      "New QatarStore order received!",
+      "",
+      `Order ID: ${order._id}`,
+      "",
+      `Customer: ${order.customer.fullName}`,
+      `Phone: ${order.customer.phone}`,
+      `Email: ${order.customer.email || "Not provided"}`,
+      "",
+      `Delivery Area: ${order.delivery.area}`,
+      `Address: ${order.delivery.address}`,
+      `Notes: ${order.delivery.notes || "None"}`,
+      "",
+      "Products:",
+      ...orderItems,
+      "",
+      `Subtotal: QAR ${Number(order.subtotal).toFixed(2)}`,
+      `Delivery Fee: QAR ${Number(order.deliveryFee).toFixed(2)}`,
+      `Total: QAR ${Number(order.total).toFixed(2)}`,
+      "",
+      `Payment Method: ${
+        order.paymentMethod === "cod"
+          ? "Cash on Delivery"
+          : order.paymentMethod
+      }`,
+      "",
+      `View order: ${adminBaseUrl}/admin/orders/${order._id}`,
+    ].join("\n");
+
+    const response = await fetch(
+      "https://api.resend.com/emails",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": `qatarstore-order-${order._id}`,
+        },
+        body: JSON.stringify({
+          from: sender,
+          to: [recipient],
+          subject: `New QatarStore Order - ${order._id}`,
+          text: message,
+        }),
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        `Order notification failed: HTTP ${response.status}`
+      );
+      return;
+    }
+
+    console.log(
+      `Order notification submitted for ${order._id}`
+    );
+  } catch (error) {
+    console.error(
+      "Order notification error:",
+      error.message
+    );
+  }
+}
+
 // Public delivery fee quote
 router.get("/delivery-quote", (req, res) => {
   const { area } = req.query;
@@ -210,6 +312,10 @@ if (selectedDeliveryFee === null) {
 
       createdOrder = orders[0];
     });
+
+    // Send only after the order transaction succeeds.
+// The helper handles email errors without affecting checkout.
+await sendNewOrderEmail(createdOrder);
 
     const {
   confirmationTokenHash: _confirmationTokenHash,

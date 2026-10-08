@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   Routes,
@@ -101,11 +102,9 @@ function DeliveryPolicyPage() {
         <h2>
           {t("policies.delivery.chargesTitle")}
         </h2>
-
         <p>
           {t("policies.delivery.dohaText")}
         </p>
-
         <p>
           {t("policies.delivery.otherAreasText")}
         </p>
@@ -115,7 +114,6 @@ function DeliveryPolicyPage() {
         <h2>
           {t("policies.delivery.detailsTitle")}
         </h2>
-
         <p>
           {t("policies.delivery.detailsText")}
         </p>
@@ -125,7 +123,6 @@ function DeliveryPolicyPage() {
         <h2>
           {t("policies.delivery.changesTitle")}
         </h2>
-
         <p>
           {t("policies.delivery.changesText")}
         </p>
@@ -259,11 +256,9 @@ function PrivacyPolicyPage() {
         <h2>
           {t("policies.privacy.useTitle")}
         </h2>
-
         <p>
           {t("policies.privacy.useIntro")}
         </p>
-
         <ul>
           <li>{t("policies.privacy.use1")}</li>
           <li>{t("policies.privacy.use2")}</li>
@@ -592,7 +587,11 @@ function NotFoundPage() {
 
 function App() {
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  // Check which language is currently selected.
+  const isArabic =
+    i18n.language?.startsWith("ar");
 
   useEffect(() => {
     window.scrollTo({
@@ -617,9 +616,10 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Show only products marked Featured by admin.
   const featuredProducts = products.filter(
-  (product) => product.isFeatured === true
-);
+    (product) => product.isFeatured === true
+  );
 
   const isAdminRoute =
     location.pathname.startsWith("/admin");
@@ -758,6 +758,13 @@ function App() {
                     {!loading &&
                       !error &&
                       featuredProducts.map((product) => {
+                        // Use Arabic name when available;
+                        // otherwise display the English name.
+                        const productName =
+                          isArabic && product.nameAr?.trim()
+                            ? product.nameAr
+                            : product.name;
+
                         const existingItem =
                           cartItems.find(
                             (item) =>
@@ -788,7 +795,7 @@ function App() {
                                 {product.images?.length > 0 ? (
                                   <img
                                     src={product.images[0]}
-                                    alt={product.name}
+                                    alt={productName}
                                     className="product-image"
                                   />
                                 ) : (
@@ -815,7 +822,7 @@ function App() {
                               <Link
                                 to={`/products/${product.slug}`}
                               >
-                                <h3>{product.name}</h3>
+                                <h3>{productName}</h3>
                               </Link>
 
                               <p className="product-brand">
