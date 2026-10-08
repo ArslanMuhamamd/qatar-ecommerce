@@ -12,6 +12,8 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+const NOTIFICATION_REFRESH_INTERVAL = 30000;
+
 function ProtectedAdminRoute({ children }) {
   const navigate = useNavigate();
 
@@ -19,6 +21,9 @@ function ProtectedAdminRoute({ children }) {
   const [authorized, setAuthorized] = useState(false);
   const [connectionError, setConnectionError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+
+  // Pending orders shown in the notification bell.
+  const [pendingOrderCount, setPendingOrderCount] = useState(null);
 
   // Verify the admin token before displaying protected pages.
   useEffect(() => {
@@ -92,12 +97,96 @@ function ProtectedAdminRoute({ children }) {
     };
   }, [retryKey]);
 
+  // Check pending orders automatically while an admin page is open.
+  useEffect(() => {
+    if (!authorized) {
+      setPendingOrderCount(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    let requestInProgress = false;
+
+    const fetchPendingOrders = async () => {
+      if (requestInProgress || controller.signal.aborted) {
+        return;
+      }
+
+      requestInProgress = true;
+
+      try {
+        const token = localStorage.getItem("adminToken");
+
+        if (!token) {
+          setPendingOrderCount(null);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/orders`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          // Keep the previous count if a refresh fails.
+          return;
+        }
+
+        const ordersData = await response.json();
+
+        if (!Array.isArray(ordersData)) {
+          return;
+        }
+
+        const count = ordersData.filter(
+          (order) => order.orderStatus === "pending"
+        ).length;
+
+        if (!controller.signal.aborted) {
+          setPendingOrderCount(count);
+        }
+      } catch (error) {
+        // A temporary connection error should not interrupt
+        // the admin page or remove a previously loaded count.
+        if (!controller.signal.aborted) {
+          console.warn(
+            "Could not refresh pending order notifications:",
+            error.message
+          );
+        }
+      } finally {
+        requestInProgress = false;
+      }
+    };
+
+    // Check immediately when the page opens.
+    fetchPendingOrders();
+
+    // Then check every 30 seconds.
+    const intervalId = setInterval(
+      fetchPendingOrders,
+      NOTIFICATION_REFRESH_INTERVAL
+    );
+
+    return () => {
+      clearInterval(intervalId);
+      controller.abort();
+    };
+  }, [authorized]);
+
   // Clear the admin session when logging out.
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminUser");
 
     setAuthorized(false);
+    setPendingOrderCount(null);
 
     navigate("/admin/login", {
       replace: true,
@@ -165,13 +254,81 @@ function ProtectedAdminRoute({ children }) {
           </nav>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="admin-logout-btn"
+        {/* Notification bell and logout */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "16px",
+          }}
         >
-          Logout
-        </button>
+          <Link
+            to="/admin/orders?status=pending"
+            aria-label={
+              pendingOrderCount === null
+                ? "Pending orders, checking"
+                : `${pendingOrderCount} pending ${
+                    pendingOrderCount === 1
+                      ? "order"
+                      : "orders"
+                  }`
+            }
+            title={
+              pendingOrderCount === null
+                ? "Checking pending orders..."
+                : `${pendingOrderCount} pending orders`
+            }
+            style={{
+              position: "relative",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "40px",
+              height: "40px",
+              borderRadius: "50%",
+              textDecoration: "none",
+              color: "inherit",
+              flexShrink: 0,
+              fontSize: "24px",
+            }}
+          >
+            <span aria-hidden="true">🔔</span>
+
+            {pendingOrderCount > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: "-4px",
+                  right: "-6px",
+                  backgroundColor: "#dc2626",
+                  color: "#ffffff",
+                  borderRadius: "999px",
+                  minWidth: "20px",
+                  height: "20px",
+                  padding: "0 5px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "11px",
+                  fontWeight: "700",
+                  lineHeight: 1,
+                }}
+              >
+                {pendingOrderCount > 99
+                  ? "99+"
+                  : pendingOrderCount}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="admin-logout-btn"
+          >
+            Logout
+          </button>
+        </div>
       </div>
 
       {/* Display the protected Admin page */}
