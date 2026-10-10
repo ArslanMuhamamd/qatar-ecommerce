@@ -7,7 +7,72 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const REFRESH_INTERVAL = 30000; // 30 seconds
+const REFRESH_INTERVAL = 30000;
+
+const qatarDateFormatter = new Intl.DateTimeFormat(
+  "en-GB",
+  {
+    timeZone: "Asia/Qatar",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }
+);
+
+function getQatarDateKey(value) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const parts = Object.fromEntries(
+    qatarDateFormatter
+      .formatToParts(date)
+      .map(({ type, value: partValue }) => [
+        type,
+        partValue,
+      ])
+  );
+
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function getLastSevenDays() {
+  const today = getQatarDateKey(new Date());
+
+  const [year, month, day] = today
+    .split("-")
+    .map(Number);
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(
+      Date.UTC(year, month - 1, day - (6 - index))
+    );
+
+    return {
+      key: date.toISOString().slice(0, 10),
+      label: date.toLocaleDateString("en-GB", {
+        timeZone: "UTC",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      }),
+    };
+  });
+}
+
+function getOrderAmount(order) {
+  const amount = Number(order.total);
+
+  return Number.isFinite(amount) && amount >= 0
+    ? amount
+    : 0;
+}
+
+function formatQAR(amount) {
+  return `QAR ${Number(amount).toFixed(2)}`;
+}
 
 function AdminDashboardPage() {
   const [orders, setOrders] = useState([]);
@@ -17,7 +82,7 @@ function AdminDashboardPage() {
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
 
-  // IDs of orders that arrived while the dashboard was open.
+  // Orders that arrived while the dashboard was open.
   const [newArrivalIds, setNewArrivalIds] = useState([]);
 
   useEffect(() => {
@@ -26,7 +91,9 @@ function AdminDashboardPage() {
     let requestInProgress = false;
     let seenOrderIds = null;
 
-    const fetchDashboardData = async (initialLoad = false) => {
+    const fetchDashboardData = async (
+      initialLoad = false
+    ) => {
       if (requestInProgress) return;
 
       requestInProgress = true;
@@ -51,29 +118,37 @@ function AdminDashboardPage() {
           Authorization: `Bearer ${token}`,
         };
 
-        // Orders are refreshed every 30 seconds.
-        const ordersRequest = fetch(`${API_URL}/api/orders`, {
-          headers,
-          signal: controller.signal,
-          cache: "no-store",
-        });
+        const ordersRequest = fetch(
+          `${API_URL}/api/orders`,
+          {
+            headers,
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
 
-        // Products only need to load when opening the dashboard.
+        // Products load once. Orders refresh every 30s.
         const productsRequest = initialLoad
-          ? fetch(`${API_URL}/api/products/admin/all`, {
-              headers,
-              signal: controller.signal,
-              cache: "no-store",
-            })
+          ? fetch(
+              `${API_URL}/api/products/admin/all`,
+              {
+                headers,
+                signal: controller.signal,
+                cache: "no-store",
+              }
+            )
           : Promise.resolve(null);
 
-        const [ordersResponse, productsResponse] =
-          await Promise.all([
-            ordersRequest,
-            productsRequest,
-          ]);
+        const [
+          ordersResponse,
+          productsResponse,
+        ] = await Promise.all([
+          ordersRequest,
+          productsRequest,
+        ]);
 
-        const ordersData = await ordersResponse.json();
+        const ordersData =
+          await ordersResponse.json();
 
         const productsData = initialLoad
           ? await productsResponse.json()
@@ -81,19 +156,25 @@ function AdminDashboardPage() {
 
         if (!ordersResponse.ok) {
           throw new Error(
-            ordersData.message || "Failed to fetch orders"
+            ordersData.message ||
+              "Failed to fetch orders"
           );
         }
 
-        if (initialLoad && !productsResponse.ok) {
+        if (
+          initialLoad &&
+          !productsResponse.ok
+        ) {
           throw new Error(
-            productsData.message || "Failed to fetch products"
+            productsData.message ||
+              "Failed to fetch products"
           );
         }
 
         if (
           !Array.isArray(ordersData) ||
-          (initialLoad && !Array.isArray(productsData))
+          (initialLoad &&
+            !Array.isArray(productsData))
         ) {
           throw new Error(
             "Invalid dashboard information received."
@@ -102,7 +183,7 @@ function AdminDashboardPage() {
 
         if (controller.signal.aborted) return;
 
-        // Detect orders placed after the dashboard was opened.
+        // Detect orders arriving after the first load.
         if (seenOrderIds !== null) {
           const newlyArrived = ordersData
             .filter(
@@ -114,13 +195,18 @@ function AdminDashboardPage() {
 
           if (newlyArrived.length > 0) {
             setNewArrivalIds((previous) => [
-              ...new Set([...previous, ...newlyArrived]),
+              ...new Set([
+                ...previous,
+                ...newlyArrived,
+              ]),
             ]);
           }
         }
 
         seenOrderIds = new Set(
-          ordersData.map((order) => String(order._id))
+          ordersData.map((order) =>
+            String(order._id)
+          )
         );
 
         setOrders(ordersData);
@@ -143,7 +229,10 @@ function AdminDashboardPage() {
       } finally {
         requestInProgress = false;
 
-        if (initialLoad && !controller.signal.aborted) {
+        if (
+          initialLoad &&
+          !controller.signal.aborted
+        ) {
           setLoading(false);
         }
       }
@@ -151,12 +240,12 @@ function AdminDashboardPage() {
 
     fetchDashboardData(true);
 
-    const interval = setInterval(() => {
+    const intervalId = setInterval(() => {
       fetchDashboardData(false);
     }, REFRESH_INTERVAL);
 
     return () => {
-      clearInterval(interval);
+      clearInterval(intervalId);
       controller.abort();
     };
   }, []);
@@ -178,26 +267,104 @@ function AdminDashboardPage() {
     );
   }
 
-  // Dashboard statistics.
+  // Pending order notifications.
   const pendingOrderList = orders
-    .filter((order) => order.orderStatus === "pending")
+    .filter(
+      (order) =>
+        order.orderStatus === "pending"
+    )
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() -
         new Date(a.createdAt).getTime()
     );
 
-  const pendingOrders = pendingOrderList.length;
+  const pendingOrders =
+    pendingOrderList.length;
 
-  const newPendingArrivals = pendingOrderList.filter((order) =>
-    newArrivalIds.includes(String(order._id))
+  const newPendingArrivals =
+    pendingOrderList.filter((order) =>
+      newArrivalIds.includes(String(order._id))
+    ).length;
+
+  // Sales figures count only payments recorded as paid.
+  // Cancelled orders are excluded.
+  const paidOrders = orders.filter(
+    (order) =>
+      order.paymentStatus === "paid" &&
+      order.orderStatus !== "cancelled"
+  );
+
+  const collectedRevenue = paidOrders.reduce(
+    (sum, order) =>
+      sum + getOrderAmount(order),
+    0
+  );
+
+  const awaitingPaymentOrders = orders.filter(
+    (order) =>
+      order.paymentStatus === "pending" &&
+      order.orderStatus !== "cancelled"
+  );
+
+  const awaitingPaymentValue =
+    awaitingPaymentOrders.reduce(
+      (sum, order) =>
+        sum + getOrderAmount(order),
+      0
+    );
+
+  const deliveredOrders = orders.filter(
+    (order) =>
+      order.orderStatus === "delivered"
   ).length;
 
+  // Seven-day chart, grouped by order placement date
+  // in Qatar time, for orders currently marked paid.
+  const lastSevenDays = getLastSevenDays();
+
+  const salesByDay = Object.fromEntries(
+    lastSevenDays.map((day) => [
+      day.key,
+      0,
+    ])
+  );
+
+  paidOrders.forEach((order) => {
+    const dateKey = getQatarDateKey(
+      order.createdAt
+    );
+
+    if (
+      Object.prototype.hasOwnProperty.call(
+        salesByDay,
+        dateKey
+      )
+    ) {
+      salesByDay[dateKey] +=
+        getOrderAmount(order);
+    }
+  });
+
+  const salesChartData = lastSevenDays.map(
+    (day) => ({
+      ...day,
+      total: salesByDay[day.key],
+    })
+  );
+
+  const maximumDailySales = Math.max(
+    1,
+    ...salesChartData.map(
+      (day) => day.total
+    )
+  );
+
+  // Existing product statistics.
   const activeProducts = products.filter(
     (product) => product.isActive
   ).length;
 
-  // Keep the existing threshold: 5 units or fewer.
   const lowStockProducts = products
     .filter(
       (product) =>
@@ -206,10 +373,11 @@ function AdminDashboardPage() {
     )
     .sort(
       (a, b) =>
-        Number(a.stock) - Number(b.stock)
+        Number(a.stock) -
+        Number(b.stock)
     );
 
-  // Show the five most recent orders.
+  // Five most recent orders.
   const recentOrders = [...orders]
     .sort(
       (a, b) =>
@@ -218,12 +386,37 @@ function AdminDashboardPage() {
     )
     .slice(0, 5);
 
+  const salesCards = [
+    {
+      label: "Collected Revenue",
+      value: formatQAR(collectedRevenue),
+    },
+    {
+      label: "Paid Orders",
+      value: paidOrders.length,
+    },
+    {
+      label: "Awaiting Payment",
+      value: formatQAR(
+        awaitingPaymentValue
+      ),
+    },
+    {
+      label: "Delivered Orders",
+      value: deliveredOrders,
+    },
+  ];
+
   return (
     <main className="admin-dashboard-page">
       {/* Dashboard heading */}
       <div className="admin-dashboard-heading">
-        <p className="section-eyebrow">ADMIN</p>
+        <p className="section-eyebrow">
+          ADMIN
+        </p>
+
         <h1>Dashboard</h1>
+
         <p>Overview of your store.</p>
       </div>
 
@@ -273,52 +466,60 @@ function AdminDashboardPage() {
           </p>
 
           <div className="admin-recent-orders-list">
-            {pendingOrderList.slice(0, 3).map((order) => {
-              const justArrived = newArrivalIds.includes(
-                String(order._id)
-              );
+            {pendingOrderList
+              .slice(0, 3)
+              .map((order) => {
+                const justArrived =
+                  newArrivalIds.includes(
+                    String(order._id)
+                  );
 
-              return (
-                <Link
-                  key={order._id}
-                  to={`/admin/orders/${order._id}`}
-                  className="admin-recent-order"
-                >
-                  <div>
-                    <strong>
-                      {justArrived
-                        ? "🔔 New order received!"
-                        : "Order awaiting confirmation"}
-                    </strong>
+                return (
+                  <Link
+                    key={order._id}
+                    to={`/admin/orders/${order._id}`}
+                    className="admin-recent-order"
+                  >
+                    <div>
+                      <strong>
+                        {justArrived
+                          ? "🔔 New order received!"
+                          : "Order awaiting confirmation"}
+                      </strong>
 
-                    <span>
-                      {order.customer?.fullName ||
-                        "Customer"}
-                    </span>
+                      <span>
+                        {order.customer?.fullName ||
+                          "Customer"}
+                      </span>
 
-                    <span>
-                      {new Date(
-                        order.createdAt
-                      ).toLocaleString("en-GB")}
-                    </span>
-                  </div>
+                      <span>
+                        {new Date(
+                          order.createdAt
+                        ).toLocaleString("en-GB")}
+                      </span>
+                    </div>
 
-                  <div>
-                    <strong>
-                      QAR {Number(order.total).toFixed(2)}
-                    </strong>
+                    <div>
+                      <strong>
+                        {formatQAR(
+                          getOrderAmount(order)
+                        )}
+                      </strong>
 
-                    <span>Pending · View Order →</span>
-                  </div>
-                </Link>
-              );
-            })}
+                      <span>
+                        Pending · View Order →
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
           </div>
 
           {pendingOrders > 3 && (
             <p style={{ marginTop: "12px" }}>
               <Link to="/admin/orders?status=pending">
-                View all {pendingOrders} pending orders →
+                View all {pendingOrders} pending
+                orders →
               </Link>
             </p>
           )}
@@ -330,19 +531,201 @@ function AdminDashboardPage() {
               marginTop: "12px",
             }}
           >
-            Automatically checks for new orders every
-            30 seconds.
+            Automatically checks for new orders
+            every 30 seconds.
           </p>
         </section>
       )}
 
       {refreshError && (
-        <p role="alert" style={{ color: "#b91c1c" }}>
-          Unable to check for new orders: {refreshError}
+        <p
+          role="alert"
+          style={{ color: "#b91c1c" }}
+        >
+          Unable to refresh dashboard data:{" "}
+          {refreshError}
         </p>
       )}
 
-      {/* Statistics cards */}
+      {/* Sales overview */}
+      <section
+        aria-label="Sales Overview"
+        style={{
+          marginBottom: "28px",
+        }}
+      >
+        <div
+          className="admin-recent-orders-heading"
+          style={{ marginBottom: "16px" }}
+        >
+          <h2>Sales Overview</h2>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: "14px",
+          }}
+        >
+          {salesCards.map((card) => (
+            <div
+              key={card.label}
+              style={{
+                padding: "20px",
+                border: "1px solid #e5e7eb",
+                borderRadius: "12px",
+                background: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+              }}
+            >
+              <span
+                style={{
+                  color: "#4b5563",
+                  fontSize: "14px",
+                }}
+              >
+                {card.label}
+              </span>
+
+              <strong
+                style={{
+                  color: "#111827",
+                  fontSize: "24px",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {card.value}
+              </strong>
+            </div>
+          ))}
+        </div>
+
+        {/* Seven-day sales chart */}
+        <div
+          style={{
+            marginTop: "18px",
+            padding: "20px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "12px",
+            background: "#ffffff",
+          }}
+        >
+          <h3
+            style={{
+              color: "#111827",
+              marginTop: 0,
+              marginBottom: "6px",
+            }}
+          >
+            Paid Order Value — Last 7 Days
+          </h3>
+
+          <p
+            style={{
+              fontSize: "13px",
+              color: "#6b7280",
+              marginBottom: "20px",
+            }}
+          >
+            Based on order placement dates in
+            Qatar time.
+          </p>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+            }}
+          >
+            {salesChartData.map((day) => (
+              <div
+                key={day.key}
+                aria-label={`${day.label}: ${formatQAR(
+                  day.total
+                )}`}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                    marginBottom: "6px",
+                    fontSize: "13px",
+                  }}
+                >
+                  <span
+                    style={{ color: "#374151" }}
+                  >
+                    {day.label}
+                  </span>
+
+                  <strong
+                    style={{ color: "#111827" }}
+                  >
+                    {formatQAR(day.total)}
+                  </strong>
+                </div>
+
+                <div
+                  style={{
+                    width: "100%",
+                    height: "14px",
+                    background: "#e5e7eb",
+                    borderRadius: "999px",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${
+                        (day.total /
+                          maximumDailySales) *
+                        100
+                      }%`,
+                      height: "100%",
+                      background: "#0f766e",
+                      borderRadius: "999px",
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p
+            style={{
+              marginTop: "20px",
+              fontSize: "12px",
+              color: "#6b7280",
+            }}
+          >
+            Sales are grouped by the date the order
+            was placed, not the date payment was
+            collected.
+          </p>
+        </div>
+
+        <p
+          style={{
+            marginTop: "12px",
+            fontSize: "13px",
+            color: "#6b7280",
+          }}
+        >
+          Collected revenue includes delivery fees
+          and only orders recorded as paid.
+          Cancelled, refunded, and unpaid orders
+          are not included.
+        </p>
+      </section>
+
+      {/* Existing statistics cards */}
       <div className="admin-dashboard-grid">
         <Link
           to="/admin/orders"
@@ -385,7 +768,7 @@ function AdminDashboardPage() {
         </Link>
       </div>
 
-      {/* Recent Orders */}
+      {/* Recent orders */}
       <section className="admin-recent-orders">
         <div className="admin-recent-orders-heading">
           <h2>Recent Orders</h2>
@@ -419,11 +802,14 @@ function AdminDashboardPage() {
 
                 <div>
                   <strong>
-                    QAR{" "}
-                    {Number(order.total).toFixed(2)}
+                    {formatQAR(
+                      getOrderAmount(order)
+                    )}
                   </strong>
 
-                  <span>{order.orderStatus}</span>
+                  <span>
+                    {order.orderStatus}
+                  </span>
                 </div>
               </Link>
             ))}
@@ -437,7 +823,8 @@ function AdminDashboardPage() {
 
         {lowStockProducts.length === 0 ? (
           <p>
-            All active products have sufficient stock.
+            All active products have sufficient
+            stock.
           </p>
         ) : (
           <div className="admin-low-stock-list">
