@@ -405,6 +405,55 @@ function AdminDashboardPage() {
       order.orderStatus === "delivered"
   ).length;
 
+  
+  // Top 5 selling products from paid, non-cancelled orders.
+  // Uses the currently selected sales date filter.
+  const topSellingProducts = (() => {
+    const productSales = new Map();
+
+    paidOrders.forEach((order) => {
+      (order.items || []).forEach((item) => {
+        const productId = String(
+          item.product || item.slug || item.name
+        );
+
+        const quantity = Number(item.quantity);
+        const price = Number(item.price);
+
+        if (
+          !Number.isFinite(quantity) ||
+          quantity <= 0
+        ) {
+          return;
+        }
+
+        const existing = productSales.get(productId) || {
+          productId,
+          name: item.name || "Unknown Product",
+          unitsSold: 0,
+          revenue: 0,
+        };
+
+        existing.unitsSold += quantity;
+
+        if (Number.isFinite(price) && price >= 0) {
+          existing.revenue += price * quantity;
+        }
+
+        productSales.set(productId, existing);
+      });
+    });
+
+    return [...productSales.values()]
+      .sort(
+        (a, b) =>
+          b.unitsSold - a.unitsSold ||
+          b.revenue - a.revenue
+      )
+      .slice(0, 5);
+  })();
+
+
   // Build chart data using the selected period.
   const salesChartData = (() => {
     // All Time: group paid orders by month.
@@ -950,6 +999,131 @@ function AdminDashboardPage() {
           Cancelled, refunded, and unpaid orders
           are not included.
         </p>
+      </section>
+          
+      {/* Top-Selling Products */}
+      <section
+        aria-label="Top-Selling Products"
+        style={{
+          marginBottom: "28px",
+          padding: "20px",
+          background: "#ffffff",
+          border: "1px solid #e5e7eb",
+          borderRadius: "12px",
+        }}
+      >
+        <h2
+          style={{
+            marginTop: 0,
+            marginBottom: "8px",
+            color: "#111827",
+          }}
+        >
+          🏆 Top-Selling Products
+        </h2>
+
+        <p
+          style={{
+            fontSize: "13px",
+            color: "#6b7280",
+            marginBottom: "20px",
+          }}
+        >
+          Top 5 products by units sold —{" "}
+          {
+            SALES_DATE_FILTERS.find(
+              (filter) =>
+                filter.value === salesDateFilter
+            )?.label
+          }
+        </p>
+
+        {topSellingProducts.length === 0 ? (
+          <p style={{ color: "#6b7280" }}>
+            No paid product sales for this period.
+          </p>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+            }}
+          >
+            {topSellingProducts.map(
+              (product, index) => (
+                <div key={product.productId}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <div>
+                      <strong
+                        style={{ color: "#111827" }}
+                      >
+                        {index + 1}. {product.name}
+                      </strong>
+
+                      <div
+                        style={{
+                          fontSize: "12px",
+                          color: "#6b7280",
+                          marginTop: "4px",
+                        }}
+                      >
+                        {formatQAR(product.revenue)}{" "}
+                        product revenue
+                      </div>
+                    </div>
+
+                    <strong
+                      style={{
+                        color: "#0f766e",
+                        fontSize: "14px",
+                      }}
+                    >
+                      {product.unitsSold}{" "}
+                      {product.unitsSold === 1
+                        ? "unit"
+                        : "units"}{" "}
+                      sold
+                    </strong>
+                  </div>
+
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "10px",
+                      background: "#e5e7eb",
+                      borderRadius: "999px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${
+                          (product.unitsSold /
+                            topSellingProducts[0]
+                              .unitsSold) *
+                          100
+                        }%`,
+                        height: "100%",
+                        background: "#0f766e",
+                        borderRadius: "999px",
+                      }}
+                    />
+                  </div>
+                </div>
+              )
+            )}
+          </div>
+        )}
       </section>
 
       {/* Existing dashboard statistics */}
