@@ -26,6 +26,7 @@ import AdminEditProductPage from "./pages/AdminEditProductPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
+import AdminReviewsPage from "./pages/AdminReviewsPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import AllProductsPage from "./pages/AllProductsPage";
 import WishlistPage from "./pages/WishlistPage";
@@ -975,6 +976,15 @@ function App() {
             </ProtectedAdminRoute>
           }
         />
+
+        <Route
+        path="/admin/reviews"
+        element={
+          <ProtectedAdminRoute>
+            <AdminReviewsPage />
+          </ProtectedAdminRoute>
+        }
+      />
 
         <Route
           path="/admin/orders/:orderId"

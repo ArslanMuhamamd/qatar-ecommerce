@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useCart } from "../context/CartContext.jsx";
@@ -33,7 +34,19 @@ function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [addedToCart, setAddedToCart] = useState(false);
 
-  // Load the current product using the configured API.
+  // Approved product reviews.
+  const [reviews, setReviews] = useState([]);
+  const [reviewCount, setReviewCount] = useState(0);
+  const [averageRating, setAverageRating] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState("");
+
+  const isArabic = i18n.language?.startsWith("ar");
+
+  const text = (english, arabic) =>
+    isArabic ? arabic : english;
+
+  // Load the current product.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -97,6 +110,89 @@ function ProductDetails() {
     };
   }, [slug]);
 
+  const productId = product?._id;
+
+  // Load only approved reviews for this product.
+  useEffect(() => {
+    if (!productId) {
+      setReviews([]);
+      setReviewCount(0);
+      setAverageRating(0);
+      setReviewsError("");
+      setReviewsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchReviews = async () => {
+      setReviewsLoading(true);
+      setReviewsError("");
+      setReviews([]);
+      setReviewCount(0);
+      setAverageRating(0);
+
+      try {
+        const response = await fetch(
+          `${API_URL}/api/reviews/product/${encodeURIComponent(
+            productId
+          )}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Could not load reviews.");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data.reviews)) {
+          throw new Error("Invalid review data.");
+        }
+
+        if (!controller.signal.aborted) {
+          setReviews(data.reviews);
+          setReviewCount(data.reviews.length);
+
+          const average = Number(data.averageRating);
+
+          setAverageRating(
+            Number.isFinite(average) &&
+              average >= 0 &&
+              average <= 5
+              ? average
+              : 0
+          );
+        }
+      } catch (fetchError) {
+        if (
+          !controller.signal.aborted &&
+          fetchError.name !== "AbortError"
+        ) {
+          setReviewsError(
+            text(
+              "Customer reviews are temporarily unavailable.",
+              "مراجعات العملاء غير متاحة حالياً."
+            )
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setReviewsLoading(false);
+        }
+      }
+    };
+
+    fetchReviews();
+
+    return () => {
+      controller.abort();
+    };
+  }, [productId]);
+
   // Find how many units are already in the cart.
   const itemInCart = product
     ? cartItems.find(
@@ -159,12 +255,51 @@ function ProductDetails() {
       defaultValue: category,
     });
 
+  // Display a rating using five stars.
+  const renderStars = (rating) => {
+    const safeRating = Math.max(
+      0,
+      Math.min(5, Math.round(Number(rating) || 0))
+    );
+
+    return (
+      <span
+        aria-hidden="true"
+        style={{
+          color: "#f59e0b",
+          letterSpacing: "2px",
+        }}
+      >
+        {"★".repeat(safeRating)}
+        <span style={{ color: "#d1d5db" }}>
+          {"★".repeat(5 - safeRating)}
+        </span>
+      </span>
+    );
+  };
+
+  const formatReviewDate = (value) => {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "";
+    }
+
+    return date.toLocaleDateString(
+      isArabic ? "ar-QA" : "en-GB",
+      {
+        timeZone: "Asia/Qatar",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }
+    );
+  };
+
   if (loading) {
     return (
       <main className="product-details-page">
-        <p>
-          {t("productDetails.loading")}
-        </p>
+        <p>{t("productDetails.loading")}</p>
       </main>
     );
   }
@@ -184,9 +319,7 @@ function ProductDetails() {
   if (!product) {
     return (
       <main className="product-details-page">
-        <p>
-          {t("productDetails.notFound")}
-        </p>
+        <p>{t("productDetails.notFound")}</p>
       </main>
     );
   }
@@ -194,11 +327,8 @@ function ProductDetails() {
   const savedToWishlist =
     isInWishlist(product._id);
 
-  // Use Arabic product content when Arabic is selected.
-  // Fall back to English if Arabic content has not been added yet.
-  const isArabic =
-    i18n.language?.startsWith("ar");
-
+  // Use Arabic content when available.
+  // Otherwise fall back to English.
   const productName =
     isArabic && product.nameAr?.trim()
       ? product.nameAr
@@ -229,14 +359,53 @@ function ProductDetails() {
         {/* Product information */}
         <div className="product-details-info">
           <p className="product-category">
-            {getCategoryLabel(
-              product.category
-            )}
+            {getCategoryLabel(product.category)}
           </p>
 
-          <h1>
-            {productName}
-          </h1>
+          <h1>{productName}</h1>
+
+          {/* Rating summary near product name */}
+          {!reviewsLoading &&
+            !reviewsError &&
+            reviewCount > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                  marginBottom: "16px",
+                }}
+              >
+                <span
+                  aria-label={`${averageRating} out of 5 stars`}
+                  style={{
+                    fontSize: "20px",
+                  }}
+                >
+                  {renderStars(averageRating)}
+                </span>
+
+                <strong>
+                  {averageRating.toFixed(1)}
+                </strong>
+
+                <span
+                  style={{
+                    color: "#6b7280",
+                    fontSize: "13px",
+                  }}
+                >
+                  ({reviewCount}{" "}
+                  {text(
+                    reviewCount === 1
+                      ? "review"
+                      : "reviews",
+                    "مراجعة"
+                  )})
+                </span>
+              </div>
+            )}
 
           <p className="product-brand">
             {product.brand}
@@ -263,24 +432,16 @@ function ProductDetails() {
           {/* Stock information */}
           <p className="stock-status">
             {availableStock > 0
-              ? t(
-                  "productDetails.available",
-                  {
-                    count:
-                      availableStock,
-                  }
-                )
-              : t(
-                  "common.outOfStock"
-                )}
+              ? t("productDetails.available", {
+                  count: availableStock,
+                })
+              : t("common.outOfStock")}
           </p>
 
           {/* Quantity selector */}
           <div className="quantity-section">
             <label htmlFor="product-quantity">
-              {t(
-                "productDetails.quantity"
-              )}
+              {t("productDetails.quantity")}
             </label>
 
             <select
@@ -292,29 +453,21 @@ function ProductDetails() {
               }
               onChange={(event) =>
                 setQuantity(
-                  Number(
-                    event.target.value
-                  )
+                  Number(event.target.value)
                 )
               }
-              disabled={
-                remainingStock <= 0
-              }
+              disabled={remainingStock <= 0}
             >
               {remainingStock <= 0 ? (
                 <option value={0}>
-                  {t(
-                    "productDetails.noneAvailable"
-                  )}
+                  {t("productDetails.noneAvailable")}
                 </option>
               ) : (
                 Array.from(
                   {
-                    length:
-                      remainingStock,
+                    length: remainingStock,
                   },
-                  (_, index) =>
-                    index + 1
+                  (_, index) => index + 1
                 ).map((number) => (
                   <option
                     key={number}
@@ -337,10 +490,10 @@ function ProductDetails() {
             {addedToCart
               ? t("common.addedToCart")
               : availableStock <= 0
-                ? t("common.outOfStock")
-                : remainingStock <= 0
-                  ? t("common.maxInCart")
-                  : t("common.addToCart")}
+              ? t("common.outOfStock")
+              : remainingStock <= 0
+              ? t("common.maxInCart")
+              : t("common.addToCart")}
           </button>
 
           {addedToCart && (
@@ -366,23 +519,247 @@ function ProductDetails() {
                 ? "is-saved"
                 : ""
             }`}
-            aria-pressed={
-              savedToWishlist
-            }
+            aria-pressed={savedToWishlist}
             onClick={() =>
               toggleWishlist(product)
             }
           >
             {savedToWishlist
-              ? t(
-                  "common.removeWishlist"
-                )
-              : t(
-                  "common.addWishlist"
-                )}
+              ? t("common.removeWishlist")
+              : t("common.addWishlist")}
           </button>
         </div>
       </div>
+
+      {/* Public customer reviews */}
+      <section
+        aria-label={text(
+          "Customer Reviews",
+          "مراجعات العملاء"
+        )}
+        style={{
+          marginTop: "40px",
+          marginBottom: "32px",
+          padding: "24px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "14px",
+          background: "#ffffff",
+        }}
+      >
+        <h2
+          style={{
+            marginTop: 0,
+            marginBottom: "16px",
+            fontSize: "24px",
+          }}
+        >
+          ⭐{" "}
+          {text(
+            "Customer Reviews",
+            "مراجعات العملاء"
+          )}
+        </h2>
+
+        {reviewsLoading ? (
+          <p style={{ color: "#6b7280" }}>
+            {text(
+              "Loading customer reviews...",
+              "جارٍ تحميل مراجعات العملاء..."
+            )}
+          </p>
+        ) : reviewsError ? (
+          <p role="alert" style={{ color: "#b91c1c" }}>
+            {text(
+              "Customer reviews are temporarily unavailable.",
+              "مراجعات العملاء غير متاحة حالياً."
+            )}
+          </p>
+        ) : reviewCount === 0 ? (
+          <div>
+            <p style={{ color: "#6b7280" }}>
+              {text(
+                "No customer reviews yet. Be the first to review this product after delivery!",
+                "لا توجد مراجعات لهذا المنتج بعد. كن أول من يقيّم هذا المنتج بعد التوصيل!"
+              )}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Average rating and review count */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "14px",
+                marginBottom: "24px",
+                paddingBottom: "20px",
+                borderBottom: "1px solid #e5e7eb",
+              }}
+            >
+              <strong
+                style={{
+                  fontSize: "36px",
+                  color: "#111827",
+                }}
+              >
+                {averageRating.toFixed(1)}
+              </strong>
+
+              <div>
+                <div
+                  style={{ fontSize: "24px" }}
+                  aria-label={`${averageRating} out of 5 stars`}
+                >
+                  {renderStars(averageRating)}
+                </div>
+
+                <span
+                  style={{
+                    color: "#6b7280",
+                    fontSize: "13px",
+                  }}
+                >
+                  {reviewCount}{" "}
+                  {text(
+                    reviewCount === 1
+                      ? "verified review"
+                      : "verified reviews",
+                    "مراجعة من مشترٍ موثّق"
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Approved customer reviews */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "20px",
+              }}
+            >
+              {reviews.map((review) => (
+                <article
+                  key={review._id}
+                  style={{
+                    paddingBottom: "20px",
+                    borderBottom:
+                      "1px solid #e5e7eb",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <span
+                      aria-label={`${review.rating} out of 5 stars`}
+                      style={{
+                        fontSize: "20px",
+                      }}
+                    >
+                      {renderStars(review.rating)}
+                    </span>
+
+                    <span
+                      style={{
+                        padding: "5px 10px",
+                        background: "#ecfdf5",
+                        color: "#047857",
+                        borderRadius: "999px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      ✓{" "}
+                      {text(
+                        "Verified Purchase",
+                        "شراء موثّق"
+                      )}
+                    </span>
+                  </div>
+
+                  <p
+                    dir={
+                      review.language === "ar"
+                        ? "rtl"
+                        : "ltr"
+                    }
+                    style={{
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                      lineHeight: 1.8,
+                      color: "#374151",
+                      margin: "12px 0",
+                    }}
+                  >
+                    {review.comment}
+                  </p>
+
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: "12px",
+                      color: "#6b7280",
+                    }}
+                  >
+                    {formatReviewDate(
+                      review.createdAt
+                    )}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Guide verified customers to the review form */}
+        <div
+          style={{
+            marginTop: "22px",
+            paddingTop: "18px",
+            borderTop: "1px solid #e5e7eb",
+          }}
+        >
+          <p
+            style={{
+              fontSize: "14px",
+              color: "#6b7280",
+              lineHeight: 1.7,
+            }}
+          >
+            {text(
+              "Purchased this product? After delivery, use your order number and private tracking code to leave a review.",
+              "هل اشتريت هذا المنتج؟ بعد التوصيل، استخدم رقم طلبك ورمز التتبع الخاص لكتابة مراجعة."
+            )}
+          </p>
+
+          <Link
+            to="/track-order"
+            style={{
+              display: "inline-block",
+              marginTop: "6px",
+              padding: "11px 18px",
+              background: "#0f766e",
+              color: "#ffffff",
+              borderRadius: "8px",
+              textDecoration: "none",
+              fontWeight: "600",
+              fontSize: "14px",
+            }}
+          >
+            {text(
+              "Write a Verified Review →",
+              "اكتب مراجعة موثّقة ←"
+            )}
+          </Link>
+        </div>
+      </section>
     </main>
   );
 }

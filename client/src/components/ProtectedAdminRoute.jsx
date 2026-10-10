@@ -19,11 +19,15 @@ function ProtectedAdminRoute({ children }) {
 
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
-  const [connectionError, setConnectionError] = useState("");
+  const [connectionError, setConnectionError] =
+    useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   // Pending orders shown in the notification bell.
-  const [pendingOrderCount, setPendingOrderCount] = useState(null);
+  const [
+    pendingOrderCount,
+    setPendingOrderCount,
+  ] = useState(null);
 
   // Verify the admin token before displaying protected pages.
   useEffect(() => {
@@ -108,7 +112,10 @@ function ProtectedAdminRoute({ children }) {
     let requestInProgress = false;
 
     const fetchPendingOrders = async () => {
-      if (requestInProgress || controller.signal.aborted) {
+      if (
+        requestInProgress ||
+        controller.signal.aborted
+      ) {
         return;
       }
 
@@ -145,15 +152,16 @@ function ProtectedAdminRoute({ children }) {
         }
 
         const count = ordersData.filter(
-          (order) => order.orderStatus === "pending"
+          (order) =>
+            order.orderStatus === "pending"
         ).length;
 
         if (!controller.signal.aborted) {
           setPendingOrderCount(count);
         }
       } catch (error) {
-        // A temporary connection error should not interrupt
-        // the admin page or remove a previously loaded count.
+        // Temporary connection errors should not
+        // interrupt the Admin Panel.
         if (!controller.signal.aborted) {
           console.warn(
             "Could not refresh pending order notifications:",
@@ -246,6 +254,11 @@ function ProtectedAdminRoute({ children }) {
 
             <Link to="/admin/orders">
               Orders
+            </Link>
+
+            {/* Customer review moderation */}
+            <Link to="/admin/reviews">
+              ⭐ Reviews
             </Link>
 
             <Link to="/admin/products">

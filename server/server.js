@@ -7,6 +7,7 @@ import connectDB from "./config/db.js";
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
+import reviewRoutes from "./routes/reviewRoutes.js";
 
 dotenv.config();
 
@@ -14,7 +15,7 @@ connectDB();
 
 const app = express();
 
-// Allow the local frontend and the future live website.
+// Allow the local frontend and the live website.
 const allowedOrigins = ["http://localhost:5173"];
 
 // Set CLIENT_URL in the backend environment when deploying.
@@ -40,6 +41,7 @@ app.use(express.json());
 app.use("/api/admin/auth", adminAuthRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 // Basic API status
 app.get("/", (req, res) => {
