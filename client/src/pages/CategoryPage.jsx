@@ -1,10 +1,13 @@
+
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
+import ProductRatingSummary from "../components/ProductRatingSummary.jsx";
 
+// Use the API address from client/.env.local.
 const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000"
@@ -32,9 +35,9 @@ function CategoryPage() {
   const [addedProductId, setAddedProductId] =
     useState(null);
 
-  const isArabic =
-    i18n.language?.startsWith("ar");
+  const isArabic = i18n.language?.startsWith("ar");
 
+  // Add products without exceeding available stock.
   const handleAddToCart = (product) => {
     const existingItem = cartItems.find(
       (item) => item._id === product._id
@@ -55,9 +58,7 @@ function CategoryPage() {
 
     addToCart(product);
 
-    showCartNotice(
-      t("common.addedToCart")
-    );
+    showCartNotice(t("common.addedToCart"));
 
     setAddedProductId(product._id);
 
@@ -70,6 +71,7 @@ function CategoryPage() {
     }, 2000);
   };
 
+  // Load products belonging to the selected category.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -100,11 +102,10 @@ function CategoryPage() {
           );
         }
 
-        const filteredProducts =
-          data.filter(
-            (product) =>
-              product.category === category
-          );
+        const filteredProducts = data.filter(
+          (product) =>
+            product.category === category
+        );
 
         if (!controller.signal.aborted) {
           setProducts(filteredProducts);
@@ -141,6 +142,7 @@ function CategoryPage() {
   return (
     <main>
       <section className="products-section">
+        {/* Category heading */}
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">
@@ -151,47 +153,43 @@ function CategoryPage() {
           </div>
         </div>
 
+        {/* Loading */}
         {loading && (
-          <p>
-            {t("categoryPage.loading")}
-          </p>
+          <p>{t("categoryPage.loading")}</p>
         )}
 
+        {/* Error */}
         {error && (
           <p role="alert">
             {t("categoryPage.loadError")}
           </p>
         )}
 
+        {/* No products */}
         {!loading &&
           !error &&
           products.length === 0 && (
             <p>
-              {t(
-                "categoryPage.noProducts"
-              )}
+              {t("categoryPage.noProducts")}
             </p>
           )}
 
+        {/* Category product cards */}
         {!loading && !error && (
           <div className="product-grid">
             {products.map((product) => {
-              const existingItem =
-                cartItems.find(
-                  (item) =>
-                    item._id === product._id
-                );
+              const existingItem = cartItems.find(
+                (item) =>
+                  item._id === product._id
+              );
 
               const quantityInCart =
-                Number(
-                  existingItem?.quantity
-                ) || 0;
+                Number(existingItem?.quantity) || 0;
 
               const stock =
                 Number(product.stock) || 0;
 
-              const outOfStock =
-                stock <= 0;
+              const outOfStock = stock <= 0;
 
               const maxInCart =
                 !outOfStock &&
@@ -201,9 +199,9 @@ function CategoryPage() {
                 isInWishlist(product._id);
 
               const wasJustAdded =
-                addedProductId ===
-                product._id;
+                addedProductId === product._id;
 
+              // Arabic name with English fallback.
               const productName =
                 isArabic &&
                 product.nameAr?.trim()
@@ -215,6 +213,7 @@ function CategoryPage() {
                   className="product-card"
                   key={product._id}
                 >
+                  {/* Product image */}
                   <Link
                     to={`/products/${product.slug}`}
                   >
@@ -235,6 +234,7 @@ function CategoryPage() {
                     </div>
                   </Link>
 
+                  {/* Product information */}
                   <div className="product-info">
                     <p className="product-category">
                       {t(
@@ -249,15 +249,19 @@ function CategoryPage() {
                     <Link
                       to={`/products/${product.slug}`}
                     >
-                      <h3>
-                        {productName}
-                      </h3>
+                      <h3>{productName}</h3>
                     </Link>
+
+                    {/* Approved customer ratings */}
+                    <ProductRatingSummary
+                      productId={product._id}
+                    />
 
                     <p className="product-brand">
                       {product.brand}
                     </p>
 
+                    {/* Product price */}
                     <div className="product-price">
                       <strong>
                         {t("common.qar")}{" "}
@@ -276,10 +280,10 @@ function CategoryPage() {
                       )}
                     </div>
 
+                    {/* Stock information */}
                     <p
                       style={{
-                        margin:
-                          "8px 0 14px",
+                        margin: "8px 0 14px",
                         fontWeight: 600,
                         color: outOfStock
                           ? "#d11a2a"
@@ -287,17 +291,13 @@ function CategoryPage() {
                       }}
                     >
                       {outOfStock
-                        ? t(
-                            "common.outOfStock"
-                          )
-                        : t(
-                            "search.inStock",
-                            {
-                              count: stock,
-                            }
-                          )}
+                        ? t("common.outOfStock")
+                        : t("search.inStock", {
+                            count: stock,
+                          })}
                     </p>
 
+                    {/* Add to Cart */}
                     <button
                       type="button"
                       className="add-cart-btn"
@@ -306,41 +306,33 @@ function CategoryPage() {
                         maxInCart
                       }
                       onClick={() =>
-                        handleAddToCart(
-                          product
-                        )
+                        handleAddToCart(product)
                       }
                     >
                       {outOfStock
-                        ? t(
-                            "common.outOfStock"
-                          )
+                        ? t("common.outOfStock")
                         : maxInCart
-                          ? t(
-                              "common.maxInCart"
-                            )
-                          : t(
-                              "common.addToCart"
-                            )}
+                        ? t("common.maxInCart")
+                        : t("common.addToCart")}
                     </button>
 
+                    {/* Add to Cart feedback */}
                     {wasJustAdded && (
                       <p
+                        role="status"
+                        aria-live="polite"
                         style={{
-                          margin:
-                            "10px 0 0",
-                          textAlign:
-                            "center",
+                          margin: "10px 0 0",
+                          textAlign: "center",
                           fontWeight: 600,
                           color: "#159447",
                         }}
                       >
-                        {t(
-                          "common.addedToCart"
-                        )}
+                        {t("common.addedToCart")}
                       </p>
                     )}
 
+                    {/* Wishlist */}
                     <button
                       type="button"
                       className={`wishlist-toggle-btn ${
@@ -352,9 +344,7 @@ function CategoryPage() {
                         savedToWishlist
                       }
                       onClick={() =>
-                        toggleWishlist(
-                          product
-                        )
+                        toggleWishlist(product)
                       }
                     >
                       {savedToWishlist

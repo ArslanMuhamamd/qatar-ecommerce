@@ -1,13 +1,11 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
+import ProductRatingSummary from "../components/ProductRatingSummary.jsx";
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -38,31 +36,22 @@ function AllProductsPage() {
   const [sortOrder, setSortOrder] =
     useState("default");
 
-  const [
-    selectedCategory,
-    setSelectedCategory,
-  ] = useState("all");
+  const [selectedCategory, setSelectedCategory] =
+    useState("all");
 
-  const [minPrice, setMinPrice] =
-    useState("");
-
-  const [maxPrice, setMaxPrice] =
-    useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
 
   const [inStockOnly, setInStockOnly] =
     useState(false);
 
-  const [currentPage, setCurrentPage] =
-    useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const productsGridRef = useRef(null);
 
-  // Current store language.
-  const isArabic =
-    i18n.language?.startsWith("ar");
+  const isArabic = i18n.language?.startsWith("ar");
 
   // Use Arabic product name when available.
-  // Otherwise fall back to English.
   const getProductName = (product) =>
     isArabic && product.nameAr?.trim()
       ? product.nameAr
@@ -86,9 +75,7 @@ function AllProductsPage() {
         );
 
         if (!response.ok) {
-          throw new Error(
-            "Failed to load products"
-          );
+          throw new Error("Failed to load products");
         }
 
         const data = await response.json();
@@ -123,7 +110,7 @@ function AllProductsPage() {
     };
   }, []);
 
-  // Add a product without exceeding stock.
+  // Add a product without exceeding available stock.
   const handleAddToCart = (product) => {
     const existingItem = cartItems.find(
       (item) => item._id === product._id
@@ -143,12 +130,8 @@ function AllProductsPage() {
     }
 
     addToCart(product);
+    showCartNotice(t("common.addedToCart"));
 
-    showCartNotice(
-      t("common.addedToCart")
-    );
-
-    // Show clear feedback directly on the product card.
     setAddedProductId(product._id);
 
     window.setTimeout(() => {
@@ -160,145 +143,110 @@ function AllProductsPage() {
     }, 2000);
   };
 
-  // Validate price range.
+  // Validate the selected price range.
   const invalidPriceRange =
     minPrice !== "" &&
     maxPrice !== "" &&
-    Number(minPrice) >
-      Number(maxPrice);
+    Number(minPrice) > Number(maxPrice);
 
   const negativePrice =
-    (minPrice !== "" &&
-      Number(minPrice) < 0) ||
-    (maxPrice !== "" &&
-      Number(maxPrice) < 0);
+    (minPrice !== "" && Number(minPrice) < 0) ||
+    (maxPrice !== "" && Number(maxPrice) < 0);
 
-  // Apply filters.
-  const filteredProducts =
-    products.filter((product) => {
-      const price =
-        Number(product.price);
+  // Apply product filters.
+  const filteredProducts = products.filter((product) => {
+    const price = Number(product.price);
 
-      const matchesCategory =
-        selectedCategory === "all" ||
-        product.category ===
-          selectedCategory;
+    const matchesCategory =
+      selectedCategory === "all" ||
+      product.category === selectedCategory;
 
-      const matchesMinPrice =
-        minPrice === "" ||
-        price >= Number(minPrice);
+    const matchesMinPrice =
+      minPrice === "" ||
+      price >= Number(minPrice);
 
-      const matchesMaxPrice =
-        maxPrice === "" ||
-        price <= Number(maxPrice);
+    const matchesMaxPrice =
+      maxPrice === "" ||
+      price <= Number(maxPrice);
 
-      const matchesStock =
-        !inStockOnly ||
-        Number(product.stock) > 0;
+    const matchesStock =
+      !inStockOnly ||
+      Number(product.stock) > 0;
 
-      return (
-        !invalidPriceRange &&
-        !negativePrice &&
-        matchesCategory &&
-        matchesMinPrice &&
-        matchesMaxPrice &&
-        matchesStock
-      );
-    });
+    return (
+      !invalidPriceRange &&
+      !negativePrice &&
+      matchesCategory &&
+      matchesMinPrice &&
+      matchesMaxPrice &&
+      matchesStock
+    );
+  });
 
   // Sort filtered products.
-  const sortedProducts = [
-    ...filteredProducts,
-  ].sort((a, b) => {
-    if (sortOrder === "price-low") {
-      return (
-        Number(a.price) -
-        Number(b.price)
-      );
-    }
+  const sortedProducts = [...filteredProducts].sort(
+    (a, b) => {
+      if (sortOrder === "price-low") {
+        return Number(a.price) - Number(b.price);
+      }
 
-    if (sortOrder === "price-high") {
-      return (
-        Number(b.price) -
-        Number(a.price)
-      );
-    }
+      if (sortOrder === "price-high") {
+        return Number(b.price) - Number(a.price);
+      }
 
-    if (sortOrder === "name-az") {
-      return getProductName(a).localeCompare(
-        getProductName(b),
-        isArabic ? "ar" : "en",
-        {
-          sensitivity: "base",
-        }
-      );
-    }
+      if (sortOrder === "name-az") {
+        return getProductName(a).localeCompare(
+          getProductName(b),
+          isArabic ? "ar" : "en",
+          { sensitivity: "base" }
+        );
+      }
 
-    if (sortOrder === "name-za") {
-      return getProductName(b).localeCompare(
-        getProductName(a),
-        isArabic ? "ar" : "en",
-        {
-          sensitivity: "base",
-        }
-      );
-    }
+      if (sortOrder === "name-za") {
+        return getProductName(b).localeCompare(
+          getProductName(a),
+          isArabic ? "ar" : "en",
+          { sensitivity: "base" }
+        );
+      }
 
-    if (sortOrder === "newest") {
-      return (
-        new Date(
-          b.createdAt
-        ).getTime() -
-        new Date(
-          a.createdAt
-        ).getTime()
-      );
-    }
+      if (sortOrder === "newest") {
+        return (
+          new Date(b.createdAt).getTime() -
+          new Date(a.createdAt).getTime()
+        );
+      }
 
-    if (sortOrder === "oldest") {
-      return (
-        new Date(
-          a.createdAt
-        ).getTime() -
-        new Date(
-          b.createdAt
-        ).getTime()
-      );
-    }
+      if (sortOrder === "oldest") {
+        return (
+          new Date(a.createdAt).getTime() -
+          new Date(b.createdAt).getTime()
+        );
+      }
 
-    return 0;
-  });
+      return 0;
+    }
+  );
 
   // Pagination.
   const productsPerPage = 6;
 
   const totalPages = Math.max(
     1,
-    Math.ceil(
-      sortedProducts.length /
-        productsPerPage
-    )
+    Math.ceil(sortedProducts.length / productsPerPage)
   );
 
-  const safePage = Math.min(
-    currentPage,
-    totalPages
-  );
+  const safePage = Math.min(currentPage, totalPages);
 
-  const paginatedProducts =
-    sortedProducts.slice(
-      (safePage - 1) *
-        productsPerPage,
-      safePage * productsPerPage
-    );
+  const paginatedProducts = sortedProducts.slice(
+    (safePage - 1) * productsPerPage,
+    safePage * productsPerPage
+  );
 
   const goToPage = (pageNumber) => {
     const nextPage = Math.max(
       1,
-      Math.min(
-        pageNumber,
-        totalPages
-      )
+      Math.min(pageNumber, totalPages)
     );
 
     if (nextPage === safePage) {
@@ -307,12 +255,10 @@ function AllProductsPage() {
 
     setCurrentPage(nextPage);
 
-    productsGridRef.current?.scrollIntoView(
-      {
-        behavior: "smooth",
-        block: "start",
-      }
-    );
+    productsGridRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
   // Reset filters and sorting.
@@ -345,22 +291,13 @@ function AllProductsPage() {
 
   const availableProductsText =
     filteredProducts.length === 1
-      ? t(
-          "allProducts.productAvailable"
-        )
-      : t(
-          "allProducts.productsAvailable"
-        );
+      ? t("allProducts.productAvailable")
+      : t("allProducts.productsAvailable");
 
-  const getCategoryLabel = (
-    category
-  ) =>
-    t(
-      `categoryNames.${category}`,
-      {
-        defaultValue: category,
-      }
-    );
+  const getCategoryLabel = (category) =>
+    t(`categoryNames.${category}`, {
+      defaultValue: category,
+    });
 
   return (
     <main>
@@ -369,25 +306,17 @@ function AllProductsPage() {
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">
-              {t(
-                "allProducts.eyebrow"
-              )}
+              {t("allProducts.eyebrow")}
             </p>
 
             <h1>
-              {t(
-                "allProducts.heading"
-              )}
+              {t("allProducts.heading")}
             </h1>
 
             {!loading && !error && (
               <p>
-                {
-                  filteredProducts.length
-                }{" "}
-                {
-                  availableProductsText
-                }
+                {filteredProducts.length}{" "}
+                {availableProductsText}
               </p>
             )}
           </div>
@@ -396,129 +325,89 @@ function AllProductsPage() {
         {/* Filters and sorting */}
         <div className="products-sort-bar">
           <label htmlFor="product-category-filter">
-            {t(
-              "allProducts.category"
-            )}
+            {t("allProducts.category")}
           </label>
 
           <select
             id="product-category-filter"
-            value={
-              selectedCategory
-            }
+            value={selectedCategory}
             onChange={(event) =>
-              setSelectedCategory(
-                event.target.value
-              )
+              setSelectedCategory(event.target.value)
             }
           >
             <option value="all">
-              {t(
-                "allProducts.allCategories"
-              )}
+              {t("allProducts.allCategories")}
             </option>
 
             <option value="perfumes">
-              {t(
-                "categoryNames.perfumes"
-              )}
+              {t("categoryNames.perfumes")}
             </option>
 
             <option value="flowers">
-              {t(
-                "categoryNames.flowers"
-              )}
+              {t("categoryNames.flowers")}
             </option>
 
             <option value="beauty">
-              {t(
-                "categoryNames.beauty"
-              )}
+              {t("categoryNames.beauty")}
             </option>
 
             <option value="gifts">
-              {t(
-                "categoryNames.gifts"
-              )}
+              {t("categoryNames.gifts")}
             </option>
 
             <option value="toys">
-              {t(
-                "categoryNames.toys"
-              )}
+              {t("categoryNames.toys")}
             </option>
 
             <option value="mobile-accessories">
-              {t(
-                "categoryNames.mobile-accessories"
-              )}
+              {t("categoryNames.mobile-accessories")}
             </option>
           </select>
 
           <label htmlFor="product-sort">
-            {t(
-              "allProducts.sortBy"
-            )}
+            {t("allProducts.sortBy")}
           </label>
 
           <select
             id="product-sort"
             value={sortOrder}
             onChange={(event) =>
-              setSortOrder(
-                event.target.value
-              )
+              setSortOrder(event.target.value)
             }
           >
             <option value="default">
-              {t(
-                "allProducts.defaultSort"
-              )}
+              {t("allProducts.defaultSort")}
             </option>
 
             <option value="price-low">
-              {t(
-                "allProducts.priceLowHigh"
-              )}
+              {t("allProducts.priceLowHigh")}
             </option>
 
             <option value="price-high">
-              {t(
-                "allProducts.priceHighLow"
-              )}
+              {t("allProducts.priceHighLow")}
             </option>
 
             <option value="name-az">
-              {t(
-                "allProducts.nameAZ"
-              )}
+              {t("allProducts.nameAZ")}
             </option>
 
             <option value="name-za">
-              {t(
-                "allProducts.nameZA"
-              )}
+              {t("allProducts.nameZA")}
             </option>
 
             <option value="newest">
-              {t(
-                "allProducts.newest"
-              )}
+              {t("allProducts.newest")}
             </option>
 
             <option value="oldest">
-              {t(
-                "allProducts.oldest"
-              )}
+              {t("allProducts.oldest")}
             </option>
           </select>
 
           {/* Price range */}
           <div className="products-price-filter">
             <label htmlFor="min-price">
-              {t(
-                "allProducts.minQar"
-              )}
+              {t("allProducts.minQar")}
             </label>
 
             <input
@@ -531,16 +420,12 @@ function AllProductsPage() {
               )}
               value={minPrice}
               onChange={(event) =>
-                setMinPrice(
-                  event.target.value
-                )
+                setMinPrice(event.target.value)
               }
             />
 
             <label htmlFor="max-price">
-              {t(
-                "allProducts.maxQar"
-              )}
+              {t("allProducts.maxQar")}
             </label>
 
             <input
@@ -553,9 +438,7 @@ function AllProductsPage() {
               )}
               value={maxPrice}
               onChange={(event) =>
-                setMaxPrice(
-                  event.target.value
-                )
+                setMaxPrice(event.target.value)
               }
             />
           </div>
@@ -566,15 +449,11 @@ function AllProductsPage() {
               type="checkbox"
               checked={inStockOnly}
               onChange={(event) =>
-                setInStockOnly(
-                  event.target.checked
-                )
+                setInStockOnly(event.target.checked)
               }
             />
 
-            {t(
-              "allProducts.inStockOnly"
-            )}
+            {t("allProducts.inStockOnly")}
           </label>
 
           {/* Reset filters */}
@@ -584,9 +463,7 @@ function AllProductsPage() {
               className="products-reset-btn"
               onClick={resetFilters}
             >
-              {t(
-                "allProducts.resetFilters"
-              )}
+              {t("allProducts.resetFilters")}
             </button>
           )}
         </div>
@@ -594,17 +471,13 @@ function AllProductsPage() {
         {/* Loading and API errors */}
         {loading && (
           <p>
-            {t(
-              "allProducts.loadingProducts"
-            )}
+            {t("allProducts.loadingProducts")}
           </p>
         )}
 
         {error && (
           <p role="alert">
-            {t(
-              "allProducts.loadError"
-            )}
+            {t("allProducts.loadError")}
           </p>
         )}
 
@@ -613,9 +486,7 @@ function AllProductsPage() {
           !error &&
           negativePrice && (
             <p role="alert">
-              {t(
-                "allProducts.negativePrice"
-              )}
+              {t("allProducts.negativePrice")}
             </p>
           )}
 
@@ -624,9 +495,7 @@ function AllProductsPage() {
           !negativePrice &&
           invalidPriceRange && (
             <p role="alert">
-              {t(
-                "allProducts.invalidPriceRange"
-              )}
+              {t("allProducts.invalidPriceRange")}
             </p>
           )}
 
@@ -635,9 +504,7 @@ function AllProductsPage() {
           !error &&
           products.length === 0 && (
             <p>
-              {t(
-                "allProducts.noProducts"
-              )}
+              {t("allProducts.noProducts")}
             </p>
           )}
 
@@ -647,12 +514,9 @@ function AllProductsPage() {
           !negativePrice &&
           !invalidPriceRange &&
           products.length > 0 &&
-          filteredProducts.length ===
-            0 && (
+          filteredProducts.length === 0 && (
             <p>
-              {t(
-                "allProducts.noMatches"
-              )}
+              {t("allProducts.noMatches")}
             </p>
           )}
 
@@ -662,234 +526,179 @@ function AllProductsPage() {
             className="product-grid"
             ref={productsGridRef}
           >
-            {paginatedProducts.map(
-              (product) => {
-                const existingItem =
-                  cartItems.find(
-                    (item) =>
-                      item._id ===
-                      product._id
-                  );
+            {paginatedProducts.map((product) => {
+              const existingItem = cartItems.find(
+                (item) =>
+                  item._id === product._id
+              );
 
-                const quantityInCart =
-                  Number(
-                    existingItem?.quantity
-                  ) || 0;
+              const quantityInCart =
+                Number(existingItem?.quantity) || 0;
 
-                const stock =
-                  Number(
-                    product.stock
-                  ) || 0;
+              const stock =
+                Number(product.stock) || 0;
 
-                const outOfStock =
-                  stock <= 0;
+              const outOfStock = stock <= 0;
 
-                const maxInCart =
-                  !outOfStock &&
-                  quantityInCart >=
-                    stock;
+              const maxInCart =
+                !outOfStock &&
+                quantityInCart >= stock;
 
-                const savedToWishlist =
-                  isInWishlist(
-                    product._id
-                  );
+              const savedToWishlist =
+                isInWishlist(product._id);
 
-                const wasJustAdded =
-                  addedProductId ===
-                  product._id;
+              const wasJustAdded =
+                addedProductId === product._id;
 
-                const productName =
-                  getProductName(
-                    product
-                  );
+              const productName =
+                getProductName(product);
 
-                return (
-                  <div
-                    className="product-card"
-                    key={product._id}
+              return (
+                <div
+                  className="product-card"
+                  key={product._id}
+                >
+                  {/* Product image */}
+                  <Link
+                    to={`/products/${product.slug}`}
                   >
-                    {/* Product image */}
+                    <div className="product-image-wrapper">
+                      {product.images?.[0] ? (
+                        <img
+                          src={product.images[0]}
+                          alt={productName}
+                          className="product-image"
+                        />
+                      ) : (
+                        <div className="product-image-placeholder">
+                          {t("common.productImage")}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+
+                  {/* Product information */}
+                  <div className="product-info">
+                    <p className="product-category">
+                      {getCategoryLabel(
+                        product.category
+                      )}
+                    </p>
+
                     <Link
                       to={`/products/${product.slug}`}
                     >
-                      <div className="product-image-wrapper">
-                        {product
-                          .images?.[0] ? (
-                          <img
-                            src={
-                              product
-                                .images[0]
-                            }
-                            alt={
-                              productName
-                            }
-                            className="product-image"
-                          />
-                        ) : (
-                          <div className="product-image-placeholder">
-                            {t(
-                              "common.productImage"
-                            )}
-                          </div>
-                        )}
-                      </div>
+                      <h3>{productName}</h3>
                     </Link>
 
-                    {/* Product information */}
-                    <div className="product-info">
-                      <p className="product-category">
-                        {getCategoryLabel(
-                          product.category
-                        )}
-                      </p>
+                    {/* Approved customer ratings */}
+                    <ProductRatingSummary
+                      productId={product._id}
+                    />
 
-                      <Link
-                        to={`/products/${product.slug}`}
-                      >
-                        <h3>
-                          {productName}
-                        </h3>
-                      </Link>
+                    <p className="product-brand">
+                      {product.brand}
+                    </p>
 
-                      <p className="product-brand">
-                        {product.brand}
-                      </p>
+                    {/* Product price */}
+                    <div className="product-price">
+                      <strong>
+                        {t("common.qar")}{" "}
+                        {product.price}
+                      </strong>
 
-                      {/* Product price */}
-                      <div className="product-price">
-                        <strong>
-                          {t(
-                            "common.qar"
-                          )}{" "}
-                          {product.price}
-                        </strong>
+                      {product.compareAtPrice && (
+                        <span>
+                          {t("common.qar")}{" "}
+                          {product.compareAtPrice}
+                        </span>
+                      )}
+                    </div>
 
-                        {product.compareAtPrice && (
-                          <span>
-                            {t(
-                              "common.qar"
-                            )}{" "}
-                            {
-                              product.compareAtPrice
-                            }
-                          </span>
-                        )}
-                      </div>
+                    {/* Stock */}
+                    <p
+                      style={{
+                        margin: "8px 0 14px",
+                        fontWeight: 600,
+                        color: outOfStock
+                          ? "#d11a2a"
+                          : "#b75c00",
+                      }}
+                    >
+                      {outOfStock
+                        ? t("common.outOfStock")
+                        : t("search.inStock", {
+                            count: stock,
+                          })}
+                    </p>
 
-                      {/* Stock */}
+                    {/* Add to Cart */}
+                    <button
+                      type="button"
+                      className="add-cart-btn"
+                      disabled={
+                        outOfStock ||
+                        maxInCart
+                      }
+                      onClick={() =>
+                        handleAddToCart(product)
+                      }
+                    >
+                      {wasJustAdded
+                        ? t("common.addedToCart")
+                        : outOfStock
+                        ? t("common.outOfStock")
+                        : maxInCart
+                        ? t("common.maxInCart")
+                        : t("common.addToCart")}
+                    </button>
+
+                    {/* Local success feedback */}
+                    {wasJustAdded && (
                       <p
+                        role="status"
+                        aria-live="polite"
                         style={{
-                          margin:
-                            "8px 0 14px",
+                          margin: "10px 0 0",
+                          textAlign: "center",
                           fontWeight: 600,
-                          color: outOfStock
-                            ? "#d11a2a"
-                            : "#b75c00",
+                          color: "#159447",
                         }}
                       >
-                        {outOfStock
-                          ? t(
-                              "common.outOfStock"
-                            )
-                          : t(
-                              "search.inStock",
-                              {
-                                count:
-                                  stock,
-                              }
-                            )}
+                        {t("common.addedToCart")}
                       </p>
+                    )}
 
-                      {/* Add to Cart */}
-                      <button
-                        type="button"
-                        className="add-cart-btn"
-                        disabled={
-                          outOfStock ||
-                          maxInCart
-                        }
-                        onClick={() =>
-                          handleAddToCart(
-                            product
-                          )
-                        }
-                      >
-                        {wasJustAdded
-                          ? t(
-                              "common.addedToCart"
-                            )
-                          : outOfStock
-                            ? t(
-                                "common.outOfStock"
-                              )
-                            : maxInCart
-                              ? t(
-                                  "common.maxInCart"
-                                )
-                              : t(
-                                  "common.addToCart"
-                                )}
-                      </button>
-
-                      {/* Local success feedback */}
-                      {wasJustAdded && (
-                        <p
-                          role="status"
-                          aria-live="polite"
-                          style={{
-                            margin:
-                              "10px 0 0",
-                            textAlign:
-                              "center",
-                            fontWeight: 600,
-                            color:
-                              "#159447",
-                          }}
-                        >
-                          {t(
-                            "common.addedToCart"
-                          )}
-                        </p>
-                      )}
-
-                      {/* Wishlist */}
-                      <button
-                        type="button"
-                        className={`wishlist-toggle-btn ${
-                          savedToWishlist
-                            ? "is-saved"
-                            : ""
-                        }`}
-                        aria-pressed={
-                          savedToWishlist
-                        }
-                        onClick={() =>
-                          toggleWishlist(
-                            product
-                          )
-                        }
-                      >
-                        {savedToWishlist
-                          ? t(
-                              "common.removeWishlist"
-                            )
-                          : t(
-                              "common.addWishlist"
-                            )}
-                      </button>
-                    </div>
+                    {/* Wishlist */}
+                    <button
+                      type="button"
+                      className={`wishlist-toggle-btn ${
+                        savedToWishlist
+                          ? "is-saved"
+                          : ""
+                      }`}
+                      aria-pressed={
+                        savedToWishlist
+                      }
+                      onClick={() =>
+                        toggleWishlist(product)
+                      }
+                    >
+                      {savedToWishlist
+                        ? t("common.removeWishlist")
+                        : t("common.addWishlist")}
+                    </button>
                   </div>
-                );
-              }
-            )}
+                </div>
+              );
+            })}
           </div>
         )}
 
         {/* Pagination */}
         {!loading &&
           !error &&
-          sortedProducts.length >
-            0 && (
+          sortedProducts.length > 0 && (
             <nav
               className="products-pagination"
               aria-label={t(
@@ -898,18 +707,12 @@ function AllProductsPage() {
             >
               <button
                 type="button"
-                disabled={
-                  safePage === 1
-                }
+                disabled={safePage === 1}
                 onClick={() =>
-                  goToPage(
-                    safePage - 1
-                  )
+                  goToPage(safePage - 1)
                 }
               >
-                {t(
-                  "common.previous"
-                )}
+                {t("common.previous")}
               </button>
 
               <div
@@ -920,69 +723,45 @@ function AllProductsPage() {
                 )}
               >
                 {Array.from(
-                  {
-                    length:
-                      totalPages,
-                  },
-                  (_, index) =>
-                    index + 1
-                ).map(
-                  (pageNumber) => (
-                    <button
-                      key={
-                        pageNumber
-                      }
-                      type="button"
-                      className="products-page-number"
-                      aria-label={`${t(
-                        "allProducts.goToPage"
-                      )} ${pageNumber}`}
-                      aria-current={
-                        safePage ===
-                        pageNumber
-                          ? "page"
-                          : undefined
-                      }
-                      onClick={() =>
-                        goToPage(
-                          pageNumber
-                        )
-                      }
-                    >
-                      {
-                        pageNumber
-                      }
-                    </button>
-                  )
-                )}
+                  { length: totalPages },
+                  (_, index) => index + 1
+                ).map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    className="products-page-number"
+                    aria-label={`${t(
+                      "allProducts.goToPage"
+                    )} ${pageNumber}`}
+                    aria-current={
+                      safePage === pageNumber
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() =>
+                      goToPage(pageNumber)
+                    }
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
               </div>
 
               <span>
-                {t(
-                  "allProducts.page"
-                )}{" "}
+                {t("allProducts.page")}{" "}
                 {safePage}{" "}
-                {t(
-                  "allProducts.of"
-                )}{" "}
+                {t("allProducts.of")}{" "}
                 {totalPages}
               </span>
 
               <button
                 type="button"
-                disabled={
-                  safePage ===
-                  totalPages
-                }
+                disabled={safePage === totalPages}
                 onClick={() =>
-                  goToPage(
-                    safePage + 1
-                  )
+                  goToPage(safePage + 1)
                 }
               >
-                {t(
-                  "common.next"
-                )}
+                {t("common.next")}
               </button>
             </nav>
           )}

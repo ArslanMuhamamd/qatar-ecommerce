@@ -31,6 +31,7 @@ import SearchResultsPage from "./pages/SearchResultsPage";
 import AllProductsPage from "./pages/AllProductsPage";
 import WishlistPage from "./pages/WishlistPage";
 import { useWishlist } from "./context/WishlistContext.jsx";
+import ProductRatingSummary from "./components/ProductRatingSummary.jsx";
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -821,15 +822,18 @@ function App() {
                                 )}
                               </p>
 
-                              <Link
-                                to={`/products/${product.slug}`}
-                              >
-                                <h3>{productName}</h3>
-                              </Link>
+                              
+                                <Link to={`/products/${product.slug}`}>
+                                  <h3>{productName}</h3>
+                                </Link>
 
-                              <p className="product-brand">
-                                {product.brand}
-                              </p>
+                                {/* Approved customer ratings */}
+                                <ProductRatingSummary productId={product._id} />
+
+                                <p className="product-brand">
+                                  {product.brand}
+                                </p>
+
 
                               <div className="product-price">
                                 <strong>

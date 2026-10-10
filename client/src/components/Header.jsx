@@ -1,10 +1,206 @@
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
+
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
+// Common English and Arabic search terms.
+// Category names are also loaded from your translations.
+const SEARCH_CATEGORIES = [
+  {
+    slug: "perfumes",
+    keywords: [
+      "perfume",
+      "perfumes",
+      "fragrance",
+      "عطر",
+      "عطور",
+    ],
+  },
+  {
+    slug: "flowers",
+    keywords: [
+      "flower",
+      "flowers",
+      "rose",
+      "roses",
+      "bouquet",
+      "ورد",
+      "ورود",
+      "زهور",
+    ],
+  },
+  {
+    slug: "beauty",
+    keywords: [
+      "beauty",
+      "cosmetics",
+      "makeup",
+      "مكياج",
+      "تجميل",
+    ],
+  },
+  {
+    slug: "gifts",
+    keywords: [
+      "gift",
+      "gifts",
+      "present",
+      "هدايا",
+      "هدية",
+    ],
+  },
+  {
+    slug: "toys",
+    keywords: [
+      "toy",
+      "toys",
+      "game",
+      "games",
+      "العاب",
+      "لعبة",
+    ],
+  },
+  {
+    slug: "mobile-accessories",
+    keywords: [
+      "mobile",
+      "phone",
+      "case",
+      "charger",
+      "accessories",
+      "اكسسوارات",
+      "جوال",
+      "هاتف",
+      "شاحن",
+    ],
+  },
+];
+
+// Normalize English and Arabic before comparing words.
+function normalizeSearchText(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, "")
+    .replace(/\u0640/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Calculate how many character edits separate two words.
+// This helps recognize spelling mistakes such as "flwers".
+function getEditDistance(first, second) {
+  if (first === second) {
+    return 0;
+  }
+
+  const previous = Array.from(
+    { length: second.length + 1 },
+    (_, index) => index
+  );
+
+  for (let i = 1; i <= first.length; i += 1) {
+    const current = [i];
+
+    for (let j = 1; j <= second.length; j += 1) {
+      const cost =
+        first[i - 1] === second[j - 1] ? 0 : 1;
+
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + cost
+      );
+    }
+
+    for (let j = 0; j < current.length; j += 1) {
+      previous[j] = current[j];
+    }
+  }
+
+  return previous[second.length];
+}
+
+// Lower scores mean better search matches.
+function getMatchScore(searchText, candidates) {
+  const query = normalizeSearchText(searchText);
+
+  if (!query) {
+    return Infinity;
+  }
+
+  let bestScore = Infinity;
+
+  for (const candidate of candidates) {
+    const value = normalizeSearchText(candidate);
+
+    if (!value) {
+      continue;
+    }
+
+    if (value === query) {
+      return 0;
+    }
+
+    if (value.startsWith(query)) {
+      bestScore = Math.min(bestScore, 1);
+      continue;
+    }
+
+    if (value.includes(query)) {
+      bestScore = Math.min(bestScore, 2);
+      continue;
+    }
+
+    const words = value.split(/\s+/).filter(Boolean);
+
+    if (
+      words.some((word) => word.startsWith(query))
+    ) {
+      bestScore = Math.min(bestScore, 3);
+      continue;
+    }
+
+    // Avoid loose typo matching for very short queries.
+    if (query.length < 3) {
+      continue;
+    }
+
+    const allowedEdits =
+      query.length >= 6 ? 2 : 1;
+
+    for (const word of [value, ...words]) {
+      if (
+        Math.abs(word.length - query.length) >
+        allowedEdits
+      ) {
+        continue;
+      }
+
+      const distance = getEditDistance(query, word);
+
+      if (distance <= allowedEdits) {
+        bestScore = Math.min(
+          bestScore,
+          4 + distance
+        );
+      }
+    }
+  }
+
+  return bestScore;
+}
 
 function Header() {
   const { t, i18n } = useTranslation();
@@ -13,15 +209,235 @@ function Header() {
   const { wishlistCount } = useWishlist();
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [products, setProducts] = useState([]);
+  const [searchFocused, setSearchFocused] =
+    useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] =
+    useState(false);
+  const [activeSuggestion, setActiveSuggestion] =
+    useState(-1);
 
   const navigate = useNavigate();
 
-  const isArabic = i18n.resolvedLanguage === "ar";
+  const isArabic =
+    i18n.language?.startsWith("ar");
+
+  // Load inventory once, when the customer first
+  // uses the search field.
+  useEffect(() => {
+    if (!searchFocused) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const loadProducts = async () => {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/products`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            "Could not load search suggestions."
+          );
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error(
+            "Invalid product information."
+          );
+        }
+
+        if (!controller.signal.aborted) {
+          setProducts(data);
+        }
+      } catch (error) {
+        if (
+          !controller.signal.aborted &&
+          error.name !== "AbortError"
+        ) {
+          console.warn(
+            "Product suggestions unavailable:",
+            error.message
+          );
+        }
+      }
+    };
+
+    loadProducts();
+
+    return () => {
+      controller.abort();
+    };
+  }, [searchFocused]);
+
+  // Build suggestions from real products and categories.
+  const suggestions = useMemo(() => {
+    const query = searchTerm.trim();
+
+    if (query.length < 2) {
+      return [];
+    }
+
+    const results = [];
+
+    const categoryDetails = SEARCH_CATEGORIES.map(
+      (category) => {
+        const englishName = i18n.t(
+          `categoryNames.${category.slug}`,
+          {
+            lng: "en",
+            defaultValue: category.slug,
+          }
+        );
+
+        const arabicName = i18n.t(
+          `categoryNames.${category.slug}`,
+          {
+            lng: "ar",
+            defaultValue: category.slug,
+          }
+        );
+
+        const displayName = i18n.t(
+          `categoryNames.${category.slug}`,
+          {
+            defaultValue: category.slug,
+          }
+        );
+
+        const searchTerms = [
+          category.slug.replace(/-/g, " "),
+          englishName,
+          arabicName,
+          ...category.keywords,
+        ];
+
+        const score = getMatchScore(
+          query,
+          searchTerms
+        );
+
+        return {
+          ...category,
+          displayName,
+          searchTerms,
+          score,
+        };
+      }
+    );
+
+    // Category suggestions.
+    for (const category of categoryDetails) {
+      if (!Number.isFinite(category.score)) {
+        continue;
+      }
+
+      results.push({
+        type: "category",
+        id: category.slug,
+        label: category.displayName,
+        href: `/category/${category.slug}`,
+        score: category.score,
+      });
+    }
+
+    // Product suggestions from actual inventory.
+    for (const product of products) {
+      if (!product?._id || !product.slug) {
+        continue;
+      }
+
+      const ownScore = getMatchScore(query, [
+        product.name,
+        product.nameAr,
+        product.brand,
+      ]);
+
+      const productCategory = categoryDetails.find(
+        (item) => item.slug === product.category
+      );
+
+      // A category search can also suggest products
+      // belonging to that category.
+      const categoryScore =
+        productCategory &&
+        Number.isFinite(productCategory.score)
+          ? productCategory.score + 4
+          : Infinity;
+
+      const score = Math.min(
+        ownScore,
+        categoryScore
+      );
+
+      if (!Number.isFinite(score)) {
+        continue;
+      }
+
+      const productName =
+        isArabic && product.nameAr?.trim()
+          ? product.nameAr
+          : product.name;
+
+      results.push({
+        type: "product",
+        id: product._id,
+        label: productName,
+        brand: product.brand || "",
+        href: `/products/${product.slug}`,
+        score,
+      });
+    }
+
+    return results
+      .sort((first, second) => {
+        if (first.score !== second.score) {
+          return first.score - second.score;
+        }
+
+        // Prefer categories when match quality is equal.
+        if (first.type !== second.type) {
+          return first.type === "category" ? -1 : 1;
+        }
+
+        return first.label.localeCompare(
+          second.label,
+          isArabic ? "ar" : "en"
+        );
+      })
+      .slice(0, 6);
+  }, [
+    searchTerm,
+    products,
+    isArabic,
+    i18n,
+  ]);
+
+  const showSuggestions =
+    suggestionsOpen &&
+    searchTerm.trim().length >= 2 &&
+    suggestions.length > 0;
 
   const handleLanguageChange = () => {
     i18n.changeLanguage(
       isArabic ? "en" : "ar"
     );
+  };
+
+  const openSuggestion = (suggestion) => {
+    setSearchTerm("");
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+
+    navigate(suggestion.href);
   };
 
   const handleSearch = (event) => {
@@ -33,9 +449,66 @@ function Header() {
       return;
     }
 
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+
     navigate(
       `/search?q=${encodeURIComponent(query)}`
     );
+  };
+
+  // Arrow keys navigate suggestions without
+  // leaving the search input.
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Escape") {
+      setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
+      return;
+    }
+
+    if (
+      event.key === "ArrowDown" &&
+      suggestions.length > 0
+    ) {
+      event.preventDefault();
+
+      setSuggestionsOpen(true);
+      setActiveSuggestion((previous) =>
+        Math.min(
+          previous + 1,
+          suggestions.length - 1
+        )
+      );
+
+      return;
+    }
+
+    if (
+      event.key === "ArrowUp" &&
+      suggestions.length > 0
+    ) {
+      event.preventDefault();
+
+      setSuggestionsOpen(true);
+      setActiveSuggestion((previous) =>
+        Math.max(previous - 1, -1)
+      );
+
+      return;
+    }
+
+    if (
+      event.key === "Enter" &&
+      showSuggestions &&
+      activeSuggestion >= 0 &&
+      suggestions[activeSuggestion]
+    ) {
+      event.preventDefault();
+
+      openSuggestion(
+        suggestions[activeSuggestion]
+      );
+    }
   };
 
   const logoImage = null;
@@ -60,9 +533,14 @@ function Header() {
             )}
           </Link>
 
+          {/* Smart search with live suggestions */}
           <form
             className="search-box"
             onSubmit={handleSearch}
+            role="search"
+            style={{
+              position: "relative",
+            }}
           >
             <input
               type="search"
@@ -72,17 +550,167 @@ function Header() {
               aria-label={t(
                 "header.searchPlaceholder"
               )}
-              value={searchTerm}
-              onChange={(event) =>
-                setSearchTerm(
-                  event.target.value
-                )
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showSuggestions}
+              aria-controls={
+                showSuggestions
+                  ? "header-search-suggestions"
+                  : undefined
               }
+              aria-activedescendant={
+                showSuggestions &&
+                activeSuggestion >= 0
+                  ? `header-suggestion-${activeSuggestion}`
+                  : undefined
+              }
+              autoComplete="off"
+              value={searchTerm}
+              onFocus={() => {
+                setSearchFocused(true);
+                setSuggestionsOpen(true);
+              }}
+              onBlur={() => {
+                setSuggestionsOpen(false);
+                setActiveSuggestion(-1);
+              }}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setSuggestionsOpen(true);
+                setActiveSuggestion(-1);
+              }}
+              onKeyDown={handleSearchKeyDown}
             />
 
             <button type="submit">
               {t("header.search")}
             </button>
+
+            {/* Autocomplete dropdown */}
+            {showSuggestions && (
+              <div
+                id="header-search-suggestions"
+                role="listbox"
+                aria-label={
+                  isArabic
+                    ? "اقتراحات البحث"
+                    : "Search suggestions"
+                }
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 6px)",
+                  left: 0,
+                  right: 0,
+                  zIndex: 1000,
+                  backgroundColor: "#ffffff",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: "10px",
+                  boxShadow:
+                    "0 10px 25px rgba(0,0,0,0.14)",
+                  overflow: "hidden",
+                  maxHeight: "360px",
+                  overflowY: "auto",
+                }}
+              >
+                {suggestions.map((suggestion, index) => {
+                  const selected =
+                    index === activeSuggestion;
+
+                  return (
+                    <button
+                      key={`${suggestion.type}-${suggestion.id}`}
+                      id={`header-suggestion-${index}`}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onMouseDown={(event) => {
+                        // Keep focus on the input until
+                        // the suggestion is selected.
+                        event.preventDefault();
+                      }}
+                      onMouseEnter={() => {
+                        setActiveSuggestion(index);
+                      }}
+                      onClick={() => {
+                        openSuggestion(suggestion);
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        width: "100%",
+                        padding: "12px 14px",
+                        border: "none",
+                        borderBottom:
+                          "1px solid #f3f4f6",
+                        borderRadius: 0,
+                        backgroundColor: selected
+                          ? "#f0fdfa"
+                          : "#ffffff",
+                        color: "#111827",
+                        textAlign: isArabic
+                          ? "right"
+                          : "left",
+                        cursor: "pointer",
+                        font: "inherit",
+                        whiteSpace: "normal",
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          fontSize: "20px",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {suggestion.type === "category"
+                          ? "📁"
+                          : "🔎"}
+                      </span>
+
+                      <span
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "3px",
+                          flex: 1,
+                          minWidth: 0,
+                        }}
+                      >
+                        <strong
+                          style={{
+                            fontSize: "14px",
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {suggestion.label}
+                        </strong>
+
+                        <span
+                          style={{
+                            color: "#6b7280",
+                            fontSize: "12px",
+                          }}
+                        >
+                          {suggestion.type === "category"
+                            ? isArabic
+                              ? "قسم"
+                              : "Category"
+                            : (
+                                isArabic
+                                  ? "منتج"
+                                  : "Product"
+                              ) +
+                              (suggestion.brand
+                                ? ` · ${suggestion.brand}`
+                                : "")}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </form>
 
           <div className="header-actions">
@@ -131,8 +759,7 @@ function Header() {
 
             {/* Cart */}
             <Link to="/cart">
-              {t("header.cart")} (
-              {cartCount})
+              {t("header.cart")} ({cartCount})
             </Link>
 
             {/* Cart notification */}
