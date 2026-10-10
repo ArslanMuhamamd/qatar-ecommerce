@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000"
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
 const REFRESH_INTERVAL = 30000;
@@ -16,15 +15,12 @@ const SALES_DATE_FILTERS = [
   { value: "all", label: "All Time" },
 ];
 
-const qatarDateFormatter = new Intl.DateTimeFormat(
-  "en-GB",
-  {
-    timeZone: "Asia/Qatar",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }
-);
+const qatarDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Qatar",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 function getQatarDateKey(value) {
   const date = new Date(value);
@@ -36,37 +32,10 @@ function getQatarDateKey(value) {
   const parts = Object.fromEntries(
     qatarDateFormatter
       .formatToParts(date)
-      .map(({ type, value: partValue }) => [
-        type,
-        partValue,
-      ])
+      .map(({ type, value }) => [type, value])
   );
 
   return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-function getLastSevenDays() {
-  const today = getQatarDateKey(new Date());
-
-  const [year, month, day] = today
-    .split("-")
-    .map(Number);
-
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(
-      Date.UTC(year, month - 1, day - (6 - index))
-    );
-
-    return {
-      key: date.toISOString().slice(0, 10),
-      label: date.toLocaleDateString("en-GB", {
-        timeZone: "UTC",
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      }),
-    };
-  });
 }
 
 function getOrderAmount(order) {
@@ -81,18 +50,35 @@ function formatQAR(amount) {
   return `QAR ${Number(amount).toFixed(2)}`;
 }
 
+// Properly quote CSV fields and protect spreadsheet software
+// against formulas entered into customer text fields.
+function escapeCsvCell(value) {
+  const raw = String(value ?? "");
+
+  const unsafeFormula = /^\s*[=+\-@]/.test(raw);
+  const longNumber = /^\d{16,}$/.test(raw);
+
+  const safe =
+    unsafeFormula || longNumber ? `'${raw}` : raw;
+
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 function AdminDashboardPage() {
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
-  const [salesDateFilter, setSalesDateFilter] = useState("all");
+
+  const [salesDateFilter, setSalesDateFilter] =
+    useState("all");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
 
-  // Orders that arrived while the dashboard was open.
-  const [newArrivalIds, setNewArrivalIds] = useState([]);
- 
+  const [newArrivalIds, setNewArrivalIds] =
+    useState([]);
+
+  // Load orders and products using protected Admin APIs.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -135,7 +121,6 @@ function AdminDashboardPage() {
           }
         );
 
-        // Products load once. Orders refresh every 30s.
         const productsRequest = initialLoad
           ? fetch(
               `${API_URL}/api/products/admin/all`,
@@ -155,8 +140,7 @@ function AdminDashboardPage() {
           productsRequest,
         ]);
 
-        const ordersData =
-          await ordersResponse.json();
+        const ordersData = await ordersResponse.json();
 
         const productsData = initialLoad
           ? await productsResponse.json()
@@ -164,15 +148,11 @@ function AdminDashboardPage() {
 
         if (!ordersResponse.ok) {
           throw new Error(
-            ordersData.message ||
-              "Failed to fetch orders"
+            ordersData.message || "Failed to fetch orders"
           );
         }
 
-        if (
-          initialLoad &&
-          !productsResponse.ok
-        ) {
+        if (initialLoad && !productsResponse.ok) {
           throw new Error(
             productsData.message ||
               "Failed to fetch products"
@@ -181,8 +161,7 @@ function AdminDashboardPage() {
 
         if (
           !Array.isArray(ordersData) ||
-          (initialLoad &&
-            !Array.isArray(productsData))
+          (initialLoad && !Array.isArray(productsData))
         ) {
           throw new Error(
             "Invalid dashboard information received."
@@ -191,7 +170,7 @@ function AdminDashboardPage() {
 
         if (controller.signal.aborted) return;
 
-        // Detect orders arriving after the first load.
+        // Detect new orders arriving while the page is open.
         if (seenOrderIds !== null) {
           const newlyArrived = ordersData
             .filter(
@@ -203,18 +182,13 @@ function AdminDashboardPage() {
 
           if (newlyArrived.length > 0) {
             setNewArrivalIds((previous) => [
-              ...new Set([
-                ...previous,
-                ...newlyArrived,
-              ]),
+              ...new Set([...previous, ...newlyArrived]),
             ]);
           }
         }
 
         seenOrderIds = new Set(
-          ordersData.map((order) =>
-            String(order._id)
-          )
+          ordersData.map((order) => String(order._id))
         );
 
         setOrders(ordersData);
@@ -237,10 +211,7 @@ function AdminDashboardPage() {
       } finally {
         requestInProgress = false;
 
-        if (
-          initialLoad &&
-          !controller.signal.aborted
-        ) {
+        if (initialLoad && !controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -277,26 +248,21 @@ function AdminDashboardPage() {
 
   // Pending order notifications.
   const pendingOrderList = orders
-    .filter(
-      (order) =>
-        order.orderStatus === "pending"
-    )
+    .filter((order) => order.orderStatus === "pending")
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() -
         new Date(a.createdAt).getTime()
     );
 
-  const pendingOrders =
-    pendingOrderList.length;
+  const pendingOrders = pendingOrderList.length;
 
-  const newPendingArrivals =
-    pendingOrderList.filter((order) =>
+  const newPendingArrivals = pendingOrderList.filter(
+    (order) =>
       newArrivalIds.includes(String(order._id))
-    ).length;
+  ).length;
 
-    
-  // Filter sales by order placement date in Qatar time.
+  // Filter orders by placement date in Qatar.
   const todayKey = getQatarDateKey(new Date());
 
   const daysToInclude =
@@ -327,7 +293,9 @@ function AdminDashboardPage() {
       return true;
     }
 
-    const orderDateKey = getQatarDateKey(order.createdAt);
+    const orderDateKey = getQatarDateKey(
+      order.createdAt
+    );
 
     return (
       orderDateKey >= firstDateKey &&
@@ -335,8 +303,77 @@ function AdminDashboardPage() {
     );
   });
 
-  // Sales figures count only payments recorded as paid.
-  // Cancelled orders are excluded.
+  // Export CSV for the selected date range.
+  // Include all order/payment statuses for reconciliation.
+  const handleExportSalesReport = () => {
+    if (salesFilteredOrders.length === 0) return;
+
+    const headers = [
+      "Order Date (Qatar)",
+      "Order ID",
+      "Customer",
+      "Subtotal (QAR)",
+      "Delivery Fee (QAR)",
+      "Order Total (QAR)",
+      "Payment Method",
+      "Payment Status",
+      "Order Status",
+    ];
+
+    const rows = [...salesFilteredOrders]
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() -
+          new Date(a.createdAt).getTime()
+      )
+      .map((order) => [
+        getQatarDateKey(order.createdAt),
+        String(order._id || ""),
+        order.customer?.fullName || "",
+        getOrderAmount({
+          total: order.subtotal,
+        }).toFixed(2),
+        getOrderAmount({
+          total: order.deliveryFee,
+        }).toFixed(2),
+        getOrderAmount(order).toFixed(2),
+        order.paymentMethod === "cod"
+          ? "Cash on Delivery"
+          : order.paymentMethod || "",
+        order.paymentStatus || "",
+        order.orderStatus || "",
+      ]);
+
+    const csv = [headers, ...rows]
+      .map((row) =>
+        row.map(escapeCsvCell).join(",")
+      )
+      .join("\r\n");
+
+    // UTF-8 BOM helps Excel display Arabic text correctly.
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download =
+      `qatarstore-sales-${salesDateFilter}-${todayKey}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  };
+
+  // Sales calculations.
+  // Count only paid, non-cancelled orders as revenue.
   const paidOrders = salesFilteredOrders.filter(
     (order) =>
       order.paymentStatus === "paid" &&
@@ -349,11 +386,12 @@ function AdminDashboardPage() {
     0
   );
 
-  const awaitingPaymentOrders = salesFilteredOrders.filter(
-    (order) =>
-      order.paymentStatus === "pending" &&
-      order.orderStatus !== "cancelled"
-  );
+  const awaitingPaymentOrders =
+    salesFilteredOrders.filter(
+      (order) =>
+        order.paymentStatus === "pending" &&
+        order.orderStatus !== "cancelled"
+    );
 
   const awaitingPaymentValue =
     awaitingPaymentOrders.reduce(
@@ -367,10 +405,7 @@ function AdminDashboardPage() {
       order.orderStatus === "delivered"
   ).length;
 
-  // Seven-day chart, grouped by order placement date
-  // in Qatar time, for orders currently marked paid.
-  
-  // Build chart data for the selected sales period.
+  // Build chart data using the selected period.
   const salesChartData = (() => {
     // All Time: group paid orders by month.
     if (salesDateFilter === "all") {
@@ -407,8 +442,7 @@ function AdminDashboardPage() {
         }));
     }
 
-    // Today: 1 day; Last 7 Days: 7 days;
-    // Last 30 Days: 30 days.
+    // Today, 7 Days, or 30 Days: daily sales.
     const numberOfDays =
       salesDateFilter === "today"
         ? 1
@@ -470,11 +504,8 @@ function AdminDashboardPage() {
 
   const maximumDailySales = Math.max(
     1,
-    ...salesChartData.map(
-      (day) => day.total
-    )
+    ...salesChartData.map((day) => day.total)
   );
-
 
   // Existing product statistics.
   const activeProducts = products.filter(
@@ -489,11 +520,9 @@ function AdminDashboardPage() {
     )
     .sort(
       (a, b) =>
-        Number(a.stock) -
-        Number(b.stock)
+        Number(a.stock) - Number(b.stock)
     );
 
-  // Five most recent orders.
   const recentOrders = [...orders]
     .sort(
       (a, b) =>
@@ -513,9 +542,7 @@ function AdminDashboardPage() {
     },
     {
       label: "Awaiting Payment",
-      value: formatQAR(
-        awaitingPaymentValue
-      ),
+      value: formatQAR(awaitingPaymentValue),
     },
     {
       label: "Delivered Orders",
@@ -532,7 +559,6 @@ function AdminDashboardPage() {
         </p>
 
         <h1>Dashboard</h1>
-
         <p>Overview of your store.</p>
       </div>
 
@@ -582,9 +608,8 @@ function AdminDashboardPage() {
           </p>
 
           <div className="admin-recent-orders-list">
-            {pendingOrderList
-              .slice(0, 3)
-              .map((order) => {
+            {pendingOrderList.slice(0, 3).map(
+              (order) => {
                 const justArrived =
                   newArrivalIds.includes(
                     String(order._id)
@@ -628,14 +653,14 @@ function AdminDashboardPage() {
                     </div>
                   </Link>
                 );
-              })}
+              }
+            )}
           </div>
 
           {pendingOrders > 3 && (
             <p style={{ marginTop: "12px" }}>
               <Link to="/admin/orders?status=pending">
-                View all {pendingOrders} pending
-                orders →
+                View all {pendingOrders} pending orders →
               </Link>
             </p>
           )}
@@ -663,12 +688,10 @@ function AdminDashboardPage() {
         </p>
       )}
 
-      {/* Sales overview */}
+      {/* Sales Overview */}
       <section
         aria-label="Sales Overview"
-        style={{
-          marginBottom: "28px",
-        }}
+        style={{ marginBottom: "28px" }}
       >
         <div
           className="admin-recent-orders-heading"
@@ -677,7 +700,6 @@ function AdminDashboardPage() {
           <h2>Sales Overview</h2>
         </div>
 
-        
         {/* Sales date filters */}
         <div
           style={{
@@ -722,7 +744,45 @@ function AdminDashboardPage() {
           ))}
         </div>
 
+        {/* Export Sales Report button */}
+        <div style={{ marginBottom: "20px" }}>
+          <button
+            type="button"
+            onClick={handleExportSalesReport}
+            disabled={salesFilteredOrders.length === 0}
+            style={{
+              padding: "11px 18px",
+              borderRadius: "8px",
+              border: "1px solid #0f766e",
+              background:
+                salesFilteredOrders.length === 0
+                  ? "#d1d5db"
+                  : "#0f766e",
+              color: "#ffffff",
+              fontWeight: "600",
+              cursor:
+                salesFilteredOrders.length === 0
+                  ? "not-allowed"
+                  : "pointer",
+            }}
+          >
+            ↓ Export Sales Report (CSV)
+          </button>
 
+          <p
+            style={{
+              marginTop: "8px",
+              color: "#6b7280",
+              fontSize: "13px",
+            }}
+          >
+            {salesFilteredOrders.length} orders in
+            this date range. Includes all payment and
+            delivery statuses.
+          </p>
+        </div>
+
+        {/* Sales statistics */}
         <div
           style={{
             display: "grid",
@@ -766,7 +826,7 @@ function AdminDashboardPage() {
           ))}
         </div>
 
-        {/* Seven-day sales chart */}
+        {/* Sales chart */}
         <div
           style={{
             marginTop: "18px",
@@ -783,10 +843,13 @@ function AdminDashboardPage() {
               marginBottom: "6px",
             }}
           >
-           Paid Order Value —{" "}
-            {SALES_DATE_FILTERS.find(
-            (filter) => filter.value === salesDateFilter
-            )?.label}
+            Paid Order Value —{" "}
+            {
+              SALES_DATE_FILTERS.find(
+                (filter) =>
+                  filter.value === salesDateFilter
+              )?.label
+            }
           </h3>
 
           <p
@@ -849,8 +912,7 @@ function AdminDashboardPage() {
                   <div
                     style={{
                       width: `${
-                        (day.total /
-                          maximumDailySales) *
+                        (day.total / maximumDailySales) *
                         100
                       }%`,
                       height: "100%",
@@ -890,7 +952,7 @@ function AdminDashboardPage() {
         </p>
       </section>
 
-      {/* Existing statistics cards */}
+      {/* Existing dashboard statistics */}
       <div className="admin-dashboard-grid">
         <Link
           to="/admin/orders"
@@ -933,7 +995,7 @@ function AdminDashboardPage() {
         </Link>
       </div>
 
-      {/* Recent orders */}
+      {/* Recent Orders */}
       <section className="admin-recent-orders">
         <div className="admin-recent-orders-heading">
           <h2>Recent Orders</h2>
@@ -972,9 +1034,7 @@ function AdminDashboardPage() {
                     )}
                   </strong>
 
-                  <span>
-                    {order.orderStatus}
-                  </span>
+                  <span>{order.orderStatus}</span>
                 </div>
               </Link>
             ))}
@@ -988,8 +1048,7 @@ function AdminDashboardPage() {
 
         {lowStockProducts.length === 0 ? (
           <p>
-            All active products have sufficient
-            stock.
+            All active products have sufficient stock.
           </p>
         ) : (
           <div className="admin-low-stock-list">
