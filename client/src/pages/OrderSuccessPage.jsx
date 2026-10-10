@@ -22,14 +22,14 @@ function OrderSuccessPage() {
 
   const isArabic = i18n.language?.startsWith("ar");
 
-  // Temporary bilingual text for the new tracking section.
   const text = (english, arabic) =>
     isArabic ? arabic : english;
 
   const formatPrice = (amount) =>
     `${t("common.qar")} ${Number(amount).toFixed(2)}`;
 
-  // Retrieve the order using its private confirmation token.
+  // Retrieve the order securely using its private
+  // confirmation token stored in sessionStorage.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -67,11 +67,11 @@ function OrderSuccessPage() {
           }
         );
 
-        const data = await response.json();
-
         if (!response.ok) {
           throw new Error("fetchFailed");
         }
+
+        const data = await response.json();
 
         if (!controller.signal.aborted) {
           setOrder(data);
@@ -112,7 +112,7 @@ function OrderSuccessPage() {
     });
   };
 
-  // Copy the order number and private tracking code together.
+  // Copy the order number and private tracking code.
   const handleCopyTrackingDetails = async () => {
     if (!order || !trackingCode) {
       return;
@@ -179,6 +179,19 @@ function OrderSuccessPage() {
       </main>
     );
   }
+
+  // Existing orders without coupons remain compatible.
+  const discountAmount =
+    Number(order.discountAmount) || 0;
+
+  const couponCode =
+    typeof order.couponCode === "string"
+      ? order.couponCode.trim()
+      : "";
+
+  const hasDiscount =
+    discountAmount > 0 &&
+    Number.isFinite(discountAmount);
 
   return (
     <main className="order-success-page">
@@ -278,7 +291,7 @@ function OrderSuccessPage() {
           ))}
         </div>
 
-        {/* Order totals */}
+        {/* Order subtotal */}
         <div className="summary-row">
           <span>
             {t("orderSuccess.subtotal")}
@@ -289,6 +302,38 @@ function OrderSuccessPage() {
           </strong>
         </div>
 
+        {/* Applied discount — only for coupon orders */}
+        {hasDiscount && (
+          <div className="summary-row">
+            <span>
+              {text("Discount", "الخصم")}
+
+              {couponCode && (
+                <>
+                  {" "}
+                  <span
+                    style={{
+                      color: "#047857",
+                      fontWeight: 600,
+                    }}
+                  >
+                    ({couponCode})
+                  </span>
+                </>
+              )}
+            </span>
+
+            <strong
+              style={{
+                color: "#047857",
+              }}
+            >
+              −{formatPrice(discountAmount)}
+            </strong>
+          </div>
+        )}
+
+        {/* Delivery fee */}
         <div className="summary-row">
           <span>
             {t("orderSuccess.delivery")}
@@ -303,6 +348,7 @@ function OrderSuccessPage() {
           </strong>
         </div>
 
+        {/* Final total from the backend */}
         <div className="summary-total">
           <span>
             {t("orderSuccess.total")}
@@ -358,6 +404,7 @@ function OrderSuccessPage() {
               )}
             </p>
 
+            {/* Order number */}
             <div
               style={{
                 marginBottom: "16px",
@@ -367,7 +414,7 @@ function OrderSuccessPage() {
                 htmlFor="tracking-order-number"
                 style={{
                   display: "block",
-                  fontWeight: "600",
+                  fontWeight: 600,
                   marginBottom: "6px",
                   color: "#134e4a",
                 }}
@@ -400,6 +447,7 @@ function OrderSuccessPage() {
               />
             </div>
 
+            {/* Private tracking code */}
             <div
               style={{
                 marginBottom: "18px",
@@ -409,7 +457,7 @@ function OrderSuccessPage() {
                 htmlFor="private-tracking-code"
                 style={{
                   display: "block",
-                  fontWeight: "600",
+                  fontWeight: 600,
                   marginBottom: "6px",
                   color: "#134e4a",
                 }}
@@ -455,7 +503,7 @@ function OrderSuccessPage() {
                 borderRadius: "8px",
                 color: "#ffffff",
                 fontSize: "14px",
-                fontWeight: "600",
+                fontWeight: 600,
                 cursor: "pointer",
               }}
             >

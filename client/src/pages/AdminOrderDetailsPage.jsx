@@ -9,7 +9,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 const formatPrice = (amount) =>
-  `QAR ${Number(amount).toFixed(2)}`;
+  `QAR ${Number(amount || 0).toFixed(2)}`;
 
 function AdminOrderDetailsPage() {
   const { orderId } = useParams();
@@ -48,7 +48,7 @@ function AdminOrderDetailsPage() {
   const [cancelError, setCancelError] =
     useState("");
 
-  // Retrieve the admin token for protected API requests.
+  // Retrieve the admin token for protected requests.
   const getAdminToken = () => {
     const token = localStorage.getItem("adminToken");
 
@@ -102,7 +102,10 @@ function AdminOrderDetailsPage() {
           );
         }
       } catch (fetchError) {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          fetchError.name !== "AbortError"
+        ) {
           setError(
             fetchError.message ||
               "Could not load order details."
@@ -235,7 +238,8 @@ function AdminOrderDetailsPage() {
   };
 
   // Cancel an order through the backend.
-  // The backend handles stock restoration.
+  // The backend restores stock and releases coupon
+  // usage inside the same MongoDB transaction.
   const handleCancelOrder = async () => {
     if (
       updatingStatus ||
@@ -245,8 +249,14 @@ function AdminOrderDetailsPage() {
       return;
     }
 
+    const hasCoupon = Boolean(order?.coupon);
+
+    const confirmationMessage = hasCoupon
+      ? "Cancel this order? Product stock and the coupon use will be restored."
+      : "Cancel this order? The product stock will be restored.";
+
     const confirmed = window.confirm(
-      "Cancel this order? The product stock will be restored."
+      confirmationMessage
     );
 
     if (!confirmed) {
@@ -322,6 +332,19 @@ function AdminOrderDetailsPage() {
       </main>
     );
   }
+
+  // Older orders may not have coupon information.
+  const couponCode =
+    typeof order.couponCode === "string"
+      ? order.couponCode.trim()
+      : "";
+
+  const discountAmount =
+    Number(order.discountAmount) || 0;
+
+  const hasDiscount =
+    Number.isFinite(discountAmount) &&
+    discountAmount > 0;
 
   return (
     <main className="admin-order-details-page">
@@ -411,6 +434,14 @@ function AdminOrderDetailsPage() {
               order.createdAt
             ).toLocaleString()}
           </p>
+
+          {/* Show coupon information when applicable */}
+          {hasDiscount && (
+            <p>
+              <strong>Coupon:</strong>{" "}
+              {couponCode || "Applied"}
+            </p>
+          )}
         </section>
       </div>
 
@@ -555,6 +586,8 @@ function AdminOrderDetailsPage() {
               Cancelling this order will restore
               the ordered quantity back into
               product stock.
+              {order.coupon &&
+                " The coupon use will also be restored."}
             </p>
 
             <button
@@ -606,6 +639,7 @@ function AdminOrderDetailsPage() {
           </div>
         ))}
 
+        {/* Product subtotal */}
         <div className="summary-row">
           <span>Subtotal</span>
 
@@ -614,6 +648,27 @@ function AdminOrderDetailsPage() {
           </strong>
         </div>
 
+        {/* Applied coupon and discount */}
+        {hasDiscount && (
+          <div className="summary-row">
+            <span>
+              🎟️ Discount
+              {couponCode
+                ? ` (${couponCode})`
+                : ""}
+            </span>
+
+            <strong
+              style={{
+                color: "#047857",
+              }}
+            >
+              −{formatPrice(discountAmount)}
+            </strong>
+          </div>
+        )}
+
+        {/* Delivery fee */}
         <div className="summary-row">
           <span>Delivery</span>
 
@@ -624,13 +679,34 @@ function AdminOrderDetailsPage() {
           </strong>
         </div>
 
+        {/* Final total from the backend */}
         <div className="summary-total">
-          <span>Total</span>
+          <span>
+            {order.paymentMethod === "cod" &&
+            order.paymentStatus !== "paid" &&
+            order.orderStatus !== "cancelled"
+              ? "Total / COD Amount"
+              : "Total"}
+          </span>
 
           <strong>
             {formatPrice(order.total)}
           </strong>
         </div>
+
+        {hasDiscount && (
+          <p
+            style={{
+              marginTop: "12px",
+              fontSize: "13px",
+              color: "#4b5563",
+            }}
+          >
+            The discount has already been
+            deducted from the final total.
+            Do not deduct it again.
+          </p>
+        )}
       </section>
     </main>
   );

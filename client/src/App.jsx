@@ -27,6 +27,7 @@ import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminReviewsPage from "./pages/AdminReviewsPage";
+import AdminCouponsPage from "./pages/AdminCouponsPage.jsx";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import AllProductsPage from "./pages/AllProductsPage";
 import WishlistPage from "./pages/WishlistPage";
@@ -1034,6 +1035,15 @@ function App() {
             </ProtectedAdminRoute>
           }
         />
+
+        <Route
+          path="/admin/coupons"
+          element={
+            <ProtectedAdminRoute>
+              <AdminCouponsPage />
+            </ProtectedAdminRoute>
+  }
+/>
 
         <Route
           path="*"

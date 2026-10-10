@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const orderItemSchema = new mongoose.Schema(
@@ -88,9 +89,33 @@ const orderSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Original subtotal before discounts.
     subtotal: {
       type: Number,
       required: true,
+      min: 0,
+    },
+
+    // Coupon used for this order.
+    // Needed to restore coupon usage on cancellation.
+    coupon: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Coupon",
+      default: null,
+    },
+
+    // Snapshot of the code used at checkout.
+    couponCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "",
+    },
+
+    // Discount deducted from the subtotal, in QAR.
+    discountAmount: {
+      type: Number,
+      default: 0,
       min: 0,
     },
 
@@ -100,6 +125,8 @@ const orderSchema = new mongoose.Schema(
       min: 0,
     },
 
+    // Final total =
+    // subtotal - discountAmount + deliveryFee
     total: {
       type: Number,
       required: true,
@@ -114,7 +141,12 @@ const orderSchema = new mongoose.Schema(
 
     paymentStatus: {
       type: String,
-      enum: ["pending", "paid", "failed", "refunded"],
+      enum: [
+        "pending",
+        "paid",
+        "failed",
+        "refunded",
+      ],
       default: "pending",
     },
 
@@ -131,18 +163,21 @@ const orderSchema = new mongoose.Schema(
       default: "pending",
     },
 
+    // Only the hash of the private tracking code
+    // is stored. Never return it in normal queries.
     confirmationTokenHash: {
-    type: String,
-    select: false,
-  },
-
-
+      type: String,
+      select: false,
+    },
   },
   {
     timestamps: true,
   }
 );
 
-const Order = mongoose.model("Order", orderSchema);
+const Order = mongoose.model(
+  "Order",
+  orderSchema
+);
 
 export default Order;

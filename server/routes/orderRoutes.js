@@ -4,6 +4,14 @@ import crypto from "crypto";
 
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
+import Coupon from "../models/Coupon.js";
+import {
+  validateCouponForSubtotal,
+} from "../utils/couponPricing.js";
+import {
+  reserveCouponUsage,
+} from "../utils/couponUsage.js";
+
 import adminAuth from "../middleware/adminAuth.js";
 import { getDeliveryFee } from "../config/deliveryFees.js";
 
@@ -155,12 +163,22 @@ if (selectedDeliveryFee === null) {
 
   try {
     const {
-      customer,
-      delivery,
-      items,
-      paymentMethod = "cod",
-    } = req.body;
+  customer,
+  delivery,
+  items,
+  paymentMethod = "cod",
+  couponCode = "",
+} = req.body;
 
+// An empty coupon is allowed.
+// Any supplied coupon must be a string.
+if (typeof couponCode !== "string") {
+  return res.status(400).json({
+    message: "Invalid discount code.",
+  });
+}
+
+const enteredCouponCode = couponCode.trim();
     // Basic validation
     if (!customer?.fullName || !customer?.phone) {
       return res.status(400).json({
@@ -273,8 +291,46 @@ if (selectedDeliveryFee === null) {
         });
       }
 
-      const deliveryFee = selectedDeliveryFee;
-       const total = subtotal + deliveryFee;
+
+const deliveryFee = selectedDeliveryFee;
+
+// Work in whole QAR cents to avoid decimal rounding errors.
+const subtotalCents = Math.round(subtotal * 100);
+const deliveryFeeCents = Math.round(deliveryFee * 100);
+
+let appliedCoupon = null;
+let appliedCouponCode = "";
+let discountAmount = 0;
+
+if (enteredCouponCode) {
+  // Validate against product prices calculated on the server.
+  const couponResult = await validateCouponForSubtotal({
+    code: enteredCouponCode,
+    subtotal: subtotalCents / 100,
+    session,
+  });
+
+  // Reserve one coupon use inside this order transaction.
+  // MongoDB rolls this back if order creation fails.
+  await reserveCouponUsage({
+    coupon: couponResult.coupon,
+    session,
+  });
+
+  appliedCoupon = couponResult.coupon._id;
+  appliedCouponCode = couponResult.couponCode;
+  discountAmount = couponResult.discountAmount;
+}
+
+const discountCents = Math.round(
+  discountAmount * 100
+);
+
+const totalCents =
+  subtotalCents - discountCents + deliveryFeeCents;
+
+const total = totalCents / 100;
+
 
       const orders = await Order.create(
         [
@@ -293,9 +349,14 @@ if (selectedDeliveryFee === null) {
 
             items: orderItems,
 
-            subtotal,
-            deliveryFee,
-            total,
+            subtotal: Math.round(subtotal * 100) / 100,
+
+              coupon: appliedCoupon,
+              couponCode: appliedCouponCode,
+              discountAmount,
+
+              deliveryFee,
+              total,
 
             paymentMethod,
 
@@ -328,11 +389,12 @@ await sendNewOrderEmail(createdOrder);
         confirmationToken,
       });
   } catch (error) {
-    const statusCode =
-      error.message.includes("available") ||
-      error.message.includes("unavailable")
-        ? 400
-        : 500;
+        const statusCode =
+        error.statusCode === 400 ||
+        error.message.includes("available") ||
+        error.message.includes("unavailable")
+          ? 400
+          : 500;
 
     res.status(statusCode).json({
       message:
@@ -408,9 +470,13 @@ router.post("/:id/confirmation", async (req, res) => {
 
   items: order.items,
 
-  subtotal: order.subtotal,
-  deliveryFee: order.deliveryFee,
-  total: order.total,
+
+subtotal: order.subtotal,
+couponCode: order.couponCode || "",
+discountAmount: order.discountAmount || 0,
+deliveryFee: order.deliveryFee,
+total: order.total,
+
 
   paymentMethod: order.paymentMethod,
   paymentStatus: order.paymentStatus,
@@ -446,6 +512,7 @@ router.get("/:id", adminAuth, async (req, res) => {
         message: "Order not found",
       });
     }
+
 
     res.status(200).json(order);
   } catch (error) {
@@ -636,11 +703,34 @@ router.patch("/:id/cancel", adminAuth, async (req, res) => {
         }
       }
 
-      order.orderStatus = "cancelled";
 
-      await order.save({
-        session,
-      });
+// Release the coupon use when cancelling an order
+// that originally redeemed a discount.
+if (order.coupon) {
+  const couponResult = await Coupon.updateOne(
+    {
+      _id: order.coupon,
+      usedCount: { $gt: 0 },
+    },
+    {
+      $inc: { usedCount: -1 },
+    },
+    { session }
+  );
+
+  if (couponResult.modifiedCount !== 1) {
+    throw new Error(
+      "Could not restore coupon usage. Cancellation was not completed."
+    );
+  }
+}
+
+order.orderStatus = "cancelled";
+
+await order.save({
+  session,
+});
+
 
       cancelledOrder = order;
     });

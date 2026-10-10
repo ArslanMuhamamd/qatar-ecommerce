@@ -8,6 +8,7 @@ import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+import couponRoutes from "./routes/couponRoutes.js";
 
 dotenv.config();
 
@@ -42,6 +43,9 @@ app.use("/api/admin/auth", adminAuthRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
+
+// Discount Codes and Promotions
+app.use("/api/coupons", couponRoutes);
 
 // Basic API status
 app.get("/", (req, res) => {

@@ -247,24 +247,29 @@ function ProtectedAdminRoute({ children }) {
         <div className="admin-toolbar-left">
           <strong>Admin Panel</strong>
 
-          <nav className="admin-toolbar-nav">
-            <Link to="/admin">
-              Dashboard
-            </Link>
 
-            <Link to="/admin/orders">
-              Orders
-            </Link>
+        <nav className="admin-toolbar-nav">
+          <Link to="/admin">
+            Dashboard
+          </Link>
 
-            {/* Customer review moderation */}
-            <Link to="/admin/reviews">
-              ⭐ Reviews
-            </Link>
+          <Link to="/admin/orders">
+            Orders
+          </Link>
 
-            <Link to="/admin/products">
-              Products
-            </Link>
-          </nav>
+          <Link to="/admin/reviews">
+            ⭐ Reviews
+          </Link>
+
+          <Link to="/admin/coupons">
+            🎟️ Coupons
+          </Link>
+
+          <Link to="/admin/products">
+            Products
+          </Link>
+        </nav>
+
         </div>
 
         {/* Notification bell and logout */}
