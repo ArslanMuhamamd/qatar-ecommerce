@@ -9,6 +9,13 @@ const API_URL = (
 
 const REFRESH_INTERVAL = 30000;
 
+const SALES_DATE_FILTERS = [
+  { value: "today", label: "Today" },
+  { value: "7d", label: "Last 7 Days" },
+  { value: "30d", label: "Last 30 Days" },
+  { value: "all", label: "All Time" },
+];
+
 const qatarDateFormatter = new Intl.DateTimeFormat(
   "en-GB",
   {
@@ -77,6 +84,7 @@ function formatQAR(amount) {
 function AdminDashboardPage() {
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
+  const [salesDateFilter, setSalesDateFilter] = useState("all");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -84,7 +92,7 @@ function AdminDashboardPage() {
 
   // Orders that arrived while the dashboard was open.
   const [newArrivalIds, setNewArrivalIds] = useState([]);
-
+ 
   useEffect(() => {
     const controller = new AbortController();
 
@@ -287,9 +295,49 @@ function AdminDashboardPage() {
       newArrivalIds.includes(String(order._id))
     ).length;
 
+    
+  // Filter sales by order placement date in Qatar time.
+  const todayKey = getQatarDateKey(new Date());
+
+  const daysToInclude =
+    salesDateFilter === "today"
+      ? 1
+      : salesDateFilter === "7d"
+      ? 7
+      : salesDateFilter === "30d"
+      ? 30
+      : null;
+
+  let firstDateKey = "";
+
+  if (daysToInclude !== null) {
+    const startDate = new Date(
+      `${todayKey}T00:00:00Z`
+    );
+
+    startDate.setUTCDate(
+      startDate.getUTCDate() - (daysToInclude - 1)
+    );
+
+    firstDateKey = startDate.toISOString().slice(0, 10);
+  }
+
+  const salesFilteredOrders = orders.filter((order) => {
+    if (salesDateFilter === "all") {
+      return true;
+    }
+
+    const orderDateKey = getQatarDateKey(order.createdAt);
+
+    return (
+      orderDateKey >= firstDateKey &&
+      orderDateKey <= todayKey
+    );
+  });
+
   // Sales figures count only payments recorded as paid.
   // Cancelled orders are excluded.
-  const paidOrders = orders.filter(
+  const paidOrders = salesFilteredOrders.filter(
     (order) =>
       order.paymentStatus === "paid" &&
       order.orderStatus !== "cancelled"
@@ -301,7 +349,7 @@ function AdminDashboardPage() {
     0
   );
 
-  const awaitingPaymentOrders = orders.filter(
+  const awaitingPaymentOrders = salesFilteredOrders.filter(
     (order) =>
       order.paymentStatus === "pending" &&
       order.orderStatus !== "cancelled"
@@ -314,44 +362,111 @@ function AdminDashboardPage() {
       0
     );
 
-  const deliveredOrders = orders.filter(
+  const deliveredOrders = salesFilteredOrders.filter(
     (order) =>
       order.orderStatus === "delivered"
   ).length;
 
   // Seven-day chart, grouped by order placement date
   // in Qatar time, for orders currently marked paid.
-  const lastSevenDays = getLastSevenDays();
+  
+  // Build chart data for the selected sales period.
+  const salesChartData = (() => {
+    // All Time: group paid orders by month.
+    if (salesDateFilter === "all") {
+      const monthlySales = new Map();
 
-  const salesByDay = Object.fromEntries(
-    lastSevenDays.map((day) => [
-      day.key,
-      0,
-    ])
-  );
+      paidOrders.forEach((order) => {
+        const monthKey = getQatarDateKey(
+          order.createdAt
+        ).slice(0, 7);
 
-  paidOrders.forEach((order) => {
-    const dateKey = getQatarDateKey(
-      order.createdAt
+        if (!/^\d{4}-\d{2}$/.test(monthKey)) {
+          return;
+        }
+
+        monthlySales.set(
+          monthKey,
+          (monthlySales.get(monthKey) || 0) +
+            getOrderAmount(order)
+        );
+      });
+
+      return [...monthlySales.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, total]) => ({
+          key,
+          label: new Date(
+            `${key}-01T00:00:00Z`
+          ).toLocaleDateString("en-GB", {
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }),
+          total,
+        }));
+    }
+
+    // Today: 1 day; Last 7 Days: 7 days;
+    // Last 30 Days: 30 days.
+    const numberOfDays =
+      salesDateFilter === "today"
+        ? 1
+        : salesDateFilter === "30d"
+        ? 30
+        : 7;
+
+    const [year, month, day] = todayKey
+      .split("-")
+      .map(Number);
+
+    const days = Array.from(
+      { length: numberOfDays },
+      (_, index) => {
+        const date = new Date(
+          Date.UTC(
+            year,
+            month - 1,
+            day - (numberOfDays - 1 - index)
+          )
+        );
+
+        return {
+          key: date.toISOString().slice(0, 10),
+          label: date.toLocaleDateString(
+            "en-GB",
+            {
+              day: "numeric",
+              month: "short",
+              timeZone: "UTC",
+            }
+          ),
+          total: 0,
+        };
+      }
     );
 
-    if (
-      Object.prototype.hasOwnProperty.call(
-        salesByDay,
-        dateKey
-      )
-    ) {
-      salesByDay[dateKey] +=
-        getOrderAmount(order);
-    }
-  });
+    const daysByKey = new Map(
+      days.map((entry) => [
+        entry.key,
+        entry,
+      ])
+    );
 
-  const salesChartData = lastSevenDays.map(
-    (day) => ({
-      ...day,
-      total: salesByDay[day.key],
-    })
-  );
+    paidOrders.forEach((order) => {
+      const dateKey = getQatarDateKey(
+        order.createdAt
+      );
+
+      const chartDay = daysByKey.get(dateKey);
+
+      if (chartDay) {
+        chartDay.total += getOrderAmount(order);
+      }
+    });
+
+    return days;
+  })();
 
   const maximumDailySales = Math.max(
     1,
@@ -359,6 +474,7 @@ function AdminDashboardPage() {
       (day) => day.total
     )
   );
+
 
   // Existing product statistics.
   const activeProducts = products.filter(
@@ -561,6 +677,52 @@ function AdminDashboardPage() {
           <h2>Sales Overview</h2>
         </div>
 
+        
+        {/* Sales date filters */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "10px",
+            marginBottom: "20px",
+          }}
+        >
+          {SALES_DATE_FILTERS.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              onClick={() =>
+                setSalesDateFilter(filter.value)
+              }
+              aria-pressed={
+                salesDateFilter === filter.value
+              }
+              style={{
+                padding: "10px 16px",
+                borderRadius: "8px",
+                border:
+                  salesDateFilter === filter.value
+                    ? "1px solid #0f766e"
+                    : "1px solid #d1d5db",
+                background:
+                  salesDateFilter === filter.value
+                    ? "#0f766e"
+                    : "#ffffff",
+                color:
+                  salesDateFilter === filter.value
+                    ? "#ffffff"
+                    : "#374151",
+                cursor: "pointer",
+                fontWeight: "600",
+                fontSize: "13px",
+              }}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+
+
         <div
           style={{
             display: "grid",
@@ -621,7 +783,10 @@ function AdminDashboardPage() {
               marginBottom: "6px",
             }}
           >
-            Paid Order Value — Last 7 Days
+           Paid Order Value —{" "}
+            {SALES_DATE_FILTERS.find(
+            (filter) => filter.value === salesDateFilter
+            )?.label}
           </h3>
 
           <p
