@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -9,12 +10,21 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function OrderSuccessPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { orderId } = useParams();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [trackingCode, setTrackingCode] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
+
+  const isArabic = i18n.language?.startsWith("ar");
+
+  // Temporary bilingual text for the new tracking section.
+  const text = (english, arabic) =>
+    isArabic ? arabic : english;
 
   const formatPrice = (amount) =>
     `${t("common.qar")} ${Number(amount).toFixed(2)}`;
@@ -27,6 +37,8 @@ function OrderSuccessPage() {
       setLoading(true);
       setError("");
       setOrder(null);
+      setTrackingCode("");
+      setCopyMessage("");
 
       try {
         const confirmationToken =
@@ -63,6 +75,7 @@ function OrderSuccessPage() {
 
         if (!controller.signal.aborted) {
           setOrder(data);
+          setTrackingCode(confirmationToken);
         }
       } catch (fetchError) {
         if (
@@ -89,28 +102,56 @@ function OrderSuccessPage() {
 
   const getErrorText = () => {
     if (!error) {
-      return t(
-        "orderSuccess.unavailableMessage"
-      );
+      return t("orderSuccess.unavailableMessage");
     }
 
-    return t(
-      `orderSuccess.errors.${error}`,
-      {
-        defaultValue: t(
-          "orderSuccess.unavailableMessage"
-        ),
+    return t(`orderSuccess.errors.${error}`, {
+      defaultValue: t(
+        "orderSuccess.unavailableMessage"
+      ),
+    });
+  };
+
+  // Copy the order number and private tracking code together.
+  const handleCopyTrackingDetails = async () => {
+    if (!order || !trackingCode) {
+      return;
+    }
+
+    const details = [
+      "QatarStore Order Tracking",
+      `Order Number: ${order._id}`,
+      `Tracking Code: ${trackingCode}`,
+    ].join("\n");
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
       }
-    );
+
+      await navigator.clipboard.writeText(details);
+
+      setCopyMessage(
+        text(
+          "Tracking details copied! Save them somewhere private.",
+          "تم نسخ بيانات التتبع! احتفظ بها في مكان خاص."
+        )
+      );
+    } catch {
+      setCopyMessage(
+        text(
+          "Could not copy automatically. Please copy the order number and tracking code manually.",
+          "تعذر النسخ تلقائياً. يرجى نسخ رقم الطلب ورمز التتبع يدوياً."
+        )
+      );
+    }
   };
 
   if (loading) {
     return (
       <main className="order-success-page">
         <div className="order-success-card">
-          <p>
-            {t("orderSuccess.loading")}
-          </p>
+          <p>{t("orderSuccess.loading")}</p>
         </div>
       </main>
     );
@@ -121,9 +162,7 @@ function OrderSuccessPage() {
       <main className="order-success-page">
         <div className="order-success-card">
           <h1>
-            {t(
-              "orderSuccess.unavailableTitle"
-            )}
+            {t("orderSuccess.unavailableTitle")}
           </h1>
 
           <p className="order-success-message">
@@ -134,9 +173,7 @@ function OrderSuccessPage() {
             to="/"
             className="continue-shopping-btn"
           >
-            {t(
-              "common.continueShopping"
-            )}
+            {t("common.continueShopping")}
           </Link>
         </div>
       </main>
@@ -147,28 +184,18 @@ function OrderSuccessPage() {
     <main className="order-success-page">
       <div className="order-success-card">
         {/* Confirmation heading */}
-        <div className="success-icon">
-          ✓
-        </div>
+        <div className="success-icon">✓</div>
 
         <p className="section-eyebrow">
-          {t(
-            "orderSuccess.confirmedEyebrow"
-          )}
+          {t("orderSuccess.confirmedEyebrow")}
         </p>
 
-        <h1>
-          {t("orderSuccess.thankYou")}
-        </h1>
+        <h1>{t("orderSuccess.thankYou")}</h1>
 
         <p className="order-success-message">
-          {t(
-            "orderSuccess.successMessage",
-            {
-              name:
-                order.customer.fullName,
-            }
-          )}
+          {t("orderSuccess.successMessage", {
+            name: order.customer.fullName,
+          })}
         </p>
 
         {/* Order number */}
@@ -177,7 +204,11 @@ function OrderSuccessPage() {
             {t("orderSuccess.orderId")}
           </span>
 
-          <strong>
+          <strong
+            style={{
+              overflowWrap: "anywhere",
+            }}
+          >
             {order._id}
           </strong>
         </div>
@@ -186,9 +217,7 @@ function OrderSuccessPage() {
         <div className="order-success-details">
           <div className="summary-row">
             <span>
-              {t(
-                "orderSuccess.orderStatus"
-              )}
+              {t("orderSuccess.orderStatus")}
             </span>
 
             <strong>
@@ -198,27 +227,19 @@ function OrderSuccessPage() {
 
           <div className="summary-row">
             <span>
-              {t(
-                "orderSuccess.paymentMethod"
-              )}
+              {t("orderSuccess.paymentMethod")}
             </span>
 
             <strong>
               {order.paymentMethod === "cod"
-                ? t(
-                    "orderSuccess.cashOnDelivery"
-                  )
-                : t(
-                    "orderSuccess.onlinePayment"
-                  )}
+                ? t("orderSuccess.cashOnDelivery")
+                : t("orderSuccess.onlinePayment")}
             </strong>
           </div>
 
           <div className="summary-row">
             <span>
-              {t(
-                "orderSuccess.deliveryArea"
-              )}
+              {t("orderSuccess.deliveryArea")}
             </span>
 
             <strong>
@@ -230,79 +251,55 @@ function OrderSuccessPage() {
         {/* Ordered products */}
         <div className="order-success-items">
           <h2>
-            {t(
-              "orderSuccess.orderItems"
-            )}
+            {t("orderSuccess.orderItems")}
           </h2>
 
-          {order.items.map(
-            (item, index) => (
-              <div
-                className="checkout-product"
-                key={`${item.product}-${index}`}
-              >
-                <div>
-                  <strong>
-                    {item.name}
-                  </strong>
+          {order.items.map((item, index) => (
+            <div
+              className="checkout-product"
+              key={`${item.product}-${index}`}
+            >
+              <div>
+                <strong>{item.name}</strong>
 
-                  <p>
-                    {t(
-                      "orderSuccess.quantityShort"
-                    )}
-                    : {item.quantity}
-                  </p>
-                </div>
-
-                <span>
-                  {formatPrice(
-                    Number(item.price) *
-                      Number(
-                        item.quantity
-                      )
-                  )}
-                </span>
+                <p>
+                  {t("orderSuccess.quantityShort")}
+                  : {item.quantity}
+                </p>
               </div>
-            )
-          )}
+
+              <span>
+                {formatPrice(
+                  Number(item.price) *
+                    Number(item.quantity)
+                )}
+              </span>
+            </div>
+          ))}
         </div>
 
         {/* Order totals */}
         <div className="summary-row">
           <span>
-            {t(
-              "orderSuccess.subtotal"
-            )}
+            {t("orderSuccess.subtotal")}
           </span>
 
           <strong>
-            {formatPrice(
-              order.subtotal
-            )}
+            {formatPrice(order.subtotal)}
           </strong>
         </div>
 
         <div className="summary-row">
           <span>
-            {t(
-              "orderSuccess.delivery"
-            )}
+            {t("orderSuccess.delivery")}
           </span>
 
           <strong>
-            {Number(
-              order.deliveryFee
-            ) === 0
-              ? t(
-                  "orderSuccess.freeDelivery",
-                  {
-                    price:
-                      formatPrice(0),
-                  }
-                )
-              : formatPrice(
-                  order.deliveryFee
-                )}
+            {Number(order.deliveryFee) === 0
+              ? t("orderSuccess.freeDelivery", {
+                  price: formatPrice(0),
+                })
+              : formatPrice(order.deliveryFee)}
           </strong>
         </div>
 
@@ -316,19 +313,199 @@ function OrderSuccessPage() {
           </strong>
         </div>
 
+        {/* Customer order tracking details */}
+        {trackingCode && (
+          <section
+            aria-label={text(
+              "Order tracking details",
+              "بيانات تتبع الطلب"
+            )}
+            style={{
+              marginTop: "28px",
+              marginBottom: "24px",
+              padding: "20px",
+              border: "1px solid #99f6e4",
+              borderRadius: "12px",
+              backgroundColor: "#f0fdfa",
+            }}
+          >
+            <h2
+              style={{
+                marginTop: 0,
+                marginBottom: "10px",
+                color: "#115e59",
+                fontSize: "20px",
+              }}
+            >
+              📦{" "}
+              {text(
+                "Track Your Order",
+                "تتبع طلبك"
+              )}
+            </h2>
+
+            <p
+              style={{
+                color: "#134e4a",
+                fontSize: "14px",
+                lineHeight: 1.7,
+                marginBottom: "18px",
+              }}
+            >
+              {text(
+                "Save your order number and private tracking code. You'll need both to check your order status later.",
+                "احفظ رقم الطلب ورمز التتبع الخاص بك. ستحتاج إليهما للتحقق من حالة طلبك لاحقاً."
+              )}
+            </p>
+
+            <div
+              style={{
+                marginBottom: "16px",
+              }}
+            >
+              <label
+                htmlFor="tracking-order-number"
+                style={{
+                  display: "block",
+                  fontWeight: "600",
+                  marginBottom: "6px",
+                  color: "#134e4a",
+                }}
+              >
+                {text(
+                  "Order Number",
+                  "رقم الطلب"
+                )}
+              </label>
+
+              <input
+                id="tracking-order-number"
+                type="text"
+                readOnly
+                value={order._id}
+                dir="ltr"
+                onFocus={(event) =>
+                  event.target.select()
+                }
+                style={{
+                  boxSizing: "border-box",
+                  width: "100%",
+                  padding: "12px",
+                  background: "#ffffff",
+                  border: "1px solid #99f6e4",
+                  borderRadius: "8px",
+                  color: "#111827",
+                  fontSize: "13px",
+                }}
+              />
+            </div>
+
+            <div
+              style={{
+                marginBottom: "18px",
+              }}
+            >
+              <label
+                htmlFor="private-tracking-code"
+                style={{
+                  display: "block",
+                  fontWeight: "600",
+                  marginBottom: "6px",
+                  color: "#134e4a",
+                }}
+              >
+                {text(
+                  "Private Tracking Code",
+                  "رمز التتبع الخاص"
+                )}
+              </label>
+
+              <textarea
+                id="private-tracking-code"
+                readOnly
+                value={trackingCode}
+                rows={2}
+                dir="ltr"
+                onFocus={(event) =>
+                  event.target.select()
+                }
+                style={{
+                  boxSizing: "border-box",
+                  width: "100%",
+                  padding: "12px",
+                  background: "#ffffff",
+                  border: "1px solid #99f6e4",
+                  borderRadius: "8px",
+                  color: "#111827",
+                  fontSize: "13px",
+                  overflowWrap: "anywhere",
+                  resize: "none",
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyTrackingDetails}
+              style={{
+                width: "100%",
+                padding: "13px 16px",
+                backgroundColor: "#0f766e",
+                border: "none",
+                borderRadius: "8px",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: "600",
+                cursor: "pointer",
+              }}
+            >
+              📋{" "}
+              {text(
+                "Copy Tracking Details",
+                "نسخ بيانات التتبع"
+              )}
+            </button>
+
+            {copyMessage && (
+              <p
+                role="status"
+                style={{
+                  marginTop: "12px",
+                  color: "#115e59",
+                  fontSize: "13px",
+                }}
+              >
+                {copyMessage}
+              </p>
+            )}
+
+            <p
+              style={{
+                marginTop: "14px",
+                marginBottom: 0,
+                fontSize: "12px",
+                lineHeight: 1.6,
+                color: "#115e59",
+              }}
+            >
+              🔒{" "}
+              {text(
+                "Keep this code private. It cannot be recovered from this page after your browser session ends.",
+                "احتفظ بهذا الرمز بشكل خاص. لا يمكن استرجاعه من هذه الصفحة بعد انتهاء جلسة المتصفح."
+              )}
+            </p>
+          </section>
+        )}
+
         <p className="order-success-note">
-          {t(
-            "orderSuccess.referenceNote"
-          )}
+          {t("orderSuccess.referenceNote")}
         </p>
 
         <Link
           to="/"
           className="continue-shopping-btn"
         >
-          {t(
-            "common.continueShopping"
-          )}
+          {t("common.continueShopping")}
         </Link>
       </div>
     </main>

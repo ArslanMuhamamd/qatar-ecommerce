@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -15,8 +16,7 @@ function Header() {
 
   const navigate = useNavigate();
 
-  const isArabic =
-    i18n.resolvedLanguage === "ar";
+  const isArabic = i18n.resolvedLanguage === "ar";
 
   const handleLanguageChange = () => {
     i18n.changeLanguage(
@@ -86,6 +86,7 @@ function Header() {
           </form>
 
           <div className="header-actions">
+            {/* Language switcher */}
             <button
               type="button"
               onClick={handleLanguageChange}
@@ -102,20 +103,39 @@ function Header() {
               {t("header.switchLanguage")}
             </button>
 
+            {/* Account */}
             <span>
               {t("header.account")}
             </span>
 
+            {/* Customer order tracking */}
+            <Link
+              to="/track-order"
+              aria-label={
+                isArabic
+                  ? "تتبع الطلب"
+                  : "Track Order"
+              }
+            >
+              📦{" "}
+              {isArabic
+                ? "تتبع الطلب"
+                : "Track Order"}
+            </Link>
+
+            {/* Wishlist */}
             <Link to="/wishlist">
               {t("header.wishlist")} (
               {wishlistCount})
             </Link>
 
+            {/* Cart */}
             <Link to="/cart">
               {t("header.cart")} (
               {cartCount})
             </Link>
 
+            {/* Cart notification */}
             {cartNotice && (
               <span
                 className="header-cart-notice"
@@ -128,6 +148,7 @@ function Header() {
         </div>
       </header>
 
+      {/* Category navigation */}
       <nav className="main-nav">
         <div className="nav-container">
           <Link to="/">

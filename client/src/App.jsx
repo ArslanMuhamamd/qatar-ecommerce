@@ -17,6 +17,7 @@ import { useCart } from "./context/CartContext.jsx";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
+import TrackOrderPage from "./pages/TrackOrderPage";
 import AdminOrdersPage from "./pages/AdminOrdersPage";
 import AdminOrderDetailsPage from "./pages/AdminOrderDetailsPage";
 import AdminProductsPage from "./pages/AdminProductsPage";
@@ -914,6 +915,11 @@ function App() {
         <Route
           path="/order-success/:orderId"
           element={<OrderSuccessPage />}
+        />
+
+        <Route
+          path="/track-order"
+          element={<TrackOrderPage />}
         />
 
         <Route
