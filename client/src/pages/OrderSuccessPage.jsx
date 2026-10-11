@@ -118,11 +118,14 @@ function OrderSuccessPage() {
       return;
     }
 
-    const details = [
-      "QatarStore Order Tracking",
-      `Order Number: ${order._id}`,
-      `Tracking Code: ${trackingCode}`,
-    ].join("\n");
+
+      const details = [
+        "QatarStore Order Details",
+        `Order Number: ${order.orderNumber ?? order._id}`,
+        `Private Order Reference: ${order._id}`,
+        `Private Tracking Code: ${trackingCode}`,
+      ].join("\n");
+
 
     try {
       if (!navigator.clipboard?.writeText) {
@@ -217,13 +220,17 @@ function OrderSuccessPage() {
             {t("orderSuccess.orderId")}
           </span>
 
-          <strong
-            style={{
-              overflowWrap: "anywhere",
-            }}
-          >
-            {order._id}
-          </strong>
+
+        <strong
+          style={{
+            overflowWrap: "anywhere",
+            fontSize: order.orderNumber ? "28px" : undefined,
+            letterSpacing: order.orderNumber ? "2px" : undefined,
+          }}
+        >
+          {order.orderNumber ?? order._id}
+        </strong>
+
         </div>
 
         {/* Order details */}
@@ -398,10 +405,12 @@ function OrderSuccessPage() {
                 marginBottom: "18px",
               }}
             >
-              {text(
-                "Save your order number and private tracking code. You'll need both to check your order status later.",
-                "احفظ رقم الطلب ورمز التتبع الخاص بك. ستحتاج إليهما للتحقق من حالة طلبك لاحقاً."
-              )}
+
+            {text(
+              "Use your six-digit order number to track your order. Keep your private order reference and tracking code for verified product reviews.",
+              "استخدم رقم طلبك المكون من ستة أرقام لتتبع طلبك. احتفظ بمرجع الطلب الخاص ورمز التتبع لكتابة مراجعات المنتجات بعد التوصيل."
+            )}
+
             </p>
 
             {/* Order number */}
@@ -420,8 +429,8 @@ function OrderSuccessPage() {
                 }}
               >
                 {text(
-                  "Order Number",
-                  "رقم الطلب"
+                  "Private Order Reference",
+                  "مرجع الطلب الخاص"
                 )}
               </label>
 

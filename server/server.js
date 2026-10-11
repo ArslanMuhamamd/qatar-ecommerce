@@ -15,6 +15,10 @@ dotenv.config();
 connectDB();
 
 const app = express();
+// QatarStore runs behind Render's reverse proxy.
+// Use the nearest proxy when identifying visitors
+// for rate limiting.
+app.set("trust proxy", 1);
 
 // Allow the local frontend and the live website.
 const allowedOrigins = ["http://localhost:5173"];

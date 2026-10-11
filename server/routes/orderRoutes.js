@@ -3,6 +3,10 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 
 import Order from "../models/Order.js";
+import {
+  generateOrderNumber,
+  isOrderNumberCollision,
+} from "../utils/orderNumber.js";
 import Product from "../models/Product.js";
 import Coupon from "../models/Coupon.js";
 import {
@@ -14,6 +18,7 @@ import {
 
 import adminAuth from "../middleware/adminAuth.js";
 import { getDeliveryFee } from "../config/deliveryFees.js";
+import { rateLimit } from "express-rate-limit";
 
 
 const router = express.Router();
@@ -139,6 +144,83 @@ router.get("/delivery-quote", (req, res) => {
   });
 });
 
+
+// Limit attempts to guess six-digit order numbers.
+// This protects the public tracking endpoint only.
+const publicOrderTrackingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    message:
+      "Too many tracking attempts. Please try again later.",
+  },
+});
+
+// PUBLIC: Track an order using its six-digit number.
+// Never return customer details or the private token.
+router.get(
+  "/track/:orderNumber",
+  publicOrderTrackingLimiter,
+  async (req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    try {
+      const { orderNumber } = req.params;
+
+      // Accept exactly six digits.
+      if (!/^[1-9][0-9]{5}$/.test(orderNumber)) {
+        return res.status(400).json({
+          message: "Enter a valid six-digit order number.",
+        });
+      }
+
+      const order = await Order.findOne({
+        orderNumber: Number(orderNumber),
+      })
+        .select(
+          "orderNumber orderStatus statusHistory createdAt"
+        )
+        .lean();
+
+      if (!order) {
+        return res.status(404).json({
+          message: "Order not found.",
+        });
+      }
+
+      // Explicitly build a safe public response.
+      const statusHistory = Array.isArray(
+        order.statusHistory
+      )
+        ? order.statusHistory.map((entry) => ({
+            status: entry.status,
+            changedAt: entry.changedAt,
+          }))
+        : [];
+
+      return res.status(200).json({
+        orderNumber: order.orderNumber,
+        orderStatus: order.orderStatus,
+        createdAt: order.createdAt,
+        statusHistory,
+      });
+    } catch (error) {
+      console.error(
+        "Public order tracking error:",
+        error.message
+      );
+
+      return res.status(500).json({
+        message:
+          "Unable to check order status right now.",
+      });
+    }
+  }
+);
+
+
 // CREATE a new order
 router.post("/", async (req, res) => {
 
@@ -241,6 +323,16 @@ const enteredCouponCode = couponCode.trim();
     .update(confirmationToken)
     .digest("hex");
 
+    // Retry the complete transaction if a six-digit
+// order number is already taken.
+const MAX_ORDER_NUMBER_ATTEMPTS = 5;
+
+for (
+  let attempt = 0;
+  attempt < MAX_ORDER_NUMBER_ATTEMPTS;
+  attempt++
+) {
+  try {
     await session.withTransaction(async () => {
       const products = await Product.find({
         _id: {
@@ -334,9 +426,12 @@ const total = totalCents / 100;
 
 
       const orders = await Order.create(
-        [
-          {
-            customer: {
+  [
+    {
+      // Customer-friendly six-digit order number.
+      orderNumber: generateOrderNumber(),
+
+      customer: {
               fullName: customer.fullName,
               phone: customer.phone,
               email: customer.email || "",
@@ -383,8 +478,27 @@ const total = totalCents / 100;
         }
       );
 
-      createdOrder = orders[0];
+            createdOrder = orders[0];
     });
+
+    // Transaction committed successfully.
+    break;
+  } catch (error) {
+    const canRetry =
+      isOrderNumberCollision(error) &&
+      attempt < MAX_ORDER_NUMBER_ATTEMPTS - 1;
+
+    if (!canRetry) {
+      throw error;
+    }
+
+    // MongoDB has rolled back the transaction.
+    // The next attempt will generate a new number.
+    console.warn(
+      "Order number collision; retrying checkout transaction."
+    );
+  }
+}
 
     // Send only after the order transaction succeeds.
 // The helper handles email errors without affecting checkout.
@@ -473,10 +587,12 @@ router.post("/:id/confirmation", async (req, res) => {
       });
     }
 
-    res.status(200).json({
+res.status(200).json({
   _id: order._id,
+  orderNumber: order.orderNumber ?? null,
 
   customer: {
+
     fullName: order.customer.fullName,
   },
 

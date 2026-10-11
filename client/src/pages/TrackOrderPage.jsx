@@ -169,7 +169,9 @@ function OrderTimeline({ order, isArabic }) {
         }}
       >
         {text("Order Number", "رقم الطلب")}:{" "}
-        <span dir="ltr">{order._id}</span>
+        <span dir="ltr">
+  {order.orderNumber ?? order._id}
+</span>
       </p>
 
       {isCancelled && (
@@ -386,6 +388,189 @@ function OrderTimeline({ order, isArabic }) {
     </section>
   );
 }
+
+
+function SixDigitTracker({ isArabic }) {
+  const text = (en, ar) => (isArabic ? ar : en);
+
+  const [number, setNumber] = useState("");
+  const [trackedOrder, setTrackedOrder] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const requestRef = useRef(null);
+
+  useEffect(() => {
+    return () => requestRef.current?.abort();
+  }, []);
+
+  const handleCheck = async (event) => {
+    event.preventDefault();
+
+    requestRef.current?.abort();
+    setTrackedOrder(null);
+    setError("");
+
+    const value = number.trim();
+
+    if (!/^[1-9][0-9]{5}$/.test(value)) {
+      setLoading(false);
+      setError(
+        text(
+          "Enter a valid six-digit order number.",
+          "أدخل رقم طلب صالحاً مكوناً من ستة أرقام."
+        )
+      );
+      return;
+    }
+
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/orders/track/${encodeURIComponent(value)}`,
+        {
+          method: "GET",
+          signal: controller.signal,
+          cache: "no-store",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          response.status === 404
+            ? "not-found"
+            : response.status === 429
+            ? "limited"
+            : "unavailable"
+        );
+      }
+
+      const data = await response.json();
+
+      if (!controller.signal.aborted) {
+        setTrackedOrder(data);
+      }
+    } catch (requestError) {
+      if (controller.signal.aborted) return;
+
+      const messages = {
+        "not-found": text(
+          "Order not found. Please check the number.",
+          "لم يتم العثور على الطلب. تحقق من الرقم."
+        ),
+        limited: text(
+          "Too many attempts. Please try again in 15 minutes.",
+          "محاولات كثيرة جداً. حاول مرة أخرى بعد 15 دقيقة."
+        ),
+        unavailable: text(
+          "Unable to check your order right now.",
+          "تعذر التحقق من طلبك حالياً."
+        ),
+      };
+
+      setError(
+        messages[requestError.message] ||
+          messages.unavailable
+      );
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+    }
+  };
+
+  return (
+    <>
+      <section style={cardStyle}>
+        <h1 style={{ marginTop: 0 }}>
+          📦 {text("Track Your Order", "تتبع طلبك")}
+        </h1>
+
+        <p style={{ color: "#6b7280", lineHeight: 1.7 }}>
+          {text(
+            "Enter your six-digit order number to check your order progress.",
+            "أدخل رقم طلبك المكون من ستة أرقام لمعرفة حالة طلبك."
+          )}
+        </p>
+
+        <form onSubmit={handleCheck}>
+          <label
+            htmlFor="six-digit-order-number"
+            style={labelStyle}
+          >
+            {text("Order Number", "رقم الطلب")}
+          </label>
+
+          <input
+            id="six-digit-order-number"
+            type="text"
+            inputMode="numeric"
+            pattern="[1-9][0-9]{5}"
+            maxLength={6}
+            required
+            dir="ltr"
+            autoComplete="off"
+            placeholder="482716"
+            value={number}
+            onChange={(event) => {
+              requestRef.current?.abort();
+              setNumber(event.target.value);
+              setTrackedOrder(null);
+              setError("");
+              setLoading(false);
+            }}
+            style={{
+              ...fieldStyle,
+              marginBottom: "18px",
+              fontSize: "20px",
+              letterSpacing: "3px",
+              textAlign: "center",
+            }}
+          />
+
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: "100%",
+              padding: "14px",
+              background: "#0f766e",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              fontWeight: 600,
+              cursor: loading ? "wait" : "pointer",
+            }}
+          >
+            {loading
+              ? text("Checking...", "جارٍ التحقق...")
+              : text(
+                  "Check Order Status",
+                  "التحقق من حالة الطلب"
+                )}
+          </button>
+
+          {error && (
+            <p role="alert" style={{ color: "#b91c1c" }}>
+              {error}
+            </p>
+          )}
+        </form>
+      </section>
+
+      {trackedOrder && (
+        <OrderTimeline
+          order={trackedOrder}
+          isArabic={isArabic}
+        />
+      )}
+    </>
+  );
+}
+
 
 function TrackOrderPage() {
   const { i18n } = useTranslation();
@@ -759,6 +944,9 @@ function TrackOrderPage() {
         padding: "0 16px 50px",
       }}
     >
+        {/* Public six-digit order tracking */}
+<SixDigitTracker isArabic={isArabic} />
+
       {/* Secure Order Tracking Form */}
       <section style={cardStyle}>
         <h1 style={{ marginTop: 0 }}>

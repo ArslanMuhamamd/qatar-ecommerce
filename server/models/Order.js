@@ -41,9 +41,23 @@ const orderItemSchema = new mongoose.Schema(
   }
 );
 
+
 const orderSchema = new mongoose.Schema(
   {
+    // Customer-friendly 6-digit order number.
+    // Optional so existing orders remain valid.
+    orderNumber: {
+      type: Number,
+      min: 100000,
+      max: 999999,
+      validate: {
+        validator: Number.isInteger,
+        message: "Order number must be a 6-digit integer",
+      },
+    },
+
     customer: {
+
       fullName: {
         type: String,
         required: true,
@@ -209,6 +223,23 @@ const orderSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+
+// Prevent two orders from receiving the same
+// six-digit number.
+//
+// The partial index allows older orders to
+// remain without an orderNumber.
+orderSchema.index(
+  { orderNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      orderNumber: { $type: "number" },
+    },
+  }
+);
+
 
 const Order = mongoose.model(
   "Order",
