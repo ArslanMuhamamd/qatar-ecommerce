@@ -949,24 +949,26 @@ function TrackOrderPage() {
 
       {/* Secure Order Tracking Form */}
       <section style={cardStyle}>
-        <h1 style={{ marginTop: 0 }}>
-          📦{" "}
-          {text(
-            "Track Your Order",
-            "تتبع طلبك"
-          )}
-        </h1>
 
+        <h2 style={{ marginTop: 0 }}>
+        🔒{" "}
+        {text(
+            "Older Orders & Verified Reviews",
+            "الطلبات السابقة والمراجعات الموثقة"
+        )}
+        </h2>
         <p
           style={{
             color: "#6b7280",
             lineHeight: 1.7,
           }}
         >
-          {text(
-            "Enter the order number and private tracking code you received after checkout.",
-            "أدخل رقم الطلب ورمز التتبع الخاص الذي حصلت عليه بعد إتمام الشراء."
-          )}
+
+        {text(
+        "Use your original 24-character order reference and private tracking code to check older orders or verify purchases for product reviews.",
+        "استخدم مرجع الطلب الأصلي المكون من 24 حرفاً ورمز التتبع الخاص للتحقق من الطلبات السابقة أو إثبات الشراء لكتابة مراجعات المنتجات."
+        )}
+
         </p>
 
         <form onSubmit={handleTrackOrder}>
