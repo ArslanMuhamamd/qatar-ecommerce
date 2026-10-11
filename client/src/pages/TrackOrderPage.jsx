@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000"
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
 const ORDER_STEPS = [
@@ -28,6 +27,366 @@ const STATUS_LABELS = {
   cancelled: ["Cancelled", "ملغي"],
 };
 
+const cardStyle = {
+  background: "#ffffff",
+  border: "1px solid #e5e7eb",
+  borderRadius: "14px",
+  padding: "24px",
+  marginBottom: "24px",
+};
+
+const fieldStyle = {
+  boxSizing: "border-box",
+  display: "block",
+  width: "100%",
+  padding: "12px",
+  border: "1px solid #d1d5db",
+  borderRadius: "8px",
+  background: "#ffffff",
+};
+
+const labelStyle = {
+  display: "block",
+  fontWeight: 600,
+  marginBottom: "8px",
+};
+
+function OrderTimeline({ order, isArabic }) {
+  const text = (en, ar) => (isArabic ? ar : en);
+
+  const statusLabel = (status) =>
+    STATUS_LABELS[status]?.[isArabic ? 1 : 0] ||
+    status;
+
+  const currentStatus = order.orderStatus;
+  const currentIndex = ORDER_STEPS.indexOf(currentStatus);
+  const isCancelled = currentStatus === "cancelled";
+
+  // Use only valid timestamps recorded by the backend.
+  const history = Array.isArray(order.statusHistory)
+    ? order.statusHistory.filter(
+        (entry) =>
+          entry &&
+          STATUS_LABELS[entry.status] &&
+          entry.changedAt &&
+          !Number.isNaN(
+            new Date(entry.changedAt).getTime()
+          )
+      )
+    : [];
+
+  const formatDate = (dateValue) => {
+    if (!dateValue) return null;
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return new Intl.DateTimeFormat(
+      isArabic ? "ar-QA" : "en-QA",
+      {
+        timeZone: "Asia/Qatar",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }
+    ).format(date);
+  };
+
+  const getStatusDate = (status) => {
+    const matching = history
+      .filter((entry) => entry.status === status)
+      .sort(
+        (a, b) =>
+          new Date(b.changedAt).getTime() -
+          new Date(a.changedAt).getTime()
+      );
+
+    if (matching.length > 0) {
+      return formatDate(matching[0].changedAt);
+    }
+
+    // Older orders still have a real creation time.
+    if (status === "pending") {
+      return formatDate(order.createdAt);
+    }
+
+    // Never invent historical status-change dates.
+    return null;
+  };
+
+  // Cancelled orders display recorded events rather
+  // than implying all delivery stages were reached.
+  const cancellationEvents = [...history];
+
+  if (
+    !cancellationEvents.some(
+      (entry) => entry.status === "pending"
+    )
+  ) {
+    cancellationEvents.unshift({
+      status: "pending",
+      changedAt: order.createdAt || null,
+    });
+  }
+
+  if (
+    isCancelled &&
+    !cancellationEvents.some(
+      (entry) => entry.status === "cancelled"
+    )
+  ) {
+    cancellationEvents.push({
+      status: "cancelled",
+      changedAt: null,
+    });
+  }
+
+  cancellationEvents.sort((a, b) => {
+    if (!a.changedAt) return 1;
+    if (!b.changedAt) return -1;
+
+    return (
+      new Date(a.changedAt) -
+      new Date(b.changedAt)
+    );
+  });
+
+  return (
+    <section style={cardStyle} aria-live="polite">
+      <h2 style={{ marginTop: 0 }}>
+        {text("Order Progress", "تقدم الطلب")}
+      </h2>
+
+      <p
+        style={{
+          color: "#6b7280",
+          overflowWrap: "anywhere",
+        }}
+      >
+        {text("Order Number", "رقم الطلب")}:{" "}
+        <span dir="ltr">{order._id}</span>
+      </p>
+
+      {isCancelled && (
+        <p
+          role="status"
+          style={{
+            padding: "14px",
+            background: "#fef2f2",
+            color: "#991b1b",
+            borderRadius: "8px",
+          }}
+        >
+          {text(
+            "This order was cancelled.",
+            "تم إلغاء هذا الطلب."
+          )}
+        </p>
+      )}
+
+      <ol
+        style={{
+          listStyle: "none",
+          padding: 0,
+          margin: "18px 0",
+        }}
+      >
+        {isCancelled
+          ? cancellationEvents.map((entry, index) => {
+              const isCancellation =
+                entry.status === "cancelled";
+
+              const date = formatDate(entry.changedAt);
+
+              return (
+                <li
+                  key={`${entry.status}-${index}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "14px",
+                    padding: "14px 0",
+                    borderBottom:
+                      "1px solid #e5e7eb",
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: "32px",
+                      height: "32px",
+                      flexShrink: 0,
+                      borderRadius: "50%",
+                      display: "grid",
+                      placeItems: "center",
+                      background: isCancellation
+                        ? "#b91c1c"
+                        : "#0f766e",
+                      color: "#ffffff",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {isCancellation ? "×" : "✓"}
+                  </span>
+
+                  <div>
+                    <strong
+                      style={{
+                        color: isCancellation
+                          ? "#991b1b"
+                          : "#115e59",
+                      }}
+                    >
+                      {statusLabel(entry.status)}
+                    </strong>
+
+                    <div
+                      style={{
+                        fontSize: "13px",
+                        color: "#6b7280",
+                        marginTop: "4px",
+                      }}
+                    >
+                      {date ||
+                        text(
+                          "Time not recorded",
+                          "لم يتم تسجيل الوقت"
+                        )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })
+          : ORDER_STEPS.map((status, index) => {
+              const reached =
+                index <= currentIndex;
+
+              const current =
+                index === currentIndex;
+
+              const date = reached
+                ? getStatusDate(status)
+                : null;
+
+              return (
+                <li
+                  key={status}
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "14px",
+                    padding: "14px 0",
+                    borderBottom:
+                      "1px solid #e5e7eb",
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: "32px",
+                      height: "32px",
+                      flexShrink: 0,
+                      borderRadius: "50%",
+                      display: "grid",
+                      placeItems: "center",
+                      background: reached
+                        ? "#0f766e"
+                        : "#e5e7eb",
+                      color: reached
+                        ? "#ffffff"
+                        : "#6b7280",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {reached && !current
+                      ? "✓"
+                      : index + 1}
+                  </span>
+
+                  <div>
+                    <strong
+                      style={{
+                        color: reached
+                          ? "#115e59"
+                          : "#9ca3af",
+                      }}
+                    >
+                      {statusLabel(status)}
+                    </strong>
+
+                    <div
+                      style={{
+                        fontSize: "13px",
+                        color: "#6b7280",
+                        marginTop: "4px",
+                      }}
+                    >
+                      {date ||
+                        (reached
+                          ? text(
+                              "Time not recorded",
+                              "لم يتم تسجيل الوقت"
+                            )
+                          : text(
+                              "Not reached yet",
+                              "لم يتم الوصول إليها بعد"
+                            ))}
+                    </div>
+
+                    {current && (
+                      <div
+                        style={{
+                          color: "#0f766e",
+                          fontSize: "12px",
+                          marginTop: "4px",
+                        }}
+                      >
+                        {text(
+                          "Current status",
+                          "الحالة الحالية"
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+      </ol>
+
+      <p
+        style={{
+          color: "#6b7280",
+          fontSize: "12px",
+          lineHeight: 1.6,
+        }}
+      >
+        {text(
+          "Times are shown in Qatar time. Older status changes may not have recorded timestamps.",
+          "تُعرض الأوقات بتوقيت قطر. قد لا تتوفر أوقات التغييرات السابقة للطلبات القديمة."
+        )}
+      </p>
+
+      <p
+        style={{
+          color: "#6b7280",
+          fontSize: "13px",
+          marginBottom: 0,
+        }}
+      >
+        {text(
+          "Click Check Order Status again to see the latest updates.",
+          "اضغط على التحقق من حالة الطلب مرة أخرى لعرض أحدث التحديثات."
+        )}
+      </p>
+    </section>
+  );
+}
+
 function TrackOrderPage() {
   const { i18n } = useTranslation();
 
@@ -36,17 +395,16 @@ function TrackOrderPage() {
   const text = (en, ar) =>
     isArabic ? ar : en;
 
-  // Existing order tracking state.
+  // Order tracking state.
   const [orderId, setOrderId] = useState("");
-  const [trackingCode, setTrackingCode] = useState("");
-  const [order, setOrder] = useState(null);
+  const [trackingCode, setTrackingCode] =
+    useState("");
 
+  const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const requestController = useRef(null);
-
-  // Product review state.
+  // Verified product reviews.
   const [reviewProductId, setReviewProductId] =
     useState("");
 
@@ -65,12 +423,14 @@ function TrackOrderPage() {
   const [reviewSuccess, setReviewSuccess] =
     useState("");
 
-  const [submittedProductIds, setSubmittedProductIds] =
-    useState([]);
+  const [
+    submittedProductIds,
+    setSubmittedProductIds,
+  ] = useState([]);
 
+  const requestController = useRef(null);
   const reviewController = useRef(null);
 
-  // Cancel outstanding requests if the page closes.
   useEffect(() => {
     return () => {
       requestController.current?.abort();
@@ -90,6 +450,17 @@ function TrackOrderPage() {
     setSubmittedProductIds([]);
   };
 
+  const clearVerifiedOrder = () => {
+    requestController.current?.abort();
+    reviewController.current?.abort();
+
+    setOrder(null);
+    setError("");
+    setLoading(false);
+
+    resetReviewForm();
+  };
+
   const handleTrackOrder = async (event) => {
     event.preventDefault();
 
@@ -101,18 +472,22 @@ function TrackOrderPage() {
     resetReviewForm();
 
     const cleanOrderId = orderId.trim();
-    const cleanTrackingCode = trackingCode.trim();
+    const cleanTrackingCode =
+      trackingCode.trim();
 
     if (
       !/^[0-9a-fA-F]{24}$/.test(cleanOrderId) ||
       !/^[0-9a-fA-F]{64}$/.test(cleanTrackingCode)
     ) {
+      setLoading(false);
+
       setError(
         text(
           "Please enter a valid order number and tracking code.",
           "يرجى إدخال رقم طلب ورمز تتبع صالحين."
         )
       );
+
       return;
     }
 
@@ -122,6 +497,7 @@ function TrackOrderPage() {
     setLoading(true);
 
     try {
+      // Keep the existing private-token-protected API.
       const response = await fetch(
         `${API_URL}/api/orders/${encodeURIComponent(
           cleanOrderId
@@ -141,9 +517,7 @@ function TrackOrderPage() {
 
       if (!response.ok) {
         throw new Error(
-          response.status === 401 ||
-          response.status === 400 ||
-          response.status === 404
+          [400, 401, 404].includes(response.status)
             ? "invalid"
             : "unavailable"
         );
@@ -154,10 +528,10 @@ function TrackOrderPage() {
       if (!controller.signal.aborted) {
         setOrder(data);
 
-        // Select the first purchased product for reviews.
+        // Reviews are available after delivery only.
         if (
           data.orderStatus === "delivered" &&
-          data.items?.length > 0
+          data.items?.length
         ) {
           setReviewProductId(
             String(data.items[0].product)
@@ -196,7 +570,7 @@ function TrackOrderPage() {
       return;
     }
 
-    const cleanComment = reviewComment.trim();
+    const comment = reviewComment.trim();
 
     setReviewError("");
     setReviewSuccess("");
@@ -208,12 +582,21 @@ function TrackOrderPage() {
           "يرجى اختيار منتج."
         )
       );
+
       return;
     }
 
     if (
-      cleanComment.length < 10 ||
-      cleanComment.length > 1000
+      submittedProductIds.includes(
+        reviewProductId
+      )
+    ) {
+      return;
+    }
+
+    if (
+      comment.length < 10 ||
+      comment.length > 1000
     ) {
       setReviewError(
         text(
@@ -221,13 +604,13 @@ function TrackOrderPage() {
           "يجب أن تحتوي المراجعة على 10 إلى 1000 حرف."
         )
       );
+
       return;
     }
 
-    // The backend also validates the order,
-    // private code, purchased product and rating.
     const cleanOrderId = orderId.trim();
-    const cleanTrackingCode = trackingCode.trim();
+    const cleanTrackingCode =
+      trackingCode.trim();
 
     if (
       !/^[0-9a-fA-F]{24}$/.test(cleanOrderId) ||
@@ -239,6 +622,7 @@ function TrackOrderPage() {
           "يرجى التحقق من طلبك مرة أخرى."
         )
       );
+
       return;
     }
 
@@ -262,7 +646,7 @@ function TrackOrderPage() {
             productId: reviewProductId,
             confirmationToken: cleanTrackingCode,
             rating: reviewRating,
-            comment: cleanComment,
+            comment,
             language: isArabic ? "ar" : "en",
           }),
           signal: controller.signal,
@@ -287,12 +671,14 @@ function TrackOrderPage() {
       }
 
       if (!controller.signal.aborted) {
-        setSubmittedProductIds((previous) => [
-          ...new Set([
-            ...previous,
-            reviewProductId,
-          ]),
-        ]);
+        setSubmittedProductIds(
+          (previous) => [
+            ...new Set([
+              ...previous,
+              reviewProductId,
+            ]),
+          ]
+        );
 
         setReviewComment("");
 
@@ -310,14 +696,17 @@ function TrackOrderPage() {
             "You've already reviewed this product for this order.",
             "لقد قمت بمراجعة هذا المنتج مسبقاً لهذا الطلب."
           ),
+
           notEligible: text(
             "A verified delivered order containing this product is required.",
             "يجب أن يكون لديك طلب تم توصيله ويحتوي على هذا المنتج."
           ),
+
           invalid: text(
             "Please check your rating and review details.",
             "يرجى التحقق من التقييم وبيانات المراجعة."
           ),
+
           unavailable: text(
             "Could not submit your review. Please try again.",
             "تعذر إرسال المراجعة. يرجى المحاولة مرة أخرى."
@@ -336,26 +725,13 @@ function TrackOrderPage() {
     }
   };
 
-  const currentStatus = order?.orderStatus;
-
-  const currentStepIndex =
-    ORDER_STEPS.indexOf(currentStatus);
-
   const isCancelled =
-    currentStatus === "cancelled";
+    order?.orderStatus === "cancelled";
 
   const isDelivered =
-    currentStatus === "delivered";
+    order?.orderStatus === "delivered";
 
-  const getStatusLabel = (status) => {
-    const labels = STATUS_LABELS[status];
-
-    return labels
-      ? labels[isArabic ? 1 : 0]
-      : status || "";
-  };
-
-  // An order can contain multiple different products.
+  // An order may contain multiple products.
   const reviewableProducts = order
     ? [
         ...new Map(
@@ -383,17 +759,14 @@ function TrackOrderPage() {
         padding: "0 16px 50px",
       }}
     >
-      {/* Order tracking form */}
-      <section
-        style={{
-          padding: "24px",
-          border: "1px solid #e5e7eb",
-          borderRadius: "14px",
-          background: "#ffffff",
-        }}
-      >
+      {/* Secure Order Tracking Form */}
+      <section style={cardStyle}>
         <h1 style={{ marginTop: 0 }}>
-          📦 {text("Track Your Order", "تتبع طلبك")}
+          📦{" "}
+          {text(
+            "Track Your Order",
+            "تتبع طلبك"
+          )}
         </h1>
 
         <p
@@ -411,11 +784,7 @@ function TrackOrderPage() {
         <form onSubmit={handleTrackOrder}>
           <label
             htmlFor="track-order-id"
-            style={{
-              display: "block",
-              fontWeight: "600",
-              marginBottom: "8px",
-            }}
+            style={labelStyle}
           >
             {text("Order Number", "رقم الطلب")}
           </label>
@@ -423,40 +792,24 @@ function TrackOrderPage() {
           <input
             id="track-order-id"
             type="text"
-            value={orderId}
-            onChange={(event) => {
-              requestController.current?.abort();
-              reviewController.current?.abort();
-
-              setOrderId(event.target.value);
-              setOrder(null);
-              setError("");
-              setReviewError("");
-              setReviewSuccess("");
-              setLoading(false);
-              setReviewLoading(false);
-            }}
             required
             dir="ltr"
             autoComplete="off"
             placeholder="24-character order number"
+            value={orderId}
+            onChange={(event) => {
+              setOrderId(event.target.value);
+              clearVerifiedOrder();
+            }}
             style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "12px",
+              ...fieldStyle,
               marginBottom: "20px",
-              border: "1px solid #d1d5db",
-              borderRadius: "8px",
             }}
           />
 
           <label
             htmlFor="track-order-code"
-            style={{
-              display: "block",
-              fontWeight: "600",
-              marginBottom: "8px",
-            }}
+            style={labelStyle}
           >
             {text(
               "Private Tracking Code",
@@ -466,19 +819,6 @@ function TrackOrderPage() {
 
           <textarea
             id="track-order-code"
-            value={trackingCode}
-            onChange={(event) => {
-              requestController.current?.abort();
-              reviewController.current?.abort();
-
-              setTrackingCode(event.target.value);
-              setOrder(null);
-              setError("");
-              setReviewError("");
-              setReviewSuccess("");
-              setLoading(false);
-              setReviewLoading(false);
-            }}
             required
             rows={2}
             dir="ltr"
@@ -487,13 +827,14 @@ function TrackOrderPage() {
               "Paste your tracking code",
               "الصق رمز التتبع"
             )}
+            value={trackingCode}
+            onChange={(event) => {
+              setTrackingCode(event.target.value);
+              clearVerifiedOrder();
+            }}
             style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "12px",
+              ...fieldStyle,
               marginBottom: "20px",
-              border: "1px solid #d1d5db",
-              borderRadius: "8px",
               resize: "vertical",
               overflowWrap: "anywhere",
             }}
@@ -509,14 +850,17 @@ function TrackOrderPage() {
               color: "#ffffff",
               border: "none",
               borderRadius: "8px",
-              fontWeight: "600",
+              fontWeight: 600,
               cursor: loading
                 ? "wait"
                 : "pointer",
             }}
           >
             {loading
-              ? text("Checking...", "جارٍ التحقق...")
+              ? text(
+                  "Checking...",
+                  "جارٍ التحقق..."
+                )
               : text(
                   "Check Order Status",
                   "التحقق من حالة الطلب"
@@ -526,10 +870,7 @@ function TrackOrderPage() {
           {error && (
             <p
               role="alert"
-              style={{
-                color: "#b91c1c",
-                marginTop: "14px",
-              }}
+              style={{ color: "#b91c1c" }}
             >
               {error}
             </p>
@@ -537,165 +878,22 @@ function TrackOrderPage() {
         </form>
       </section>
 
-      {/* Order status results */}
+      {/* New order timeline */}
       {order && (
-        <section
-          aria-live="polite"
-          style={{
-            marginTop: "24px",
-            padding: "24px",
-            border: "1px solid #e5e7eb",
-            borderRadius: "14px",
-            background: "#ffffff",
-          }}
-        >
-          <h2 style={{ marginTop: 0 }}>
-            {text("Order Progress", "تقدم الطلب")}
-          </h2>
-
-          <p
-            style={{
-              color: "#6b7280",
-              overflowWrap: "anywhere",
-            }}
-          >
-            {text("Order Number", "رقم الطلب")}:{" "}
-            <span dir="ltr">{order._id}</span>
-          </p>
-
-          {isCancelled ? (
-            <div
-              role="status"
-              style={{
-                padding: "16px",
-                borderRadius: "8px",
-                background: "#fef2f2",
-                color: "#991b1b",
-              }}
-            >
-              <strong>
-                {getStatusLabel("cancelled")}
-              </strong>
-
-              <p style={{ marginBottom: 0 }}>
-                {text(
-                  "This order was cancelled.",
-                  "تم إلغاء هذا الطلب."
-                )}
-              </p>
-            </div>
-          ) : (
-            <ol
-              style={{
-                listStyle: "none",
-                margin: "24px 0",
-                padding: 0,
-              }}
-            >
-              {ORDER_STEPS.map((status, index) => {
-                const completed =
-                  index < currentStepIndex;
-
-                const current =
-                  index === currentStepIndex;
-
-                const active =
-                  index <= currentStepIndex;
-
-                return (
-                  <li
-                    key={status}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "14px",
-                      padding: "13px 0",
-                      borderBottom:
-                        "1px solid #e5e7eb",
-                    }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        display: "inline-flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        width: "32px",
-                        height: "32px",
-                        flexShrink: 0,
-                        borderRadius: "50%",
-                        background: active
-                          ? "#0f766e"
-                          : "#e5e7eb",
-                        color: active
-                          ? "#ffffff"
-                          : "#6b7280",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {completed ? "✓" : index + 1}
-                    </span>
-
-                    <div>
-                      <strong
-                        style={{
-                          color: active
-                            ? "#115e59"
-                            : "#9ca3af",
-                        }}
-                      >
-                        {getStatusLabel(status)}
-                      </strong>
-
-                      {current && (
-                        <div
-                          style={{
-                            fontSize: "12px",
-                            color: "#0f766e",
-                            marginTop: "3px",
-                          }}
-                        >
-                          {text(
-                            "Current status",
-                            "الحالة الحالية"
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-
-          <p
-            style={{
-              color: "#6b7280",
-              fontSize: "13px",
-            }}
-          >
-            {text(
-              "To see the latest status, click Check Order Status again.",
-              "لعرض أحدث حالة، اضغط على التحقق من حالة الطلب مرة أخرى."
-            )}
-          </p>
-        </section>
+        <OrderTimeline
+          order={order}
+          isArabic={isArabic}
+        />
       )}
 
-      {/* Product Reviews */}
+      {/* Existing verified product reviews */}
       {order && !isCancelled && (
         <section
+          style={cardStyle}
           aria-label={text(
             "Product Reviews",
             "مراجعات المنتجات"
           )}
-          style={{
-            marginTop: "24px",
-            padding: "24px",
-            border: "1px solid #e5e7eb",
-            borderRadius: "14px",
-            background: "#ffffff",
-          }}
         >
           <h2 style={{ marginTop: 0 }}>
             ⭐{" "}
@@ -732,14 +930,9 @@ function TrackOrderPage() {
               </p>
 
               <form onSubmit={handleSubmitReview}>
-                {/* Purchased product selection */}
                 <label
                   htmlFor="review-product"
-                  style={{
-                    display: "block",
-                    fontWeight: "600",
-                    marginBottom: "8px",
-                  }}
+                  style={labelStyle}
                 >
                   {text(
                     "Select Product",
@@ -753,7 +946,9 @@ function TrackOrderPage() {
                   onChange={(event) => {
                     reviewController.current?.abort();
 
-                    setReviewProductId(event.target.value);
+                    setReviewProductId(
+                      event.target.value
+                    );
                     setReviewComment("");
                     setReviewRating(5);
                     setReviewLoading(false);
@@ -762,13 +957,8 @@ function TrackOrderPage() {
                   }}
                   required
                   style={{
-                    boxSizing: "border-box",
-                    width: "100%",
-                    padding: "12px",
+                    ...fieldStyle,
                     marginBottom: "20px",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "8px",
-                    background: "#ffffff",
                   }}
                 >
                   <option value="">
@@ -778,30 +968,26 @@ function TrackOrderPage() {
                     )}
                   </option>
 
-                  {reviewableProducts.map((product) => (
-                    <option
-                      key={product.id}
-                      value={product.id}
-                    >
-                      {product.name}
-                    </option>
-                  ))}
+                  {reviewableProducts.map(
+                    (product) => (
+                      <option
+                        key={product.id}
+                        value={product.id}
+                      >
+                        {product.name}
+                      </option>
+                    )
+                  )}
                 </select>
 
-                {/* Star rating */}
                 <fieldset
                   style={{
-                    border: "none",
+                    border: 0,
                     padding: 0,
                     margin: "0 0 20px",
                   }}
                 >
-                  <legend
-                    style={{
-                      fontWeight: "600",
-                      marginBottom: "8px",
-                    }}
-                  >
+                  <legend style={labelStyle}>
                     {text(
                       "Your Rating",
                       "تقييمك"
@@ -811,69 +997,70 @@ function TrackOrderPage() {
                   <div
                     style={{
                       display: "flex",
-                      flexWrap: "wrap",
                       gap: "8px",
+                      flexWrap: "wrap",
                     }}
                   >
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        disabled={
-                          reviewLoading ||
-                          alreadySubmitted
-                        }
-                        onClick={() => {
-                          setReviewRating(star);
-                          setReviewError("");
-                        }}
-                        aria-label={text(
-                          `${star} ${star === 1 ? "star" : "stars"}`,
-                          `${star} نجوم`
-                        )}
-                        aria-pressed={
-                          reviewRating === star
-                        }
-                        style={{
-                          background: "transparent",
-                          border: "none",
-                          color:
-                            star <= reviewRating
-                              ? "#f59e0b"
-                              : "#d1d5db",
-                          fontSize: "32px",
-                          cursor:
+                    {[1, 2, 3, 4, 5].map(
+                      (star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          disabled={
                             reviewLoading ||
                             alreadySubmitted
-                              ? "not-allowed"
-                              : "pointer",
-                          padding: "4px",
-                        }}
-                      >
-                        ★
-                      </button>
-                    ))}
+                          }
+                          aria-label={text(
+                            `${star} ${
+                              star === 1
+                                ? "star"
+                                : "stars"
+                            }`,
+                            `${star} نجوم`
+                          )}
+                          aria-pressed={
+                            reviewRating === star
+                          }
+                          onClick={() => {
+                            setReviewRating(star);
+                            setReviewError("");
+                          }}
+                          style={{
+                            border: "none",
+                            background: "transparent",
+                            color:
+                              star <= reviewRating
+                                ? "#f59e0b"
+                                : "#d1d5db",
+                            fontSize: "32px",
+                            padding: "4px",
+                            cursor:
+                              reviewLoading ||
+                              alreadySubmitted
+                                ? "not-allowed"
+                                : "pointer",
+                          }}
+                        >
+                          ★
+                        </button>
+                      )
+                    )}
                   </div>
 
                   <p
                     style={{
                       fontSize: "13px",
                       color: "#6b7280",
-                      marginTop: "6px",
+                      margin: "6px 0 0",
                     }}
                   >
                     {reviewRating} / 5
                   </p>
                 </fieldset>
 
-                {/* Written review */}
                 <label
                   htmlFor="review-comment"
-                  style={{
-                    display: "block",
-                    fontWeight: "600",
-                    marginBottom: "8px",
-                  }}
+                  style={labelStyle}
                 >
                   {text(
                     "Your Review",
@@ -883,11 +1070,6 @@ function TrackOrderPage() {
 
                 <textarea
                   id="review-comment"
-                  value={reviewComment}
-                  onChange={(event) => {
-                    setReviewComment(event.target.value);
-                    setReviewError("");
-                  }}
                   required
                   minLength={10}
                   maxLength={1000}
@@ -896,18 +1078,20 @@ function TrackOrderPage() {
                     reviewLoading ||
                     alreadySubmitted
                   }
+                  value={reviewComment}
+                  onChange={(event) => {
+                    setReviewComment(
+                      event.target.value
+                    );
+                    setReviewError("");
+                  }}
                   placeholder={text(
                     "Tell us what you think about this product...",
                     "أخبرنا برأيك في هذا المنتج..."
                   )}
                   style={{
-                    boxSizing: "border-box",
-                    width: "100%",
-                    padding: "12px",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "8px",
+                    ...fieldStyle,
                     resize: "vertical",
-                    marginBottom: "6px",
                   }}
                 />
 
@@ -915,7 +1099,6 @@ function TrackOrderPage() {
                   style={{
                     fontSize: "12px",
                     color: "#6b7280",
-                    margin: "0 0 16px",
                   }}
                 >
                   {reviewComment.length} / 1000
@@ -939,7 +1122,7 @@ function TrackOrderPage() {
                         ? "#9ca3af"
                         : "#0f766e",
                     color: "#ffffff",
-                    fontWeight: "600",
+                    fontWeight: 600,
                     cursor:
                       reviewLoading ||
                       alreadySubmitted
@@ -968,7 +1151,6 @@ function TrackOrderPage() {
                     role="alert"
                     style={{
                       color: "#b91c1c",
-                      marginTop: "14px",
                     }}
                   >
                     {reviewError}
@@ -980,7 +1162,6 @@ function TrackOrderPage() {
                     role="status"
                     style={{
                       color: "#047857",
-                      marginTop: "14px",
                     }}
                   >
                     ✅ {reviewSuccess}
@@ -1006,11 +1187,11 @@ function TrackOrderPage() {
         </section>
       )}
 
-      {/* Continue shopping */}
+      {/* Continue Shopping */}
       <div
         style={{
-          marginTop: "24px",
           textAlign: "center",
+          marginTop: "24px",
         }}
       >
         <Link to="/">

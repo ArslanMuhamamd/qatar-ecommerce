@@ -11,6 +11,184 @@ const API_URL = (
 const formatPrice = (amount) =>
   `QAR ${Number(amount || 0).toFixed(2)}`;
 
+
+const ORDER_STATUS_LABELS = {
+  pending: "Order Placed",
+  confirmed: "Confirmed",
+  preparing: "Preparing",
+  "out-for-delivery": "Out for Delivery",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+function AdminOrderStatusHistory({ order }) {
+  const history = Array.isArray(order.statusHistory)
+    ? order.statusHistory
+        .filter(
+          (entry) =>
+            entry &&
+            ORDER_STATUS_LABELS[entry.status]
+        )
+        .map((entry) => ({
+          status: entry.status,
+          changedAt: entry.changedAt || null,
+          changedBy: entry.changedBy || "",
+        }))
+    : [];
+
+  // Older orders have no saved history.
+  // Their creation date is still available.
+  if (!history.some((entry) => entry.status === "pending")) {
+    history.unshift({
+      status: "pending",
+      changedAt: order.createdAt || null,
+      changedBy: "system",
+    });
+  }
+
+  // Show the current status even for older orders,
+  // without inventing the date it was reached.
+  if (
+    !history.some(
+      (entry) => entry.status === order.orderStatus
+    )
+  ) {
+    history.push({
+      status: order.orderStatus,
+      changedAt: null,
+      changedBy: "",
+    });
+  }
+
+  history.sort((a, b) => {
+    if (!a.changedAt) return 1;
+    if (!b.changedAt) return -1;
+
+    return (
+      new Date(a.changedAt).getTime() -
+      new Date(b.changedAt).getTime()
+    );
+  });
+
+  const formatDate = (value) => {
+    if (!value) return "Time not recorded";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "Time not recorded";
+    }
+
+    return new Intl.DateTimeFormat("en-QA", {
+      timeZone: "Asia/Qatar",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date);
+  };
+
+  return (
+    <section
+      className="admin-detail-card"
+      style={{ marginBottom: "20px" }}
+    >
+      <h2>📦 Order Status History</h2>
+
+      <p
+        style={{
+          color: "#6b7280",
+          fontSize: "13px",
+        }}
+      >
+        Status changes are shown in Qatar time.
+      </p>
+
+      <ol
+        style={{
+          listStyle: "none",
+          padding: 0,
+          margin: "16px 0 0",
+        }}
+      >
+        {history.map((entry, index) => {
+          const cancelled =
+            entry.status === "cancelled";
+
+          return (
+            <li
+              key={`${entry.status}-${index}`}
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "14px",
+                padding: "14px 0",
+                borderBottom:
+                  "1px solid #e5e7eb",
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: "32px",
+                  height: "32px",
+                  flexShrink: 0,
+                  borderRadius: "50%",
+                  display: "grid",
+                  placeItems: "center",
+                  background: cancelled
+                    ? "#b91c1c"
+                    : "#0f766e",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                }}
+              >
+                {cancelled ? "×" : "✓"}
+              </span>
+
+              <div>
+                <strong
+                  style={{
+                    color: cancelled
+                      ? "#991b1b"
+                      : "#115e59",
+                  }}
+                >
+                  {ORDER_STATUS_LABELS[entry.status]}
+                </strong>
+
+                <div
+                  style={{
+                    color: "#6b7280",
+                    fontSize: "13px",
+                    marginTop: "4px",
+                  }}
+                >
+                  {formatDate(entry.changedAt)}
+                </div>
+
+                {entry.changedBy && (
+                  <div
+                    style={{
+                      color: "#6b7280",
+                      fontSize: "12px",
+                      marginTop: "3px",
+                    }}
+                  >
+                    Updated by: {entry.changedBy}
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+
 function AdminOrderDetailsPage() {
   const { orderId } = useParams();
 
@@ -444,6 +622,9 @@ function AdminOrderDetailsPage() {
           )}
         </section>
       </div>
+
+          {/* Recorded order status timeline */}
+<AdminOrderStatusHistory order={order} />
 
       {/* Update order status */}
       <section className="admin-detail-card admin-status-card">

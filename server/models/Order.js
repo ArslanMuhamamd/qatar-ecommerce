@@ -163,6 +163,41 @@ const orderSchema = new mongoose.Schema(
       default: "pending",
     },
 
+
+    // Record when each order status was reached.
+    // Existing orders remain compatible.
+    statusHistory: {
+      type: [
+        {
+          status: {
+            type: String,
+            required: true,
+            enum: [
+              "pending",
+              "confirmed",
+              "preparing",
+              "out-for-delivery",
+              "delivered",
+              "cancelled",
+            ],
+          },
+
+          changedAt: {
+            type: Date,
+            default: Date.now,
+          },
+
+          changedBy: {
+            type: String,
+            enum: ["system", "admin"],
+            default: "system",
+          },
+        },
+      ],
+      default: [],
+    },
+
+
     // Only the hash of the private tracking code
     // is stored. Never return it in normal queries.
     confirmationTokenHash: {

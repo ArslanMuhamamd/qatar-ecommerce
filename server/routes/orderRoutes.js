@@ -15,6 +15,7 @@ import {
 import adminAuth from "../middleware/adminAuth.js";
 import { getDeliveryFee } from "../config/deliveryFees.js";
 
+
 const router = express.Router();
 
 // Notify the store owner after an order is successfully created.
@@ -360,10 +361,21 @@ const total = totalCents / 100;
 
             paymentMethod,
 
+
             paymentStatus: "pending",
             orderStatus: "pending",
 
+            // Record the first event in the order timeline.
+            statusHistory: [
+              {
+                status: "pending",
+                changedAt: new Date(),
+                changedBy: "system",
+              },
+            ],
+
             confirmationTokenHash,
+
           },
         ],
         {
@@ -376,6 +388,10 @@ const total = totalCents / 100;
 
     // Send only after the order transaction succeeds.
 // The helper handles email errors without affecting checkout.
+// Send admin and customer notifications independently.
+// Neither email can undo a successful order.
+// Keep admin order notifications active.
+// Customer emails will be enabled after domain verification.
 await sendNewOrderEmail(createdOrder);
 
     const {
@@ -478,11 +494,24 @@ deliveryFee: order.deliveryFee,
 total: order.total,
 
 
-  paymentMethod: order.paymentMethod,
-  paymentStatus: order.paymentStatus,
-  orderStatus: order.orderStatus,
 
-  createdAt: order.createdAt,
+paymentMethod: order.paymentMethod,
+paymentStatus: order.paymentStatus,
+orderStatus: order.orderStatus,
+
+// Securely return the order's status timeline.
+// This route already requires the private
+// order confirmation token.
+statusHistory: (order.statusHistory || []).map(
+  (entry) => ({
+    status: entry.status,
+    changedAt: entry.changedAt,
+    changedBy: entry.changedBy,
+  })
+),
+
+createdAt: order.createdAt,
+
 });
   } catch (error) {
     res.status(500).json({
@@ -565,9 +594,21 @@ router.patch("/:id/status", adminAuth, async (req, res) => {
       });
     }
 
-    order.orderStatus = orderStatus;
 
-    await order.save();
+    // Record an event only when the status actually changes.
+              // This prevents duplicate timeline entries.
+              if (order.orderStatus !== orderStatus) {
+                order.orderStatus = orderStatus;
+
+                order.statusHistory.push({
+                  status: orderStatus,
+                  changedAt: new Date(),
+                  changedBy: "admin",
+                });
+              }
+
+              await order.save();
+
 
     res.status(200).json({
       message: "Order status updated successfully",
@@ -725,11 +766,26 @@ if (order.coupon) {
   }
 }
 
-order.orderStatus = "cancelled";
 
-await order.save({
-  session,
-});
+    // Record the cancellation in the order timeline.
+    // The history and order status are saved together
+    // inside the existing MongoDB transaction.
+    order.orderStatus = "cancelled";
+
+    if (!Array.isArray(order.statusHistory)) {
+      order.statusHistory = [];
+    }
+
+    order.statusHistory.push({
+      status: "cancelled",
+      changedAt: new Date(),
+      changedBy: "admin",
+    });
+
+    await order.save({
+      session,
+    });
+
 
 
       cancelledOrder = order;
