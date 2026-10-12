@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from "react";
 import {
   Routes,
   Route,
   Link,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -591,6 +591,7 @@ function NotFoundPage() {
 
 function App() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
   // Check which language is currently selected.
@@ -629,6 +630,27 @@ function App() {
     location.pathname.startsWith("/admin");
 
   const handleAddToCart = (product) => {
+    const hasVariants =
+      Array.isArray(product.variants) &&
+      product.variants.length > 0;
+
+    const availableStock = Number(product.stock) || 0;
+
+    const hasAvailableVariant =
+      !hasVariants ||
+      product.variants.some(
+        (variant) => Number(variant.stock) > 0
+      );
+
+    if (availableStock <= 0 || !hasAvailableVariant) {
+      return;
+    }
+
+    if (hasVariants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
     const existingItem = cartItems.find(
       (item) => item._id === product._id
     );
@@ -636,17 +658,16 @@ function App() {
     const quantityInCart =
       Number(existingItem?.quantity) || 0;
 
-    const availableStock =
-      Number(product.stock) || 0;
-
-    if (
-      availableStock <= 0 ||
-      quantityInCart >= availableStock
-    ) {
+    if (quantityInCart >= availableStock) {
       return;
     }
 
-    addToCart(product);
+    const result = addToCart(product);
+
+    if (result === false) {
+      return;
+    }
+
     showCartNotice(t("common.addedToCart"));
   };
 
@@ -769,11 +790,15 @@ function App() {
                             ? product.nameAr
                             : product.name;
 
-                        const existingItem =
-                          cartItems.find(
-                            (item) =>
-                              item._id === product._id
-                          );
+                        const hasVariants =
+                          Array.isArray(product.variants) &&
+                          product.variants.length > 0;
+
+                        const existingItem = !hasVariants
+                          ? cartItems.find(
+                              (item) => item._id === product._id
+                            )
+                          : null;
 
                         const quantityInCart =
                           Number(existingItem?.quantity) || 0;
@@ -781,11 +806,17 @@ function App() {
                         const stock =
                           Number(product.stock) || 0;
 
+                        const hasAvailableVariant =
+                          !hasVariants ||
+                          product.variants.some(
+                            (variant) => Number(variant.stock) > 0
+                          );
+
                         const outOfStock =
-                          stock <= 0;
+                          stock <= 0 || !hasAvailableVariant;
 
                         const maxInCart =
-                          quantityInCart >= stock;
+                          !hasVariants && quantityInCart >= stock;
 
                         return (
                           <div
@@ -823,18 +854,16 @@ function App() {
                                 )}
                               </p>
 
-                              
-                                <Link to={`/products/${product.slug}`}>
-                                  <h3>{productName}</h3>
-                                </Link>
+                              <Link to={`/products/${product.slug}`}>
+                                <h3>{productName}</h3>
+                              </Link>
 
-                                {/* Approved customer ratings */}
-                                <ProductRatingSummary productId={product._id} />
+                              {/* Approved customer ratings */}
+                              <ProductRatingSummary productId={product._id} />
 
-                                <p className="product-brand">
-                                  {product.brand}
-                                </p>
-
+                              <p className="product-brand">
+                                {product.brand}
+                              </p>
 
                               <div className="product-price">
                                 <strong>
@@ -863,9 +892,15 @@ function App() {
                               >
                                 {outOfStock
                                   ? t("common.outOfStock")
-                                  : maxInCart
-                                    ? t("common.maxInCart")
-                                    : t("common.addToCart")}
+                                  : hasVariants
+                                    ? t("common.chooseOptions", {
+                                        defaultValue: isArabic
+                                          ? "اختر الخيارات"
+                                          : "Choose Options",
+                                      })
+                                    : maxInCart
+                                      ? t("common.maxInCart")
+                                      : t("common.addToCart")}
                               </button>
 
                               <button
@@ -983,13 +1018,13 @@ function App() {
         />
 
         <Route
-        path="/admin/reviews"
-        element={
-          <ProtectedAdminRoute>
-            <AdminReviewsPage />
-          </ProtectedAdminRoute>
-        }
-      />
+          path="/admin/reviews"
+          element={
+            <ProtectedAdminRoute>
+              <AdminReviewsPage />
+            </ProtectedAdminRoute>
+          }
+        />
 
         <Route
           path="/admin/orders/:orderId"
@@ -1042,8 +1077,8 @@ function App() {
             <ProtectedAdminRoute>
               <AdminCouponsPage />
             </ProtectedAdminRoute>
-  }
-/>
+          }
+        />
 
         <Route
           path="*"

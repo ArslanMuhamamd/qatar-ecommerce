@@ -31,6 +31,16 @@ function AdminEditProductPage() {
     isActive: true,
   });
 
+  // Keep existing variant IDs when editing products.
+  const [variants, setVariants] = useState([]);
+
+  // Total stock of all size/color combinations.
+  const totalVariantStock = variants.reduce(
+    (total, variant) =>
+      total + (Number(variant.stock) || 0),
+    0
+  );
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -84,13 +94,25 @@ function AdminEditProductPage() {
             brand: data.brand || "",
             category: data.category || "",
             price: data.price ?? "",
-            compareAtPrice:
-              data.compareAtPrice ?? "",
+            compareAtPrice: data.compareAtPrice ?? "",
             stock: data.stock ?? "",
             image: data.images?.[0] || "",
             isFeatured: data.isFeatured ?? false,
             isActive: data.isActive ?? true,
           });
+
+          // FIX: Load variants after a successful fetch.
+          // Preserve MongoDB IDs for existing variants.
+          setVariants(
+            Array.isArray(data.variants)
+              ? data.variants.map((variant) => ({
+                  _id: variant._id,
+                  size: variant.size || "",
+                  color: variant.color || "",
+                  stock: String(variant.stock ?? 0),
+                }))
+              : []
+          );
         }
       } catch (fetchError) {
         if (!controller.signal.aborted) {
@@ -112,6 +134,39 @@ function AdminEditProductPage() {
       controller.abort();
     };
   }, [productId]);
+
+  // Add a new size/color combination.
+  const addVariant = () => {
+    setVariants((current) => [
+      ...current,
+      {
+        clientId: crypto.randomUUID(),
+        size: "",
+        color: "",
+        stock: "0",
+      },
+    ]);
+  };
+
+  // Update one field without changing the variant ID.
+  const updateVariant = (index, field, value) => {
+    setVariants((current) =>
+      current.map((variant, variantIndex) =>
+        variantIndex === index
+          ? { ...variant, [field]: value }
+          : variant
+      )
+    );
+  };
+
+  // Remove a variant from the form.
+  const removeVariant = (index) => {
+    setVariants((current) =>
+      current.filter(
+        (_, variantIndex) => variantIndex !== index
+      )
+    );
+  };
 
   // Update form fields and checkboxes.
   const handleChange = (event) => {
@@ -145,6 +200,50 @@ function AdminEditProductPage() {
         );
       }
 
+      // Prepare variants while preserving existing MongoDB IDs.
+      const preparedVariants = variants.map((variant) => ({
+        ...(variant._id ? { _id: variant._id } : {}),
+        size: variant.size.trim(),
+        color: variant.color.trim(),
+        stock:
+          String(variant.stock).trim() === ""
+            ? NaN
+            : Number(variant.stock),
+      }));
+
+      // Every variant must have a size or color
+      // and a valid whole-number stock quantity.
+      if (
+        preparedVariants.some(
+          (variant) =>
+            (!variant.size && !variant.color) ||
+            !Number.isSafeInteger(variant.stock) ||
+            variant.stock < 0
+        )
+      ) {
+        throw new Error(
+          "Each variant needs a size or color and a valid whole-number stock."
+        );
+      }
+
+      // Prevent duplicate size/color combinations.
+      const combinations = preparedVariants.map(
+        (variant) =>
+          JSON.stringify([
+            variant.size.toLowerCase(),
+            variant.color.toLowerCase(),
+          ])
+      );
+
+      if (
+        new Set(combinations).size !==
+        combinations.length
+      ) {
+        throw new Error(
+          "Duplicate size/color combinations are not allowed."
+        );
+      }
+
       const productData = {
         name: formData.name.trim(),
         nameAr: formData.nameAr.trim(),
@@ -158,10 +257,20 @@ function AdminEditProductPage() {
         compareAtPrice: formData.compareAtPrice
           ? Number(formData.compareAtPrice)
           : 0,
-        stock: Number(formData.stock),
+
+        // For variant products, stock is the sum
+        // of all size/color combinations.
+        stock:
+          preparedVariants.length > 0
+            ? totalVariantStock
+            : Number(formData.stock),
+
+        variants: preparedVariants,
+
         images: formData.image.trim()
           ? [formData.image.trim()]
           : [],
+
         isFeatured: formData.isFeatured,
         isActive: formData.isActive,
       };
@@ -440,11 +549,172 @@ function AdminEditProductPage() {
             type="number"
             min="0"
             step="1"
-            value={formData.stock}
+            value={
+              variants.length > 0
+                ? totalVariantStock
+                : formData.stock
+            }
             onChange={handleChange}
-            required
+            disabled={
+              submitting || variants.length > 0
+            }
+            required={variants.length === 0}
           />
         </div>
+
+        {/* Product sizes and colors */}
+        <section
+          className="form-group form-group-full"
+          style={{
+            padding: "20px",
+            border: "1px solid #d1d5db",
+            borderRadius: "12px",
+          }}
+        >
+          <h2 style={{ marginTop: 0, fontSize: "20px" }}>
+            Sizes & Colors
+          </h2>
+
+          <p
+            style={{
+              color: "#6b7280",
+              lineHeight: 1.6,
+            }}
+          >
+            Optional. Edit existing variants or add
+            new size/color combinations.
+          </p>
+
+          {variants.map((variant, index) => (
+            <div
+              key={variant._id || variant.clientId}
+              style={{
+                padding: "16px",
+                marginBottom: "12px",
+                border: "1px solid #e5e7eb",
+                borderRadius: "10px",
+              }}
+            >
+              <strong>Variant {index + 1}</strong>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(140px, 1fr))",
+                  gap: "12px",
+                  marginTop: "12px",
+                }}
+              >
+                <label>
+                  Size
+
+                  <input
+                    type="text"
+                    maxLength={30}
+                    placeholder="S, M, L, XL..."
+                    value={variant.size}
+                    onChange={(event) =>
+                      updateVariant(
+                        index,
+                        "size",
+                        event.target.value
+                      )
+                    }
+                    disabled={submitting}
+                    style={{ width: "100%" }}
+                  />
+                </label>
+
+                <label>
+                  Color
+
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder="Black, White..."
+                    value={variant.color}
+                    onChange={(event) =>
+                      updateVariant(
+                        index,
+                        "color",
+                        event.target.value
+                      )
+                    }
+                    disabled={submitting}
+                    style={{ width: "100%" }}
+                  />
+                </label>
+
+                <label>
+                  Stock
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={variant.stock}
+                    onChange={(event) =>
+                      updateVariant(
+                        index,
+                        "stock",
+                        event.target.value
+                      )
+                    }
+                    disabled={submitting}
+                    style={{ width: "100%" }}
+                  />
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => removeVariant(index)}
+                disabled={submitting}
+                style={{
+                  marginTop: "14px",
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  border: "1px solid #fecaca",
+                  background: "#fef2f2",
+                  color: "#991b1b",
+                  cursor: "pointer",
+                }}
+              >
+                Remove Variant
+              </button>
+            </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={addVariant}
+            disabled={submitting}
+            style={{
+              padding: "12px 18px",
+              borderRadius: "8px",
+              border: "none",
+              background: "#0f766e",
+              color: "#ffffff",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            + Add Variant
+          </button>
+
+          {variants.length > 0 && (
+            <p
+              style={{
+                marginBottom: 0,
+                fontWeight: 600,
+              }}
+            >
+              Total Variant Stock: {totalVariantStock}
+            </p>
+          )}
+        </section>
 
         {/* Image path */}
         <div className="form-group form-group-full">

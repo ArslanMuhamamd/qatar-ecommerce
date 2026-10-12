@@ -26,6 +26,44 @@ function AdminAddProductPage() {
     isActive: true,
   });
 
+  // Each row represents one size/color combination.
+  const [variants, setVariants] = useState([]);
+
+  const addVariant = () => {
+    setVariants((current) => [
+      ...current,
+      {
+        size: "",
+        color: "",
+        stock: "0",
+      },
+    ]);
+  };
+
+  const updateVariant = (index, field, value) => {
+    setVariants((current) =>
+      current.map((variant, variantIndex) =>
+        variantIndex === index
+          ? { ...variant, [field]: value }
+          : variant
+      )
+    );
+  };
+
+  const removeVariant = (index) => {
+    setVariants((current) =>
+      current.filter(
+        (_, variantIndex) => variantIndex !== index
+      )
+    );
+  };
+
+  const totalVariantStock = variants.reduce(
+    (total, variant) =>
+      total + (Number(variant.stock) || 0),
+    0
+  );
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -57,6 +95,49 @@ function AdminAddProductPage() {
         );
       }
 
+      // Prepare size/color combinations for MongoDB.
+      const preparedVariants = variants.map((variant) => ({
+        size: variant.size.trim(),
+        color: variant.color.trim(),
+        stock:
+          variant.stock.trim() === ""
+            ? NaN
+            : Number(variant.stock),
+      }));
+
+      // Validate variants before sending them.
+      if (
+        preparedVariants.some(
+          (variant) =>
+            (!variant.size && !variant.color) ||
+            !Number.isSafeInteger(variant.stock) ||
+            variant.stock < 0
+        )
+      ) {
+        throw new Error(
+          "Each variant needs a size or color and a valid whole-number stock."
+        );
+      }
+
+      // Prevent duplicate size/color combinations.
+      const combinations = preparedVariants.map(
+        (variant) =>
+          JSON.stringify([
+            variant.size.toLowerCase(),
+            variant.color.toLowerCase(),
+          ])
+      );
+
+      if (
+        new Set(combinations).size !==
+        combinations.length
+      ) {
+        throw new Error(
+          "Duplicate size/color combinations are not allowed."
+        );
+      }
+
+
       // Prepare product information for the backend.
       const productData = {
         name: formData.name.trim(),
@@ -70,7 +151,12 @@ function AdminAddProductPage() {
         compareAtPrice: formData.compareAtPrice
           ? Number(formData.compareAtPrice)
           : 0,
-        stock: Number(formData.stock),
+        stock:
+          preparedVariants.length > 0
+            ? totalVariantStock
+            : Number(formData.stock),
+
+        variants: preparedVariants,
         images: formData.image.trim()
           ? [formData.image.trim()]
           : [],
@@ -318,17 +404,173 @@ function AdminAddProductPage() {
             Stock
           </label>
 
+
           <input
             id="stock"
             name="stock"
             type="number"
             min="0"
             step="1"
-            value={formData.stock}
+            value={
+              variants.length > 0
+                ? totalVariantStock
+                : formData.stock
+            }
             onChange={handleChange}
-            required
+            disabled={variants.length > 0}
+            required={variants.length === 0}
           />
+
         </div>
+
+        {/* Optional product variations */}
+        <section
+          className="form-group form-group-full"
+          style={{
+            padding: "20px",
+            border: "1px solid #d1d5db",
+            borderRadius: "12px",
+          }}
+        >
+          <h2 style={{ marginTop: 0, fontSize: "20px" }}>
+            Sizes & Colors
+          </h2>
+
+          <p style={{ color: "#6b7280", lineHeight: 1.6 }}>
+            Optional. Add a row for each available
+            size and color combination.
+            Products without variants can use
+            the normal Stock field above.
+          </p>
+
+          {variants.map((variant, index) => (
+            <div
+              key={index}
+              style={{
+                padding: "16px",
+                marginBottom: "12px",
+                border: "1px solid #e5e7eb",
+                borderRadius: "10px",
+              }}
+            >
+              <strong>Variant {index + 1}</strong>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(140px, 1fr))",
+                  gap: "12px",
+                  marginTop: "12px",
+                }}
+              >
+                <label>
+                  Size
+                  <input
+                    type="text"
+                    maxLength={30}
+                    placeholder="S, M, L, XL..."
+                    value={variant.size}
+                    onChange={(event) =>
+                      updateVariant(
+                        index,
+                        "size",
+                        event.target.value
+                      )
+                    }
+                    disabled={submitting}
+                    style={{ width: "100%" }}
+                  />
+                </label>
+
+                <label>
+                  Color
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder="Black, White..."
+                    value={variant.color}
+                    onChange={(event) =>
+                      updateVariant(
+                        index,
+                        "color",
+                        event.target.value
+                      )
+                    }
+                    disabled={submitting}
+                    style={{ width: "100%" }}
+                  />
+                </label>
+
+                <label>
+                  Stock
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={variant.stock}
+                    onChange={(event) =>
+                      updateVariant(
+                        index,
+                        "stock",
+                        event.target.value
+                      )
+                    }
+                    disabled={submitting}
+                    style={{ width: "100%" }}
+                  />
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => removeVariant(index)}
+                disabled={submitting}
+                style={{
+                  marginTop: "14px",
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  border: "1px solid #fecaca",
+                  background: "#fef2f2",
+                  color: "#991b1b",
+                  cursor: "pointer",
+                }}
+              >
+                Remove Variant
+              </button>
+            </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={addVariant}
+            disabled={submitting}
+            style={{
+              padding: "12px 18px",
+              borderRadius: "8px",
+              border: "none",
+              background: "#0f766e",
+              color: "#ffffff",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            + Add Variant
+          </button>
+
+          {variants.length > 0 && (
+            <p
+              style={{
+                marginBottom: 0,
+                fontWeight: 600,
+              }}
+            >
+              Total Variant Stock: {totalVariantStock}
+            </p>
+          )}
+        </section>
+
 
         {/* Product image */}
         <div className="form-group form-group-full">

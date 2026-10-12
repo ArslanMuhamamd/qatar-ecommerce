@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useWishlist } from "../context/WishlistContext.jsx";
@@ -12,12 +13,11 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function WishlistPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
 
-  const {
-    wishlistItems,
-    toggleWishlist,
-  } = useWishlist();
+  const { wishlistItems, toggleWishlist } =
+    useWishlist();
 
   const {
     addToCart,
@@ -31,6 +31,8 @@ function WishlistPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const isArabic = i18n.language?.startsWith("ar");
 
   // Check current product prices and availability when
   // Wishlist opens, Refresh is clicked, or the customer
@@ -92,9 +94,7 @@ function WishlistPage() {
     fetchProducts();
 
     const handleVisibilityChange = () => {
-      if (
-        document.visibilityState === "visible"
-      ) {
+      if (document.visibilityState === "visible") {
         fetchProducts();
       }
     };
@@ -114,40 +114,49 @@ function WishlistPage() {
     };
   }, [refreshKey]);
 
-  // Add a product only after checking current stock.
+  // Normal products add directly to the cart.
+  // Variant products open Product Details for
+  // size/color selection before adding.
   const handleAddToCart = (product) => {
     if (loading || error || !product) {
       return;
     }
 
-    const existingItem = cartItems.find(
-      (item) => item._id === product._id
-    );
-
-    const quantityInCart =
-      Number(existingItem?.quantity) || 0;
-
     const availableStock =
       Number(product.stock) || 0;
 
-    if (
-      availableStock <= 0 ||
-      quantityInCart >= availableStock
-    ) {
+    if (availableStock <= 0) {
+      return;
+    }
+
+    const hasVariants =
+      Array.isArray(product.variants) &&
+      product.variants.length > 0;
+
+    if (hasVariants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
+    const quantityInCart = cartItems.reduce(
+      (total, item) =>
+        String(item._id) === String(product._id)
+          ? total + (Number(item.quantity) || 0)
+          : total,
+      0
+    );
+
+    if (quantityInCart >= availableStock) {
       return;
     }
 
     addToCart(product);
 
-    showCartNotice(
-      t("common.addedToCart")
-    );
+    showCartNotice(t("common.addedToCart"));
   };
 
   const handleRefresh = () => {
-    setRefreshKey(
-      (current) => current + 1
-    );
+    setRefreshKey((current) => current + 1);
   };
 
   const getCategoryLabel = (category) =>
@@ -170,9 +179,7 @@ function WishlistPage() {
               {t("wishlist.eyebrow")}
             </p>
 
-            <h1>
-              {t("wishlist.heading")}
-            </h1>
+            <h1>{t("wishlist.heading")}</h1>
 
             <p>
               {wishlistItems.length}{" "}
@@ -189,9 +196,7 @@ function WishlistPage() {
             >
               {loading
                 ? t("wishlist.refreshing")
-                : t(
-                    "wishlist.refreshWishlist"
-                  )}
+                : t("wishlist.refreshWishlist")}
             </button>
           )}
         </div>
@@ -199,23 +204,17 @@ function WishlistPage() {
         {/* Empty wishlist */}
         {wishlistItems.length === 0 ? (
           <div className="wishlist-empty">
-            <p>
-              {t("wishlist.empty")}
-            </p>
+            <p>{t("wishlist.empty")}</p>
 
             <Link to="/products">
-              {t(
-                "wishlist.browseProducts"
-              )}
+              {t("wishlist.browseProducts")}
             </Link>
           </div>
         ) : (
           <>
             {/* Loading state */}
             {loading && (
-              <p>
-                {t("wishlist.checking")}
-              </p>
+              <p>{t("wishlist.checking")}</p>
             )}
 
             {/* API error */}
@@ -231,213 +230,190 @@ function WishlistPage() {
             {/* Saved products */}
             {!loading && (
               <div className="product-grid">
-                {wishlistItems.map(
-                  (savedProduct) => {
-                    const currentProduct =
-                      error
-                        ? null
-                        : activeProducts.find(
-                            (item) =>
-                              item._id ===
-                              savedProduct._id
-                          );
-
-                    const product =
-                      currentProduct ||
-                      savedProduct;
-
-                    const stock =
-                      currentProduct
-                        ? Number(
-                            currentProduct.stock
-                          ) || 0
-                        : 0;
-
-                    const existingItem =
-                      cartItems.find(
+                {wishlistItems.map((savedProduct) => {
+                  // Use current backend information
+                  // instead of potentially stale wishlist data.
+                  const currentProduct = error
+                    ? null
+                    : activeProducts.find(
                         (item) =>
-                          item._id ===
-                          savedProduct._id
+                          String(item._id) ===
+                          String(savedProduct._id)
                       );
 
-                    const quantityInCart =
-                      Number(
-                        existingItem?.quantity
-                      ) || 0;
+                  const product =
+                    currentProduct || savedProduct;
 
-                    const canAddToCart =
-                      !error &&
-                      Boolean(
-                        currentProduct
-                      ) &&
-                      stock > 0 &&
-                      quantityInCart <
-                        stock;
+                  const stock = currentProduct
+                    ? Number(currentProduct.stock) || 0
+                    : 0;
 
-                    const productImage = (
-                      <div className="product-image-wrapper">
-                        {product
-                          .images?.[0] ? (
-                          <img
-                            src={
-                              product
-                                .images[0]
-                            }
-                            alt={
-                              product.name
-                            }
-                            className="product-image"
-                          />
-                        ) : (
-                          <div className="product-image-placeholder">
-                            {t(
-                              "common.productImage"
-                            )}
-                          </div>
-                        )}
-                      </div>
+                  const hasVariants =
+                    Boolean(currentProduct) &&
+                    Array.isArray(
+                      currentProduct.variants
+                    ) &&
+                    currentProduct.variants.length > 0;
+
+                  // Normal products have one cart line.
+                  // Variant products are handled on
+                  // their Product Details page.
+                  const quantityInCart =
+                    cartItems.reduce(
+                      (total, item) =>
+                        String(item._id) ===
+                        String(savedProduct._id)
+                          ? total +
+                            (Number(item.quantity) || 0)
+                          : total,
+                      0
                     );
 
-                    return (
-                      <div
-                        className="product-card"
-                        key={
-                          savedProduct._id
-                        }
-                      >
-                        {/* Product image */}
+                  const maxInCart =
+                    !hasVariants &&
+                    stock > 0 &&
+                    quantityInCart >= stock;
+
+                  const canAddToCart =
+                    !error &&
+                    Boolean(currentProduct) &&
+                    stock > 0 &&
+                    !maxInCart;
+
+                  const productImage = (
+                    <div className="product-image-wrapper">
+                      {product.images?.[0] ? (
+                        <img
+                          src={product.images[0]}
+                          alt={product.name}
+                          className="product-image"
+                        />
+                      ) : (
+                        <div className="product-image-placeholder">
+                          {t("common.productImage")}
+                        </div>
+                      )}
+                    </div>
+                  );
+
+                  return (
+                    <div
+                      className="product-card"
+                      key={savedProduct._id}
+                    >
+                      {/* Product image */}
+                      {currentProduct ? (
+                        <Link
+                          to={`/products/${currentProduct.slug}`}
+                        >
+                          {productImage}
+                        </Link>
+                      ) : (
+                        productImage
+                      )}
+
+                      <div className="product-info">
+                        <p className="product-category">
+                          {getCategoryLabel(
+                            product.category
+                          )}
+                        </p>
+
+                        {/* Product name */}
                         {currentProduct ? (
                           <Link
                             to={`/products/${currentProduct.slug}`}
                           >
-                            {productImage}
+                            <h3>
+                              {currentProduct.name}
+                            </h3>
                           </Link>
                         ) : (
-                          productImage
+                          <h3>
+                            {savedProduct.name}
+                          </h3>
                         )}
 
-                        <div className="product-info">
-                          <p className="product-category">
-                            {getCategoryLabel(
-                              product.category
-                            )}
-                          </p>
+                        <p className="product-brand">
+                          {product.brand}
+                        </p>
 
-                          {/* Product name */}
-                          {currentProduct ? (
-                            <Link
-                              to={`/products/${currentProduct.slug}`}
-                            >
-                              <h3>
-                                {
-                                  currentProduct.name
-                                }
-                              </h3>
-                            </Link>
-                          ) : (
-                            <h3>
-                              {
-                                savedProduct.name
-                              }
-                            </h3>
-                          )}
+                        {/* Verified price and stock */}
+                        {currentProduct ? (
+                          <>
+                            <div className="product-price">
+                              <strong>
+                                {t("common.qar")}{" "}
+                                {Number(
+                                  currentProduct.price
+                                ).toFixed(2)}
+                              </strong>
+                            </div>
 
-                          <p className="product-brand">
-                            {product.brand}
-                          </p>
-
-                          {/* Verified price and stock */}
-                          {currentProduct ? (
-                            <>
-                              <div className="product-price">
-                                <strong>
-                                  {t(
-                                    "common.qar"
-                                  )}{" "}
-                                  {Number(
-                                    currentProduct.price
-                                  ).toFixed(
-                                    2
-                                  )}
-                                </strong>
-                              </div>
-
-                              <p className="wishlist-stock">
-                                {stock > 0
-                                  ? `${stock} ${t(
-                                      "wishlist.inStock"
-                                    )}`
-                                  : t(
-                                      "common.outOfStock"
-                                    )}
-                              </p>
-                            </>
-                          ) : (
-                            <p className="wishlist-unavailable">
-                              {error
-                                ? t(
-                                    "wishlist.availabilityUnknown"
-                                  )
-                                : t(
-                                    "common.unavailable"
-                                  )}
+                            <p className="wishlist-stock">
+                              {stock > 0
+                                ? `${stock} ${t(
+                                    "wishlist.inStock"
+                                  )}`
+                                : t("common.outOfStock")}
                             </p>
-                          )}
-
-                          {/* Add to Cart */}
-                          <button
-                            type="button"
-                            className="add-cart-btn"
-                            disabled={
-                              !canAddToCart
-                            }
-                            onClick={() =>
-                              handleAddToCart(
-                                currentProduct
-                              )
-                            }
-                          >
+                          </>
+                        ) : (
+                          <p className="wishlist-unavailable">
                             {error
                               ? t(
-                                  "wishlist.availabilityUnknownButton"
+                                  "wishlist.availabilityUnknown"
                                 )
-                              : !currentProduct
-                                ? t(
-                                    "common.unavailable"
-                                  )
-                                : stock <= 0
-                                  ? t(
-                                      "common.outOfStock"
-                                    )
-                                  : quantityInCart >=
-                                      stock
-                                    ? t(
-                                        "common.maxInCart"
-                                      )
-                                    : t(
-                                        "common.addToCart"
-                                      )}
-                          </button>
+                              : t("common.unavailable")}
+                          </p>
+                        )}
 
-                          {/* Remove from Wishlist */}
-                          <button
-                            type="button"
-                            className="wishlist-remove-btn"
-                            onClick={() =>
-                              toggleWishlist(
-                                savedProduct
+                        {/* Add to Cart / Choose Options */}
+                        <button
+                          type="button"
+                          className="add-cart-btn"
+                          disabled={!canAddToCart}
+                          onClick={() =>
+                            handleAddToCart(
+                              currentProduct
+                            )
+                          }
+                        >
+                          {error
+                            ? t(
+                                "wishlist.availabilityUnknownButton"
                               )
-                            }
-                          >
-                            {t(
-                              "wishlist.removeWishlist"
-                            )}
-                          </button>
-                        </div>
+                            : !currentProduct
+                            ? t("common.unavailable")
+                            : stock <= 0
+                            ? t("common.outOfStock")
+                            : maxInCart
+                            ? t("common.maxInCart")
+                            : hasVariants
+                            ? t("common.chooseOptions", {
+                                defaultValue: isArabic
+                                  ? "اختر الخيارات"
+                                  : "Choose Options",
+                              })
+                            : t("common.addToCart")}
+                        </button>
+
+                        {/* Remove from Wishlist */}
+                        <button
+                          type="button"
+                          className="wishlist-remove-btn"
+                          onClick={() =>
+                            toggleWishlist(
+                              savedProduct
+                            )
+                          }
+                        >
+                          {t("wishlist.removeWishlist")}
+                        </button>
                       </div>
-                    );
-                  }
-                )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </>

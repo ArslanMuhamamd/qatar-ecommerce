@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import {
   Link,
+  useNavigate,
   useSearchParams,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -155,6 +156,7 @@ function isCloseMatch(query, candidate) {
 
 function SearchResultsPage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();
 
@@ -304,22 +306,43 @@ function SearchResultsPage() {
       ? exactMatches
       : closestMatches;
 
-  // Add to Cart without exceeding stock.
+  // Normal products go directly into the cart.
+  // Variant products open Product Details first.
   const handleAddToCart = (product) => {
-    const existingItem = cartItems.find(
-      (item) => item._id === product._id
-    );
-
-    const quantityInCart =
-      Number(existingItem?.quantity) || 0;
-
     const availableStock =
       Number(product.stock) || 0;
 
-    if (
-      availableStock <= 0 ||
-      quantityInCart >= availableStock
-    ) {
+    if (availableStock <= 0) {
+      setCartFeedback({
+        productId: product._id,
+        message: t("common.outOfStock"),
+        type: "warning",
+      });
+
+      return;
+    }
+
+    const hasVariants =
+      Array.isArray(product.variants) &&
+      product.variants.length > 0;
+
+    if (hasVariants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
+    // Normal products use one cart item.
+    // Sum quantities defensively in case of
+    // older cart data containing duplicate lines.
+    const quantityInCart = cartItems.reduce(
+      (total, item) =>
+        String(item._id) === String(product._id)
+          ? total + (Number(item.quantity) || 0)
+          : total,
+      0
+    );
+
+    if (quantityInCart >= availableStock) {
       setCartFeedback({
         productId: product._id,
         message: t("search.maxStockReached"),
@@ -399,8 +422,7 @@ function SearchResultsPage() {
                   query,
                 })
               : t("search.resultsFor", {
-                  count:
-                    matchingProducts.length,
+                  count: matchingProducts.length,
                   query,
                 })}
           </p>
@@ -410,13 +432,17 @@ function SearchResultsPage() {
           ) : (
             <div className="search-products-grid">
               {matchingProducts.map((product) => {
-                const existingItem = cartItems.find(
-                  (item) =>
-                    item._id === product._id
-                );
+                const hasVariants =
+                  Array.isArray(product.variants) &&
+                  product.variants.length > 0;
 
-                const quantityInCart =
-                  Number(existingItem?.quantity) || 0;
+                const quantityInCart = cartItems.reduce(
+                  (total, item) =>
+                    String(item._id) === String(product._id)
+                      ? total + (Number(item.quantity) || 0)
+                      : total,
+                  0
+                );
 
                 const stock =
                   Number(product.stock) || 0;
@@ -425,6 +451,8 @@ function SearchResultsPage() {
                   stock <= 0;
 
                 const maxInCart =
+                  !hasVariants &&
+                  !outOfStock &&
                   quantityInCart >= stock;
 
                 const savedToWishlist =
@@ -489,7 +517,7 @@ function SearchResultsPage() {
                       </p>
                     </Link>
 
-                    {/* Add to Cart */}
+                    {/* Add to Cart / Choose Options */}
                     <button
                       type="button"
                       className="search-add-to-cart"
@@ -505,19 +533,26 @@ function SearchResultsPage() {
                         ? t("common.outOfStock")
                         : maxInCart
                         ? t("common.maxInCart")
+                        : hasVariants
+                        ? t("common.chooseOptions", {
+                            defaultValue: isArabic
+                              ? "اختر الخيارات"
+                              : "Choose Options",
+                          })
                         : t("common.addToCart")}
                     </button>
 
                     {/* Cart feedback */}
-                    {cartFeedback?.productId ===
-                      product._id && (
-                      <p
-                        className={`search-cart-feedback ${cartFeedback.type}`}
-                        role="status"
-                      >
-                        {cartFeedback.message}
-                      </p>
-                    )}
+                    {!hasVariants &&
+                      cartFeedback?.productId ===
+                        product._id && (
+                        <p
+                          className={`search-cart-feedback ${cartFeedback.type}`}
+                          role="status"
+                        >
+                          {cartFeedback.message}
+                        </p>
+                      )}
 
                     {/* Wishlist */}
                     <button

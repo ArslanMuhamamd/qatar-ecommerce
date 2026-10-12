@@ -1,30 +1,96 @@
+
 import express from "express";
 import mongoose from "mongoose";
 import crypto from "crypto";
+import { rateLimit } from "express-rate-limit";
 
 import Order from "../models/Order.js";
+import Product from "../models/Product.js";
+import Coupon from "../models/Coupon.js";
 import {
   generateOrderNumber,
   isOrderNumberCollision,
 } from "../utils/orderNumber.js";
-import Product from "../models/Product.js";
-import Coupon from "../models/Coupon.js";
 import {
   validateCouponForSubtotal,
 } from "../utils/couponPricing.js";
 import {
   reserveCouponUsage,
 } from "../utils/couponUsage.js";
-
 import adminAuth from "../middleware/adminAuth.js";
 import { getDeliveryFee } from "../config/deliveryFees.js";
-import { rateLimit } from "express-rate-limit";
-
 
 const router = express.Router();
 
-// Notify the store owner after an order is successfully created.
-// Email failures must never cancel a customer's order.
+function badRequest(message) {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
+}
+
+// Combine duplicate order lines using BOTH the product
+// ID and the selected variant ID.
+function parseRequestedItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw badRequest(
+      "Order must contain at least one product"
+    );
+  }
+
+  const requested = new Map();
+
+  for (const item of items) {
+    const productId = item?.product;
+    const variantId = item?.variantId;
+    const quantity = item?.quantity;
+
+    if (
+      typeof productId !== "string" ||
+      !/^[a-f\d]{24}$/i.test(productId) ||
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1 ||
+      (variantId != null &&
+        (typeof variantId !== "string" ||
+          !/^[a-f\d]{24}$/i.test(variantId)))
+    ) {
+      throw badRequest(
+        "Invalid product, variant, or quantity"
+      );
+    }
+
+    const normalizedProductId =
+      productId.toLowerCase();
+
+    const normalizedVariantId =
+      variantId?.toLowerCase() || null;
+
+    const key =
+      `${normalizedProductId}:` +
+      `${normalizedVariantId || ""}`;
+
+    const existing = requested.get(key);
+
+    const newQuantity =
+      (existing?.quantity || 0) + quantity;
+
+    if (!Number.isSafeInteger(newQuantity)) {
+      throw badRequest(
+        "Requested quantity is too large"
+      );
+    }
+
+    requested.set(key, {
+      productId: normalizedProductId,
+      variantId: normalizedVariantId,
+      quantity: newQuantity,
+    });
+  }
+
+  return [...requested.values()];
+}
+
+// Notify the store owner after an order is created.
+// Email failures must never cancel a successful order.
 async function sendNewOrderEmail(order) {
   const apiKey = process.env.RESEND_API_KEY;
 
@@ -45,11 +111,23 @@ async function sendNewOrderEmail(order) {
       "QatarStore <onboarding@resend.dev>";
 
     const orderItems = order.items.map((item) => {
+      const variant = [
+        item.variantSize,
+        item.variantColor,
+      ]
+        .filter(Boolean)
+        .join(" / ");
+
+      const name = variant
+        ? `${item.name} (${variant})`
+        : item.name;
+
       const itemTotal =
-        Number(item.price) * Number(item.quantity);
+        Number(item.price) *
+        Number(item.quantity);
 
       return (
-        `${item.name} × ${item.quantity}` +
+        `${name} × ${item.quantity}` +
         ` — QAR ${itemTotal.toFixed(2)}`
       );
     });
@@ -66,18 +144,28 @@ async function sendNewOrderEmail(order) {
       "",
       `Customer: ${order.customer.fullName}`,
       `Phone: ${order.customer.phone}`,
-      `Email: ${order.customer.email || "Not provided"}`,
+      `Email: ${
+        order.customer.email || "Not provided"
+      }`,
       "",
       `Delivery Area: ${order.delivery.area}`,
       `Address: ${order.delivery.address}`,
-      `Notes: ${order.delivery.notes || "None"}`,
+      `Notes: ${
+        order.delivery.notes || "None"
+      }`,
       "",
       "Products:",
       ...orderItems,
       "",
-      `Subtotal: QAR ${Number(order.subtotal).toFixed(2)}`,
-      `Delivery Fee: QAR ${Number(order.deliveryFee).toFixed(2)}`,
-      `Total: QAR ${Number(order.total).toFixed(2)}`,
+      `Subtotal: QAR ${Number(
+        order.subtotal
+      ).toFixed(2)}`,
+      `Delivery Fee: QAR ${Number(
+        order.deliveryFee
+      ).toFixed(2)}`,
+      `Total: QAR ${Number(
+        order.total
+      ).toFixed(2)}`,
       "",
       `Payment Method: ${
         order.paymentMethod === "cod"
@@ -95,12 +183,14 @@ async function sendNewOrderEmail(order) {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "Idempotency-Key": `qatarstore-order-${order._id}`,
+          "Idempotency-Key":
+            `qatarstore-order-${order._id}`,
         },
         body: JSON.stringify({
           from: sender,
           to: [recipient],
-          subject: `New QatarStore Order - ${order._id}`,
+          subject:
+            `New QatarStore Order - ${order._id}`,
           text: message,
         }),
         signal: AbortSignal.timeout(5000),
@@ -125,7 +215,7 @@ async function sendNewOrderEmail(order) {
   }
 }
 
-// Public delivery fee quote
+// PUBLIC: Delivery fee quote.
 router.get("/delivery-quote", (req, res) => {
   const { area } = req.query;
 
@@ -133,7 +223,8 @@ router.get("/delivery-quote", (req, res) => {
 
   if (deliveryFee === null) {
     return res.status(400).json({
-      message: "Please select a valid delivery area.",
+      message:
+        "Please select a valid delivery area.",
     });
   }
 
@@ -144,9 +235,7 @@ router.get("/delivery-quote", (req, res) => {
   });
 });
 
-
-// Limit attempts to guess six-digit order numbers.
-// This protects the public tracking endpoint only.
+// Protect public six-digit tracking against guessing.
 const publicOrderTrackingLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -158,8 +247,8 @@ const publicOrderTrackingLimiter = rateLimit({
   },
 });
 
-// PUBLIC: Track an order using its six-digit number.
-// Never return customer details or the private token.
+// PUBLIC: Track by six-digit order number.
+// Never expose customer information or private tokens.
 router.get(
   "/track/:orderNumber",
   publicOrderTrackingLimiter,
@@ -169,10 +258,10 @@ router.get(
     try {
       const { orderNumber } = req.params;
 
-      // Accept exactly six digits.
       if (!/^[1-9][0-9]{5}$/.test(orderNumber)) {
         return res.status(400).json({
-          message: "Enter a valid six-digit order number.",
+          message:
+            "Enter a valid six-digit order number.",
         });
       }
 
@@ -190,7 +279,6 @@ router.get(
         });
       }
 
-      // Explicitly build a safe public response.
       const statusHistory = Array.isArray(
         order.statusHistory
       )
@@ -220,708 +308,1066 @@ router.get(
   }
 );
 
-
-// CREATE a new order
+// CREATE ORDER
+// Product inventory, coupon usage, and order
+// creation are handled in one MongoDB transaction.
 router.post("/", async (req, res) => {
+  // Cash on Delivery only.
+  if (req.body?.paymentMethod !== "cod") {
+    return res.status(400).json({
+      message:
+        "Online Payment is not available yet. Please use Cash on Delivery.",
+    });
+  }
 
-  // Temporarily disable online payment until
-// the payment gateway is integrated.
-if (req.body?.paymentMethod !== "cod") {
-  return res.status(400).json({
-    message:
-      "Online Payment is not available yet. Please use Cash on Delivery.",
-  });
-}
+  const deliveryFee = getDeliveryFee(
+    req.body?.delivery?.area
+  );
 
-const selectedDeliveryFee = getDeliveryFee(
-  req.body?.delivery?.area
-);
+  if (deliveryFee === null) {
+    return res.status(400).json({
+      message:
+        "Please select a valid delivery area.",
+    });
+  }
 
-if (selectedDeliveryFee === null) {
-  return res.status(400).json({
-    message: "Please select a valid delivery area.",
-  });
-}
-  const session = await mongoose.startSession();
+  const {
+    customer,
+    delivery,
+    items,
+    paymentMethod = "cod",
+    couponCode = "",
+  } = req.body;
+
+  if (typeof couponCode !== "string") {
+    return res.status(400).json({
+      message: "Invalid discount code.",
+    });
+  }
+
+  if (
+    !customer?.fullName ||
+    !customer?.phone
+  ) {
+    return res.status(400).json({
+      message:
+        "Customer name and phone number are required",
+    });
+  }
+
+  if (
+    !delivery?.area ||
+    !delivery?.address
+  ) {
+    return res.status(400).json({
+      message:
+        "Delivery area and address are required",
+    });
+  }
+
+  let requestedItems;
 
   try {
-    const {
-  customer,
-  delivery,
-  items,
-  paymentMethod = "cod",
-  couponCode = "",
-} = req.body;
-
-// An empty coupon is allowed.
-// Any supplied coupon must be a string.
-if (typeof couponCode !== "string") {
-  return res.status(400).json({
-    message: "Invalid discount code.",
-  });
-}
-
-const enteredCouponCode = couponCode.trim();
-    // Basic validation
-    if (!customer?.fullName || !customer?.phone) {
-      return res.status(400).json({
-        message:
-          "Customer name and phone number are required",
+    requestedItems = parseRequestedItems(items);
+  } catch (error) {
+    return res
+      .status(error.statusCode || 400)
+      .json({
+        message: error.message,
       });
-    }
+  }
 
-    if (!delivery?.area || !delivery?.address) {
-      return res.status(400).json({
-        message:
-          "Delivery area and address are required",
-      });
-    }
+  const productIds = [
+    ...new Set(
+      requestedItems.map(
+        (item) => item.productId
+      )
+    ),
+  ];
 
-    if (
-      !items ||
-      !Array.isArray(items) ||
-      items.length === 0
-    ) {
-      return res.status(400).json({
-        message:
-          "Order must contain at least one product",
-      });
-    }
+  const enteredCouponCode =
+    couponCode.trim();
 
-    // Combine duplicate products
-    const requestedItems = new Map();
+  // Generate a private confirmation token.
+  const confirmationToken = crypto
+    .randomBytes(32)
+    .toString("hex");
 
-    for (const item of items) {
-      if (
-        !mongoose.Types.ObjectId.isValid(item.product) ||
-        !Number.isInteger(item.quantity) ||
-        item.quantity < 1
-      ) {
-        return res.status(400).json({
-          message: "Invalid product or quantity",
-        });
-      }
-
-      const productId = item.product.toString();
-
-      requestedItems.set(
-        productId,
-        (requestedItems.get(productId) || 0) +
-          item.quantity
-      );
-    }
-
-    const productIds = [...requestedItems.keys()];
-
-    let createdOrder;
-    const confirmationToken =
-  crypto.randomBytes(32).toString("hex");
-
-   const confirmationTokenHash =
-  crypto
+  // Save only its hash in MongoDB.
+  const confirmationTokenHash = crypto
     .createHash("sha256")
     .update(confirmationToken)
     .digest("hex");
 
-    // Retry the complete transaction if a six-digit
-// order number is already taken.
-const MAX_ORDER_NUMBER_ATTEMPTS = 5;
+  let session;
 
-for (
-  let attempt = 0;
-  attempt < MAX_ORDER_NUMBER_ATTEMPTS;
-  attempt++
-) {
   try {
-    await session.withTransaction(async () => {
-      const products = await Product.find({
-        _id: {
-          $in: productIds,
-        },
-        isActive: true,
-      }).session(session);
+    session = await mongoose.startSession();
 
-      if (products.length !== productIds.length) {
-        throw new Error(
-          "One or more products are unavailable"
-        );
-      }
+    let createdOrder;
 
-      const orderItems = [];
-      let subtotal = 0;
+    const MAX_ORDER_NUMBER_ATTEMPTS = 5;
 
-      for (const product of products) {
-        const quantity = requestedItems.get(
-          product._id.toString()
-        );
-
-        if (quantity > product.stock) {
-          throw new Error(
-            `Only ${product.stock} units of ${product.name} are available`
-          );
-        }
-
-        subtotal += product.price * quantity;
-
-        orderItems.push({
-          product: product._id,
-          name: product.name,
-          slug: product.slug,
-          image:
-            product.images &&
-            product.images.length > 0
-              ? product.images[0]
-              : "",
-          price: product.price,
-          quantity,
-        });
-
-        // Reduce stock
-        product.stock -= quantity;
-
-        await product.save({
-          session,
-        });
-      }
-
-
-const deliveryFee = selectedDeliveryFee;
-
-// Work in whole QAR cents to avoid decimal rounding errors.
-const subtotalCents = Math.round(subtotal * 100);
-const deliveryFeeCents = Math.round(deliveryFee * 100);
-
-let appliedCoupon = null;
-let appliedCouponCode = "";
-let discountAmount = 0;
-
-if (enteredCouponCode) {
-  // Validate against product prices calculated on the server.
-  const couponResult = await validateCouponForSubtotal({
-    code: enteredCouponCode,
-    subtotal: subtotalCents / 100,
-    session,
-  });
-
-  // Reserve one coupon use inside this order transaction.
-  // MongoDB rolls this back if order creation fails.
-  await reserveCouponUsage({
-    coupon: couponResult.coupon,
-    session,
-  });
-
-  appliedCoupon = couponResult.coupon._id;
-  appliedCouponCode = couponResult.couponCode;
-  discountAmount = couponResult.discountAmount;
-}
-
-const discountCents = Math.round(
-  discountAmount * 100
-);
-
-const totalCents =
-  subtotalCents - discountCents + deliveryFeeCents;
-
-const total = totalCents / 100;
-
-
-      const orders = await Order.create(
-  [
-    {
-      // Customer-friendly six-digit order number.
-      orderNumber: generateOrderNumber(),
-
-      customer: {
-              fullName: customer.fullName,
-              phone: customer.phone,
-              email: customer.email || "",
-            },
-
-            delivery: {
-              area: delivery.area,
-              address: delivery.address,
-              notes: delivery.notes || "",
-            },
-
-            items: orderItems,
-
-            subtotal: Math.round(subtotal * 100) / 100,
-
-              coupon: appliedCoupon,
-              couponCode: appliedCouponCode,
-              discountAmount,
-
-              deliveryFee,
-              total,
-
-            paymentMethod,
-
-
-            paymentStatus: "pending",
-            orderStatus: "pending",
-
-            // Record the first event in the order timeline.
-            statusHistory: [
-              {
-                status: "pending",
-                changedAt: new Date(),
-                changedBy: "system",
-              },
-            ],
-
-            confirmationTokenHash,
-
-          },
-        ],
-        {
-          session,
-        }
-      );
-
-            createdOrder = orders[0];
-    });
-
-    // Transaction committed successfully.
-    break;
-  } catch (error) {
-    const canRetry =
-      isOrderNumberCollision(error) &&
-      attempt < MAX_ORDER_NUMBER_ATTEMPTS - 1;
-
-    if (!canRetry) {
-      throw error;
-    }
-
-    // MongoDB has rolled back the transaction.
-    // The next attempt will generate a new number.
-    console.warn(
-      "Order number collision; retrying checkout transaction."
-    );
-  }
-}
-
-    // Send only after the order transaction succeeds.
-// The helper handles email errors without affecting checkout.
-// Send admin and customer notifications independently.
-// Neither email can undo a successful order.
-// Keep admin order notifications active.
-// Customer emails will be enabled after domain verification.
-await sendNewOrderEmail(createdOrder);
-
-    const {
-  confirmationTokenHash: _confirmationTokenHash,
-  ...safeOrder
-      } = createdOrder.toObject();
-
-      res.status(201).json({
-        message: "Order created successfully",
-        order: safeOrder,
-        confirmationToken,
-      });
-  } catch (error) {
-        const statusCode =
-        error.statusCode === 400 ||
-        error.message.includes("available") ||
-        error.message.includes("unavailable")
-          ? 400
-          : 500;
-
-    res.status(statusCode).json({
-      message:
-        error.message || "Failed to create order",
-    });
-  } finally {
-    await session.endSession();
-  }
-});
-
-// GET all orders
-// GET all orders - admin only
-router.get("/", adminAuth, async (req, res) => {
-  try {
-    const orders = await Order.find().sort({
-      createdAt: -1,
-    });
-
-    res.status(200).json(orders);
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch orders",
-      error: error.message,
-    });
-  }
-});
-
-// GET customer order confirmation securely
-router.post("/:id/confirmation", async (req, res) => {
-  try {
-    const { confirmationToken } = req.body || {};
-
-    if (
-      !mongoose.Types.ObjectId.isValid(req.params.id)
+    // Retry the full transaction if the generated
+    // six-digit order number already exists.
+    for (
+      let attempt = 0;
+      attempt < MAX_ORDER_NUMBER_ATTEMPTS;
+      attempt++
     ) {
-      return res.status(400).json({
-        message: "Invalid order ID",
-      });
-    }
+      try {
+        await session.withTransaction(
+          async () => {
+            const products =
+              await Product.find({
+                _id: {
+                  $in: productIds,
+                },
+                isActive: true,
+              }).session(session);
 
-    if (!confirmationToken) {
-      return res.status(401).json({
-        message: "Confirmation token is required",
-      });
-    }
+            if (
+              products.length !==
+              productIds.length
+            ) {
+              throw badRequest(
+                "One or more products are unavailable"
+              );
+            }
 
-    const confirmationTokenHash = crypto
-      .createHash("sha256")
-      .update(confirmationToken)
-      .digest("hex");
+            const productsById = new Map(
+              products.map((product) => [
+                product._id.toString(),
+                product,
+              ])
+            );
 
-    const order = await Order.findOne({
-      _id: req.params.id,
-      confirmationTokenHash,
-    });
+            const orderItems = [];
 
-    if (!order) {
-      return res.status(401).json({
-        message: "Invalid order confirmation token",
-      });
-    }
+            let subtotalCents = 0;
 
-res.status(200).json({
-  _id: order._id,
-  orderNumber: order.orderNumber ?? null,
+            // Process every product/variant pair.
+            for (
+              const requested of requestedItems
+            ) {
+              const product =
+                productsById.get(
+                  requested.productId
+                );
 
-  customer: {
+              const variants =
+                product.variants || [];
 
-    fullName: order.customer.fullName,
-  },
+              const hasVariants =
+                variants.length > 0;
 
-  delivery: {
-    area: order.delivery.area,
-  },
+              let selectedVariant = null;
 
-  items: order.items,
+              if (hasVariants) {
+                // A variant product must include
+                // the exact variant ID.
+                if (
+                  !requested.variantId
+                ) {
+                  throw badRequest(
+                    `Please select a size/color option for ${product.name}`
+                  );
+                }
 
+                selectedVariant =
+                  variants.find(
+                    (variant) =>
+                      variant._id.toString() ===
+                      requested.variantId
+                  );
 
-subtotal: order.subtotal,
-couponCode: order.couponCode || "",
-discountAmount: order.discountAmount || 0,
-deliveryFee: order.deliveryFee,
-total: order.total,
-
-
-
-paymentMethod: order.paymentMethod,
-paymentStatus: order.paymentStatus,
-orderStatus: order.orderStatus,
-
-// Securely return the order's status timeline.
-// This route already requires the private
-// order confirmation token.
-statusHistory: (order.statusHistory || []).map(
-  (entry) => ({
-    status: entry.status,
-    changedAt: entry.changedAt,
-    changedBy: entry.changedBy,
-  })
-),
-
-createdAt: order.createdAt,
-
-});
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch order confirmation",
-      error: error.message,
-    });
-  }
-});
-
-// GET one order by ID - admin only
-router.get("/:id", adminAuth, async (req, res) => {
-  try {
-    if (
-      !mongoose.Types.ObjectId.isValid(req.params.id)
-    ) {
-      return res.status(400).json({
-        message: "Invalid order ID",
-      });
-    }
-
-    const order = await Order.findById(
-      req.params.id
-    );
-
-    if (!order) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-
-    res.status(200).json(order);
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch order",
-      error: error.message,
-    });
-  }
-});
-
-
-// UPDATE order status
-// UPDATE order status
-router.patch("/:id/status", adminAuth, async (req, res) => {
-  try {
-    const { orderStatus } = req.body;
-
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        message: "Invalid order ID",
-      });
-    }
-
-    const allowedStatuses = [
-      "pending",
-      "confirmed",
-      "preparing",
-      "out-for-delivery",
-      "delivered",
-    ];
-
-    if (!allowedStatuses.includes(orderStatus)) {
-      return res.status(400).json({
-        message: "Invalid order status",
-      });
-    }
-
-    const order = await Order.findById(req.params.id);
-
-    if (!order) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-    if (order.orderStatus === "cancelled") {
-      return res.status(400).json({
-        message:
-          "Cancelled orders cannot be updated",
-      });
-    }
-
-
-    // Record an event only when the status actually changes.
-              // This prevents duplicate timeline entries.
-              if (order.orderStatus !== orderStatus) {
-                order.orderStatus = orderStatus;
-
-                order.statusHistory.push({
-                  status: orderStatus,
-                  changedAt: new Date(),
-                  changedBy: "admin",
-                });
+                if (!selectedVariant) {
+                  throw badRequest(
+                    `Selected size/color option is unavailable for ${product.name}`
+                  );
+                }
+              } else if (
+                requested.variantId
+              ) {
+                // Prevent arbitrary variant IDs
+                // being accepted for normal products.
+                throw badRequest(
+                  `This product has no size/color options: ${product.name}`
+                );
               }
 
-              await order.save();
+              // Check stock for the exact variant.
+              const stock = hasVariants
+                ? Number(
+                    selectedVariant.stock
+                  )
+                : Number(product.stock);
 
+              if (
+                !Number.isSafeInteger(stock) ||
+                stock <
+                  requested.quantity
+              ) {
+                throw badRequest(
+                  `Only ${Math.max(
+                    0,
+                    stock || 0
+                  )} units of ${product.name} are available`
+                );
+              }
 
-    res.status(200).json({
-      message: "Order status updated successfully",
-      order,
+              // Also verify overall product stock.
+              // This matters when customers order
+              // several variants of one product.
+              if (
+                !Number.isSafeInteger(
+                  product.stock
+                ) ||
+                product.stock <
+                  requested.quantity
+              ) {
+                throw badRequest(
+                  `Not enough total stock for ${product.name}`
+                );
+              }
+
+              // Prices always come from MongoDB,
+              // not from the customer's browser.
+              const unitPriceCents =
+                Math.round(
+                  Number(product.price) *
+                    100
+                );
+
+              subtotalCents +=
+                unitPriceCents *
+                requested.quantity;
+
+              if (
+                !Number.isSafeInteger(
+                  subtotalCents
+                )
+              ) {
+                throw badRequest(
+                  "Order subtotal is too large"
+                );
+              }
+
+              // Save the selected option alongside
+              // the product's name, price, and image.
+              orderItems.push({
+                product: product._id,
+
+                variantId:
+                  selectedVariant?._id ||
+                  null,
+
+                variantSize:
+                  selectedVariant?.size ||
+                  "",
+
+                variantColor:
+                  selectedVariant?.color ||
+                  "",
+
+                name: product.name,
+                slug: product.slug,
+
+                image:
+                  product.images?.[0] ||
+                  "",
+
+                price: product.price,
+                quantity:
+                  requested.quantity,
+              });
+
+              // Deduct from the selected variant.
+              if (selectedVariant) {
+                selectedVariant.stock -=
+                  requested.quantity;
+              }
+
+              // Always deduct from product total.
+              product.stock -=
+                requested.quantity;
+            }
+
+            // Save each changed product once,
+            // inside the same transaction.
+            for (
+              const product of products
+            ) {
+              await product.save({
+                session,
+              });
+            }
+
+            const subtotal =
+              subtotalCents / 100;
+
+            let appliedCoupon = null;
+            let appliedCouponCode = "";
+            let discountAmount = 0;
+
+            if (enteredCouponCode) {
+              const couponResult =
+                await validateCouponForSubtotal({
+                  code:
+                    enteredCouponCode,
+                  subtotal,
+                  session,
+                });
+
+              // Coupon usage is rolled back if
+              // order creation fails.
+              await reserveCouponUsage({
+                coupon:
+                  couponResult.coupon,
+                session,
+              });
+
+              appliedCoupon =
+                couponResult.coupon._id;
+
+              appliedCouponCode =
+                couponResult.couponCode;
+
+              discountAmount =
+                couponResult.discountAmount;
+            }
+
+            const totalCents =
+              subtotalCents -
+              Math.round(
+                discountAmount * 100
+              ) +
+              Math.round(
+                deliveryFee * 100
+              );
+
+            const orders =
+              await Order.create(
+                [
+                  {
+                    orderNumber:
+                      generateOrderNumber(),
+
+                    customer: {
+                      fullName:
+                        customer.fullName,
+                      phone:
+                        customer.phone,
+                      email:
+                        customer.email ||
+                        "",
+                    },
+
+                    delivery: {
+                      area:
+                        delivery.area,
+                      address:
+                        delivery.address,
+                      notes:
+                        delivery.notes ||
+                        "",
+                    },
+
+                    items:
+                      orderItems,
+
+                    subtotal,
+
+                    coupon:
+                      appliedCoupon,
+
+                    couponCode:
+                      appliedCouponCode,
+
+                    discountAmount,
+
+                    deliveryFee,
+
+                    total:
+                      totalCents / 100,
+
+                    paymentMethod,
+
+                    paymentStatus:
+                      "pending",
+
+                    orderStatus:
+                      "pending",
+
+                    statusHistory: [
+                      {
+                        status:
+                          "pending",
+                        changedAt:
+                          new Date(),
+                        changedBy:
+                          "system",
+                      },
+                    ],
+
+                    confirmationTokenHash,
+                  },
+                ],
+                {
+                  session,
+                }
+              );
+
+            createdOrder = orders[0];
+          }
+        );
+
+        // Transaction committed.
+        break;
+      } catch (error) {
+        const canRetry =
+          isOrderNumberCollision(
+            error
+          ) &&
+          attempt <
+            MAX_ORDER_NUMBER_ATTEMPTS -
+              1;
+
+        if (!canRetry) {
+          throw error;
+        }
+
+        console.warn(
+          "Order number collision; retrying checkout transaction."
+        );
+      }
+    }
+
+    // Email is sent only after the order
+    // transaction has committed.
+    await sendNewOrderEmail(
+      createdOrder
+    );
+
+    // Never return the stored token hash.
+    const {
+      confirmationTokenHash: _hidden,
+      ...safeOrder
+    } = createdOrder.toObject();
+
+    return res.status(201).json({
+      message:
+        "Order created successfully",
+      order: safeOrder,
+      confirmationToken,
     });
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to update order status",
-      error: error.message,
-    });
+    const statusCode =
+      error.statusCode || 500;
+
+    if (statusCode === 500) {
+      console.error(
+        "Order creation failed:",
+        error
+      );
+    }
+
+    return res
+      .status(statusCode)
+      .json({
+        message:
+          statusCode === 500
+            ? "Failed to create order"
+            : error.message,
+      });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 });
 
+// GET ALL ORDERS — ADMIN ONLY
+router.get(
+  "/",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const orders =
+        await Order.find().sort({
+          createdAt: -1,
+        });
 
+      return res
+        .status(200)
+        .json(orders);
+    } catch (error) {
+      return res.status(500).json({
+        message:
+          "Failed to fetch orders",
+        error: error.message,
+      });
+    }
+  }
+);
 
-// UPDATE payment status
+// GET PRIVATE CUSTOMER ORDER CONFIRMATION
+router.post(
+  "/:id/confirmation",
+  async (req, res) => {
+    try {
+      const {
+        confirmationToken,
+      } = req.body || {};
+
+      if (
+        !mongoose.Types.ObjectId.isValid(
+          req.params.id
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid order ID",
+        });
+      }
+
+      if (
+        typeof confirmationToken !==
+          "string" ||
+        !/^[a-f0-9]{64}$/.test(
+          confirmationToken
+        )
+      ) {
+        return res.status(401).json({
+          message:
+            "Confirmation token is required",
+        });
+      }
+
+      const confirmationTokenHash =
+        crypto
+          .createHash("sha256")
+          .update(
+            confirmationToken
+          )
+          .digest("hex");
+
+      const order =
+        await Order.findOne({
+          _id:
+            req.params.id,
+          confirmationTokenHash,
+        });
+
+      if (!order) {
+        return res.status(401).json({
+          message:
+            "Invalid order confirmation token",
+        });
+      }
+
+      return res.status(200).json({
+        _id:
+          order._id,
+
+        orderNumber:
+          order.orderNumber ?? null,
+
+        customer: {
+          fullName:
+            order.customer.fullName,
+        },
+
+        delivery: {
+          area:
+            order.delivery.area,
+        },
+
+        items:
+          order.items,
+
+        subtotal:
+          order.subtotal,
+
+        couponCode:
+          order.couponCode || "",
+
+        discountAmount:
+          order.discountAmount ||
+          0,
+
+        deliveryFee:
+          order.deliveryFee,
+
+        total:
+          order.total,
+
+        paymentMethod:
+          order.paymentMethod,
+
+        paymentStatus:
+          order.paymentStatus,
+
+        orderStatus:
+          order.orderStatus,
+
+        statusHistory: (
+          order.statusHistory ||
+          []
+        ).map((entry) => ({
+          status:
+            entry.status,
+          changedAt:
+            entry.changedAt,
+          changedBy:
+            entry.changedBy,
+        })),
+
+        createdAt:
+          order.createdAt,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        message:
+          "Failed to fetch order confirmation",
+        error: error.message,
+      });
+    }
+  }
+);
+
+// GET SINGLE ORDER — ADMIN ONLY
+router.get(
+  "/:id",
+  adminAuth,
+  async (req, res) => {
+    try {
+      if (
+        !mongoose.Types.ObjectId.isValid(
+          req.params.id
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid order ID",
+        });
+      }
+
+      const order =
+        await Order.findById(
+          req.params.id
+        );
+
+      if (!order) {
+        return res.status(404).json({
+          message:
+            "Order not found",
+        });
+      }
+
+      return res
+        .status(200)
+        .json(order);
+    } catch (error) {
+      return res.status(500).json({
+        message:
+          "Failed to fetch order",
+        error: error.message,
+      });
+    }
+  }
+);
+
+// UPDATE ORDER STATUS — ADMIN ONLY
+router.patch(
+  "/:id/status",
+  adminAuth,
+  async (req, res) => {
+    try {
+      const {
+        orderStatus,
+      } = req.body;
+
+      if (
+        !mongoose.Types.ObjectId.isValid(
+          req.params.id
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid order ID",
+        });
+      }
+
+      const allowedStatuses = [
+        "pending",
+        "confirmed",
+        "preparing",
+        "out-for-delivery",
+        "delivered",
+      ];
+
+      if (
+        !allowedStatuses.includes(
+          orderStatus
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid order status",
+        });
+      }
+
+      const order =
+        await Order.findById(
+          req.params.id
+        );
+
+      if (!order) {
+        return res.status(404).json({
+          message:
+            "Order not found",
+        });
+      }
+
+      if (
+        order.orderStatus ===
+        "cancelled"
+      ) {
+        return res.status(400).json({
+          message:
+            "Cancelled orders cannot be updated",
+        });
+      }
+
+      // Record only actual status changes.
+      if (
+        order.orderStatus !==
+        orderStatus
+      ) {
+        order.orderStatus =
+          orderStatus;
+
+        order.statusHistory.push({
+          status:
+            orderStatus,
+          changedAt:
+            new Date(),
+          changedBy:
+            "admin",
+        });
+      }
+
+      await order.save();
+
+      return res.status(200).json({
+        message:
+          "Order status updated successfully",
+        order,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        message:
+          "Failed to update order status",
+        error: error.message,
+      });
+    }
+  }
+);
+
+// UPDATE PAYMENT STATUS — ADMIN ONLY
 router.patch(
   "/:id/payment-status",
   adminAuth,
   async (req, res) => {
-  try {
-    const { paymentStatus } = req.body;
-
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        message: "Invalid order ID",
-      });
-    }
-
-    const allowedStatuses = [
-      "pending",
-      "paid",
-      "failed",
-      "refunded",
-    ];
-
-    if (!allowedStatuses.includes(paymentStatus)) {
-      return res.status(400).json({
-        message: "Invalid payment status",
-      });
-    }
-
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      {
+    try {
+      const {
         paymentStatus,
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+      } = req.body;
 
-    if (!order) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-    res.status(200).json({
-      message: "Payment status updated successfully",
-      order,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to update payment status",
-      error: error.message,
-    });
-  }
-});
-
-
-// CANCEL order and restore product stock
-router.patch("/:id/cancel", adminAuth, async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-    return res.status(400).json({
-      message: "Invalid order ID",
-    });
-  }
-
-  const session = await mongoose.startSession();
-
-  try {
-    let cancelledOrder;
-
-    await session.withTransaction(async () => {
-      const order = await Order.findById(
-        req.params.id
-      ).session(session);
-
-      if (!order) {
-        const error = new Error("Order not found");
-        error.statusCode = 404;
-        throw error;
+      if (
+        !mongoose.Types.ObjectId.isValid(
+          req.params.id
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid order ID",
+        });
       }
 
-      if (order.orderStatus === "cancelled") {
-        const error = new Error(
-          "Order is already cancelled"
-        );
-        error.statusCode = 400;
-        throw error;
+      const allowedStatuses = [
+        "pending",
+        "paid",
+        "failed",
+        "refunded",
+      ];
+
+      if (
+        !allowedStatuses.includes(
+          paymentStatus
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid payment status",
+        });
       }
 
-      if (order.orderStatus === "delivered") {
-        const error = new Error(
-          "Delivered orders cannot be cancelled"
-        );
-        error.statusCode = 400;
-        throw error;
-      }
-
-      // Restore stock for every item
-      for (const item of order.items) {
-        const result = await Product.updateOne(
+      const order =
+        await Order.findByIdAndUpdate(
+          req.params.id,
           {
-            _id: item.product,
+            paymentStatus,
           },
           {
-            $inc: {
-              stock: item.quantity,
-            },
-          },
-          {
-            session,
+            new: true,
+            runValidators: true,
           }
         );
 
-        if (result.matchedCount !== 1) {
-          throw new Error(
-            `Product ${item.name} could not be found`
-          );
-        }
+      if (!order) {
+        return res.status(404).json({
+          message:
+            "Order not found",
+        });
       }
 
-
-// Release the coupon use when cancelling an order
-// that originally redeemed a discount.
-if (order.coupon) {
-  const couponResult = await Coupon.updateOne(
-    {
-      _id: order.coupon,
-      usedCount: { $gt: 0 },
-    },
-    {
-      $inc: { usedCount: -1 },
-    },
-    { session }
-  );
-
-  if (couponResult.modifiedCount !== 1) {
-    throw new Error(
-      "Could not restore coupon usage. Cancellation was not completed."
-    );
+      return res.status(200).json({
+        message:
+          "Payment status updated successfully",
+        order,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        message:
+          "Failed to update payment status",
+        error: error.message,
+      });
+    }
   }
-}
+);
 
-
-    // Record the cancellation in the order timeline.
-    // The history and order status are saved together
-    // inside the existing MongoDB transaction.
-    order.orderStatus = "cancelled";
-
-    if (!Array.isArray(order.statusHistory)) {
-      order.statusHistory = [];
+// CANCEL ORDER — ADMIN ONLY
+// Restore total product stock and selected variant
+// stock within the same MongoDB transaction.
+router.patch(
+  "/:id/cancel",
+  adminAuth,
+  async (req, res) => {
+    if (
+      !mongoose.Types.ObjectId.isValid(
+        req.params.id
+      )
+    ) {
+      return res.status(400).json({
+        message:
+          "Invalid order ID",
+      });
     }
 
-    order.statusHistory.push({
-      status: "cancelled",
-      changedAt: new Date(),
-      changedBy: "admin",
-    });
+    let session;
 
-    await order.save({
-      session,
-    });
+    try {
+      session =
+        await mongoose.startSession();
 
+      let cancelledOrder;
 
+      await session.withTransaction(
+        async () => {
+          const order =
+            await Order.findById(
+              req.params.id
+            ).session(session);
 
-      cancelledOrder = order;
-    });
+          if (!order) {
+            const error =
+              new Error(
+                "Order not found"
+              );
 
-    res.status(200).json({
-      message:
-        "Order cancelled and stock restored successfully",
-      order: cancelledOrder,
-    });
-  } catch (error) {
-    res.status(error.statusCode || 500).json({
-      message:
-        error.message || "Failed to cancel order",
-    });
-  } finally {
-    await session.endSession();
+            error.statusCode = 404;
+            throw error;
+          }
+
+          if (
+            order.orderStatus ===
+            "cancelled"
+          ) {
+            throw badRequest(
+              "Order is already cancelled"
+            );
+          }
+
+          if (
+            order.orderStatus ===
+            "delivered"
+          ) {
+            throw badRequest(
+              "Delivered orders cannot be cancelled"
+            );
+          }
+
+          // Restore every purchased line item.
+          for (
+            const item of order.items
+          ) {
+            if (item.variantId) {
+              // Restore the exact variant and
+              // the total product stock.
+              const result =
+                await Product.updateOne(
+                  {
+                    _id:
+                      item.product,
+
+                    "variants._id":
+                      item.variantId,
+                  },
+                  {
+                    $inc: {
+                      stock:
+                        item.quantity,
+
+                      "variants.$.stock":
+                        item.quantity,
+                    },
+                  },
+                  {
+                    session,
+                  }
+                );
+
+              if (
+                result.matchedCount !==
+                1
+              ) {
+                throw badRequest(
+                  `Cannot restore ${item.name}: its selected variant no longer exists`
+                );
+              }
+            } else {
+              // Legacy product order:
+              // Never restore only total stock if
+              // the product now has variants.
+              const result =
+                await Product.updateOne(
+                  {
+                    _id:
+                      item.product,
+
+                    "variants.0": {
+                      $exists: false,
+                    },
+                  },
+                  {
+                    $inc: {
+                      stock:
+                        item.quantity,
+                    },
+                  },
+                  {
+                    session,
+                  }
+                );
+
+              if (
+                result.matchedCount !==
+                1
+              ) {
+                throw badRequest(
+                  `Cannot restore ${item.name}: product inventory structure has changed`
+                );
+              }
+            }
+          }
+
+          // Restore coupon usage too.
+          if (order.coupon) {
+            const couponResult =
+              await Coupon.updateOne(
+                {
+                  _id:
+                    order.coupon,
+
+                  usedCount: {
+                    $gt: 0,
+                  },
+                },
+                {
+                  $inc: {
+                    usedCount: -1,
+                  },
+                },
+                {
+                  session,
+                }
+              );
+
+            if (
+              couponResult.modifiedCount !==
+              1
+            ) {
+              throw new Error(
+                "Could not restore coupon usage. Cancellation was not completed."
+              );
+            }
+          }
+
+          // Update the order timeline.
+          order.orderStatus =
+            "cancelled";
+
+          if (
+            !Array.isArray(
+              order.statusHistory
+            )
+          ) {
+            order.statusHistory = [];
+          }
+
+          order.statusHistory.push({
+            status:
+              "cancelled",
+            changedAt:
+              new Date(),
+            changedBy:
+              "admin",
+          });
+
+          await order.save({
+            session,
+          });
+
+          cancelledOrder = order;
+        }
+      );
+
+      return res.status(200).json({
+        message:
+          "Order cancelled and stock restored successfully",
+
+        order:
+          cancelledOrder,
+      });
+    } catch (error) {
+      return res
+        .status(
+          error.statusCode ||
+            500
+        )
+        .json({
+          message:
+            error.message ||
+            "Failed to cancel order",
+        });
+    } finally {
+      if (session) {
+        await session.endSession();
+      }
+    }
   }
-});
-
-
+);
 
 export default router;

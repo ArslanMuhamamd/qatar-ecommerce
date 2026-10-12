@@ -1,6 +1,10 @@
 
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import {
+  useParams,
+  Link,
+  useNavigate,
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useCart } from "../context/CartContext.jsx";
@@ -15,6 +19,7 @@ const API_URL = (
 
 function CategoryPage() {
   const { category } = useParams();
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
   const {
@@ -37,22 +42,34 @@ function CategoryPage() {
 
   const isArabic = i18n.language?.startsWith("ar");
 
-  // Add products without exceeding available stock.
+  // Normal products go directly into the cart.
+  // Variant products open Product Details for size/color selection.
   const handleAddToCart = (product) => {
-    const existingItem = cartItems.find(
-      (item) => item._id === product._id
-    );
-
-    const quantityInCart =
-      Number(existingItem?.quantity) || 0;
-
     const availableStock =
       Number(product.stock) || 0;
 
-    if (
-      availableStock <= 0 ||
-      quantityInCart >= availableStock
-    ) {
+    if (availableStock <= 0) {
+      return;
+    }
+
+    const hasVariants =
+      Array.isArray(product.variants) &&
+      product.variants.length > 0;
+
+    if (hasVariants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
+    const quantityInCart = cartItems.reduce(
+      (total, item) =>
+        String(item._id) === String(product._id)
+          ? total + (Number(item.quantity) || 0)
+          : total,
+      0
+    );
+
+    if (quantityInCart >= availableStock) {
       return;
     }
 
@@ -178,13 +195,17 @@ function CategoryPage() {
         {!loading && !error && (
           <div className="product-grid">
             {products.map((product) => {
-              const existingItem = cartItems.find(
-                (item) =>
-                  item._id === product._id
-              );
+              const hasVariants =
+                Array.isArray(product.variants) &&
+                product.variants.length > 0;
 
-              const quantityInCart =
-                Number(existingItem?.quantity) || 0;
+              const quantityInCart = cartItems.reduce(
+                (total, item) =>
+                  String(item._id) === String(product._id)
+                    ? total + (Number(item.quantity) || 0)
+                    : total,
+                0
+              );
 
               const stock =
                 Number(product.stock) || 0;
@@ -192,6 +213,7 @@ function CategoryPage() {
               const outOfStock = stock <= 0;
 
               const maxInCart =
+                !hasVariants &&
                 !outOfStock &&
                 quantityInCart >= stock;
 
@@ -199,6 +221,7 @@ function CategoryPage() {
                 isInWishlist(product._id);
 
               const wasJustAdded =
+                !hasVariants &&
                 addedProductId === product._id;
 
               // Arabic name with English fallback.
@@ -297,7 +320,7 @@ function CategoryPage() {
                           })}
                     </p>
 
-                    {/* Add to Cart */}
+                    {/* Add to Cart / Choose Options */}
                     <button
                       type="button"
                       className="add-cart-btn"
@@ -313,6 +336,12 @@ function CategoryPage() {
                         ? t("common.outOfStock")
                         : maxInCart
                         ? t("common.maxInCart")
+                        : hasVariants
+                        ? t("common.chooseOptions", {
+                            defaultValue: isArabic
+                              ? "اختر الخيارات"
+                              : "Choose Options",
+                          })
                         : t("common.addToCart")}
                     </button>
 

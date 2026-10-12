@@ -2,12 +2,157 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-
 import { useCart } from "../context/CartContext.jsx";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
+
+// Each size/color combination is a separate cart item.
+const getCartItemKey = (item) =>
+  item.variantId
+    ? `${item._id}:${item.variantId}`
+    : item._id;
+
+// Determine availability for the exact selected variant.
+// Products without variants continue using normal stock.
+function getLineAvailability(item, product) {
+  if (!product) {
+    return {
+      selectedVariant: null,
+      variantValid: false,
+      stock: 0,
+    };
+  }
+
+  const variants = Array.isArray(product.variants)
+    ? product.variants
+    : [];
+
+  const selectedVariant = item.variantId
+    ? variants.find(
+        (variant) =>
+          String(variant._id) === String(item.variantId)
+      )
+    : null;
+
+  const variantValid =
+    variants.length > 0
+      ? Boolean(selectedVariant)
+      : !item.variantId;
+
+  const value = variantValid
+    ? Number(
+        selectedVariant
+          ? selectedVariant.stock
+          : product.stock
+      )
+    : 0;
+
+  return {
+    selectedVariant,
+    variantValid,
+    stock:
+      Number.isSafeInteger(value) && value > 0
+        ? value
+        : 0,
+  };
+}
+
+// Validate both individual variant quantities
+// and the combined stock of each product.
+function cartInventoryValid(rows) {
+  if (rows.length === 0) {
+    return false;
+  }
+
+  const quantitiesByProduct = new Map();
+  const quantitiesByVariant = new Map();
+
+  for (const row of rows) {
+    const {
+      savedItem,
+      currentProduct,
+      variantValid,
+      stock,
+    } = row;
+
+    const quantity = Number(savedItem.quantity);
+
+    if (
+      !currentProduct ||
+      !variantValid ||
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1 ||
+      quantity > stock
+    ) {
+      return false;
+    }
+
+    const itemKey = getCartItemKey(savedItem);
+
+    const variantTotal =
+      (quantitiesByVariant.get(itemKey) || 0) +
+      quantity;
+
+    if (
+      !Number.isSafeInteger(variantTotal) ||
+      variantTotal > stock
+    ) {
+      return false;
+    }
+
+    quantitiesByVariant.set(
+      itemKey,
+      variantTotal
+    );
+
+    const productTotal =
+      (quantitiesByProduct.get(savedItem._id) || 0) +
+      quantity;
+
+    const productStock = Number(
+      currentProduct.stock
+    );
+
+    if (
+      !Number.isSafeInteger(productTotal) ||
+      !Number.isSafeInteger(productStock) ||
+      productTotal > productStock
+    ) {
+      return false;
+    }
+
+    quantitiesByProduct.set(
+      savedItem._id,
+      productTotal
+    );
+  }
+
+  return true;
+}
+
+// Coupon validation uses product totals.
+// Combine quantities from different variants
+// of the same product for the coupon preview.
+function getCouponItems(items) {
+  const quantities = new Map();
+
+  for (const item of items) {
+    quantities.set(
+      item._id,
+      (quantities.get(item._id) || 0) +
+        Number(item.quantity)
+    );
+  }
+
+  return [...quantities].map(
+    ([product, quantity]) => ({
+      product,
+      quantity,
+    })
+  );
+}
 
 const deliveryAreas = [
   { value: "Doha", key: "doha" },
@@ -23,14 +168,18 @@ const deliveryAreas = [
 // Delivery fees always come from the backend.
 async function fetchDeliveryQuote(area, signal) {
   const response = await fetch(
-    `${API_URL}/api/orders/delivery-quote?area=${encodeURIComponent(area)}`,
+    `${API_URL}/api/orders/delivery-quote?area=${encodeURIComponent(
+      area
+    )}`,
     {
       cache: "no-store",
       signal,
     }
   );
 
-  const data = await response.json().catch(() => null);
+  const data = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok) {
     throw new Error("deliveryQuote");
@@ -53,9 +202,12 @@ async function fetchDeliveryQuote(area, signal) {
   };
 }
 
-// Validate discounts using actual product prices
-// from the backend, not prices stored in the browser.
-async function fetchCouponPreview(code, items, signal) {
+// Validate coupons against current product prices.
+async function fetchCouponPreview(
+  code,
+  items,
+  signal
+) {
   const response = await fetch(
     `${API_URL}/api/coupons/validate`,
     {
@@ -65,17 +217,16 @@ async function fetchCouponPreview(code, items, signal) {
       },
       body: JSON.stringify({
         code,
-        items: items.map((item) => ({
-          product: item._id,
-          quantity: Number(item.quantity),
-        })),
+        items: getCouponItems(items),
       }),
       signal,
       cache: "no-store",
     }
   );
 
-  const data = await response.json().catch(() => null);
+  const data = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok) {
     throw new Error(
@@ -90,7 +241,8 @@ async function fetchCouponPreview(code, items, signal) {
 function CheckoutPage() {
   const { t, i18n } = useTranslation();
 
-  const isArabic = i18n.language?.startsWith("ar");
+  const isArabic =
+    i18n.language?.startsWith("ar");
 
   const text = (english, arabic) =>
     isArabic ? arabic : english;
@@ -116,42 +268,61 @@ function CheckoutPage() {
     paymentMethod: "cod",
   });
 
-  // Current product prices and stock.
-  const [currentProducts, setCurrentProducts] =
-    useState([]);
+  // Product prices and stock.
+  const [
+    currentProducts,
+    setCurrentProducts,
+  ] = useState([]);
 
-  const [checking, setChecking] = useState(true);
-  const [checkError, setCheckError] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [checking, setChecking] =
+    useState(true);
 
-  // Delivery quote from the backend.
-  const [deliveryQuote, setDeliveryQuote] =
-    useState(null);
+  const [checkError, setCheckError] =
+    useState("");
 
-  const [quoteLoading, setQuoteLoading] =
-    useState(false);
+  const [refreshKey, setRefreshKey] =
+    useState(0);
 
-  const [quoteError, setQuoteError] = useState("");
+  // Delivery quote.
+  const [
+    deliveryQuote,
+    setDeliveryQuote,
+  ] = useState(null);
+
+  const [
+    quoteLoading,
+    setQuoteLoading,
+  ] = useState(false);
+
+  const [quoteError, setQuoteError] =
+    useState("");
 
   // Order submission.
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] =
+    useState(false);
 
-  // Discount code state.
-  const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] =
-    useState(null);
+  const [submitError, setSubmitError] =
+    useState("");
+
+  // Discount code.
+  const [couponInput, setCouponInput] =
+    useState("");
+
+  const [
+    appliedCoupon,
+    setAppliedCoupon,
+  ] = useState(null);
 
   const [couponLoading, setCouponLoading] =
     useState(false);
 
-  const [couponError, setCouponError] = useState("");
+  const [couponError, setCouponError] =
+    useState("");
 
   const couponRequestRef = useRef(null);
   const cartSignatureRef = useRef("");
 
-  // Refresh product prices and stock when checkout
-  // opens, refreshes, or becomes visible again.
+  // Refresh product prices and stock.
   useEffect(() => {
     if (cartItems.length === 0) {
       setChecking(false);
@@ -180,7 +351,9 @@ function CheckoutPage() {
         const data = await response.json();
 
         if (!Array.isArray(data)) {
-          throw new Error("invalidProductInfo");
+          throw new Error(
+            "invalidProductInfo"
+          );
         }
 
         if (!controller.signal.aborted) {
@@ -206,8 +379,12 @@ function CheckoutPage() {
     loadProducts();
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        setRefreshKey((value) => value + 1);
+      if (
+        document.visibilityState === "visible"
+      ) {
+        setRefreshKey(
+          (value) => value + 1
+        );
       }
     };
 
@@ -230,8 +407,7 @@ function CheckoutPage() {
     syncCartProducts,
   ]);
 
-  // Load the delivery fee whenever the selected
-  // delivery area changes or checkout refreshes.
+  // Refresh the delivery quote.
   useEffect(() => {
     if (!formData.area) {
       setDeliveryQuote(null);
@@ -248,10 +424,11 @@ function CheckoutPage() {
       setDeliveryQuote(null);
 
       try {
-        const quote = await fetchDeliveryQuote(
-          formData.area,
-          controller.signal
-        );
+        const quote =
+          await fetchDeliveryQuote(
+            formData.area,
+            controller.signal
+          );
 
         if (!controller.signal.aborted) {
           setDeliveryQuote(quote);
@@ -277,7 +454,8 @@ function CheckoutPage() {
     return () => controller.abort();
   }, [formData.area, refreshKey]);
 
-  // Match saved cart items to current products.
+  // Match each cart item to its current product
+  // and exact size/color variant.
   const productsById = new Map(
     currentProducts.map((product) => [
       product._id,
@@ -285,74 +463,97 @@ function CheckoutPage() {
     ])
   );
 
-  const checkoutItems = cartItems.map((item) => ({
-    savedItem: item,
-    currentProduct: productsById.get(item._id),
-  }));
+  const checkoutItems = cartItems.map(
+    (item) => {
+      const currentProduct =
+        productsById.get(item._id);
+
+      return {
+        savedItem: item,
+        currentProduct,
+        ...getLineAvailability(
+          item,
+          currentProduct
+        ),
+      };
+    }
+  );
 
   const productsVerified =
     !checking && !checkError;
 
   const allProductsAvailable =
     productsVerified &&
-    checkoutItems.every(({ currentProduct }) =>
-      Boolean(currentProduct)
+    checkoutItems.every(
+      ({ currentProduct }) =>
+        Boolean(currentProduct)
     );
 
-  // Calculate subtotal using whole QAR cents.
-  const currentSubtotalCents = checkoutItems.reduce(
-    (total, { savedItem, currentProduct }) =>
-      currentProduct
-        ? total +
-          Math.round(
-            Number(currentProduct.price) * 100
-          ) * Number(savedItem.quantity)
-        : total,
-    0
-  );
+  // Prices come from the current database data.
+  const currentSubtotalCents =
+    checkoutItems.reduce(
+      (
+        total,
+        { savedItem, currentProduct }
+      ) => {
+        if (!currentProduct) {
+          return total;
+        }
+
+        const priceCents = Math.round(
+          Number(currentProduct.price) * 100
+        );
+
+        return (
+          total +
+          priceCents *
+            Number(savedItem.quantity)
+        );
+      },
+      0
+    );
 
   const currentSubtotal =
     currentSubtotalCents / 100;
 
   const cartQuantitiesValid =
-    checkoutItems.length > 0 &&
-    checkoutItems.every(
-      ({ savedItem, currentProduct }) => {
-        if (!currentProduct) {
-          return false;
-        }
+    cartInventoryValid(checkoutItems);
 
-        const quantity =
-          Number(savedItem.quantity);
-
-        return (
-          Number.isInteger(quantity) &&
-          quantity > 0 &&
-          Number(currentProduct.stock) >= quantity
-        );
-      }
-    );
-
-  // Identify the exact cart used for a discount preview.
-  // If items, quantities, or product prices change,
-  // the previous coupon preview becomes invalid.
+  // Coupon previews must be invalidated whenever
+  // cart variants, quantities, prices, or stock change.
   const cartSignature = JSON.stringify(
     checkoutItems
-      .map(({ savedItem, currentProduct }) => [
-        savedItem._id,
-        Number(savedItem.quantity),
-        currentProduct
-          ? Math.round(
-              Number(currentProduct.price) * 100
-            )
-          : null,
-      ])
+      .map(
+        ({
+          savedItem,
+          currentProduct,
+          selectedVariant,
+        }) => [
+          getCartItemKey(savedItem),
+          Number(savedItem.quantity),
+          currentProduct
+            ? Math.round(
+                Number(currentProduct.price) *
+                  100
+              )
+            : null,
+          currentProduct
+            ? Number(currentProduct.stock)
+            : null,
+          selectedVariant
+            ? Number(selectedVariant.stock)
+            : null,
+        ]
+      )
       .sort((a, b) =>
-        String(a[0]).localeCompare(String(b[0]))
+        String(a[0]).localeCompare(
+          String(b[0])
+        )
       )
   );
 
-  cartSignatureRef.current = cartSignature;
+  cartSignatureRef.current =
+    cartSignature;
 
   useEffect(() => {
     couponRequestRef.current?.abort();
@@ -374,19 +575,20 @@ function CheckoutPage() {
 
   const validAppliedCoupon =
     appliedCoupon?.code === couponCode &&
-    appliedCoupon?.cartSignature === cartSignature &&
+    appliedCoupon?.cartSignature ===
+      cartSignature &&
     appliedCoupon?.subtotalCents ===
       currentSubtotalCents
       ? appliedCoupon
       : null;
 
   const needsCouponApply =
-    couponCode.length > 0 && !validAppliedCoupon;
+    couponCode.length > 0 &&
+    !validAppliedCoupon;
 
   const discountCents =
     validAppliedCoupon?.discountCents || 0;
 
-  // Use a delivery quote only for the selected area.
   const quoteReady =
     !quoteLoading &&
     !quoteError &&
@@ -397,8 +599,6 @@ function CheckoutPage() {
     ? deliveryQuote.deliveryFee
     : null;
 
-  // Final displayed total:
-  // Subtotal - Discount + Delivery Fee.
   const currentTotal =
     deliveryFee === null
       ? null
@@ -417,7 +617,7 @@ function CheckoutPage() {
     !couponLoading &&
     !needsCouponApply;
 
-  // Changing the code removes a previous application.
+  // Updating a coupon invalidates the old preview.
   const handleCouponInputChange = (event) => {
     couponRequestRef.current?.abort();
     couponRequestRef.current = null;
@@ -440,7 +640,7 @@ function CheckoutPage() {
     setSubmitError("");
   };
 
-  // Apply coupon using the public validation API.
+  // Apply a coupon using the backend.
   const handleApplyCoupon = async () => {
     if (couponLoading || submitting) {
       return;
@@ -472,8 +672,11 @@ function CheckoutPage() {
       return;
     }
 
-    const signatureAtRequest = cartSignature;
-    const controller = new AbortController();
+    const signatureAtRequest =
+      cartSignature;
+
+    const controller =
+      new AbortController();
 
     couponRequestRef.current?.abort();
     couponRequestRef.current = controller;
@@ -482,15 +685,17 @@ function CheckoutPage() {
     setAppliedCoupon(null);
 
     try {
-      const data = await fetchCouponPreview(
-        couponCode,
-        cartItems,
-        controller.signal
-      );
+      const data =
+        await fetchCouponPreview(
+          couponCode,
+          cartItems,
+          controller.signal
+        );
 
       if (
         controller.signal.aborted ||
-        cartSignatureRef.current !== signatureAtRequest
+        cartSignatureRef.current !==
+          signatureAtRequest
       ) {
         return;
       }
@@ -499,20 +704,26 @@ function CheckoutPage() {
         Number(data?.subtotal) * 100
       );
 
-      const discountCentsReturned = Math.round(
-        Number(data?.discountAmount) * 100
-      );
+      const returnedDiscountCents =
+        Math.round(
+          Number(data?.discountAmount) *
+            100
+        );
 
       if (
         data?.valid !== true ||
         data.couponCode !== couponCode ||
-        !Number.isSafeInteger(subtotalCents) ||
-        subtotalCents !== currentSubtotalCents ||
         !Number.isSafeInteger(
-          discountCentsReturned
+          subtotalCents
         ) ||
-        discountCentsReturned < 0 ||
-        discountCentsReturned > subtotalCents
+        subtotalCents !==
+          currentSubtotalCents ||
+        !Number.isSafeInteger(
+          returnedDiscountCents
+        ) ||
+        returnedDiscountCents < 0 ||
+        returnedDiscountCents >
+          subtotalCents
       ) {
         throw new Error(
           "Please refresh your cart and reapply the discount code."
@@ -521,7 +732,8 @@ function CheckoutPage() {
 
       setAppliedCoupon({
         code: data.couponCode,
-        discountCents: discountCentsReturned,
+        discountCents:
+          returnedDiscountCents,
         subtotalCents,
         cartSignature: signatureAtRequest,
       });
@@ -535,7 +747,10 @@ function CheckoutPage() {
         );
       }
     } finally {
-      if (couponRequestRef.current === controller) {
+      if (
+        couponRequestRef.current ===
+        controller
+      ) {
         couponRequestRef.current = null;
         setCouponLoading(false);
       }
@@ -561,10 +776,12 @@ function CheckoutPage() {
 
   const handleRefresh = () => {
     setSubmitError("");
-    setRefreshKey((value) => value + 1);
+    setRefreshKey(
+      (value) => value + 1
+    );
   };
 
-  // Verify everything before creating the order.
+  // Final verification before creating an order.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -581,7 +798,7 @@ function CheckoutPage() {
     setSubmitError("");
 
     try {
-      // Verify product prices and stock one more time.
+      // Refresh product prices and variant stock.
       const productsResponse = await fetch(
         `${API_URL}/api/products`,
         {
@@ -599,7 +816,9 @@ function CheckoutPage() {
         await productsResponse.json();
 
       if (!Array.isArray(latestProducts)) {
-        throw new Error("invalidProductInfo");
+        throw new Error(
+          "invalidProductInfo"
+        );
       }
 
       const latestById = new Map(
@@ -609,38 +828,48 @@ function CheckoutPage() {
         ])
       );
 
-      const invalidCart = cartItems.some((item) => {
-        const product = latestById.get(item._id);
-        const quantity = Number(item.quantity);
+      const latestRows = cartItems.map(
+        (item) => {
+          const currentProduct =
+            latestById.get(item._id);
 
-        return (
-          !product ||
-          !Number.isInteger(quantity) ||
-          quantity <= 0 ||
-          Number(product.stock) < quantity
-        );
-      });
+          return {
+            savedItem: item,
+            currentProduct,
+            ...getLineAvailability(
+              item,
+              currentProduct
+            ),
+          };
+        }
+      );
 
-      const priceChanged = cartItems.some((item) => {
-        const displayed = productsById.get(
-          item._id
-        );
+      const invalidCart =
+        !cartInventoryValid(latestRows);
 
-        const latest = latestById.get(item._id);
+      const priceChanged =
+        cartItems.some((item) => {
+          const displayed =
+            productsById.get(item._id);
 
-        return (
-          displayed &&
-          latest &&
-          Number(displayed.price) !==
-            Number(latest.price)
-        );
-      });
+          const latest =
+            latestById.get(item._id);
+
+          return (
+            displayed &&
+            latest &&
+            Number(displayed.price) !==
+              Number(latest.price)
+          );
+        });
 
       setCurrentProducts(latestProducts);
       syncCartProducts(latestProducts);
 
       if (invalidCart) {
-        setSubmitError("availabilityChanged");
+        setSubmitError(
+          "availabilityChanged"
+        );
         return;
       }
 
@@ -649,10 +878,11 @@ function CheckoutPage() {
         return;
       }
 
-      // Verify the delivery fee again.
-      const latestQuote = await fetchDeliveryQuote(
-        formData.area
-      );
+      // Delivery fees are rechecked on submission.
+      const latestQuote =
+        await fetchDeliveryQuote(
+          formData.area
+        );
 
       setDeliveryQuote(latestQuote);
 
@@ -662,13 +892,13 @@ function CheckoutPage() {
         ) !==
         Math.round(deliveryFee * 100)
       ) {
-        setSubmitError("deliveryFeeChanged");
+        setSubmitError(
+          "deliveryFeeChanged"
+        );
         return;
       }
 
-      // Revalidate an applied coupon before ordering.
-      // The backend validates it again inside the
-      // actual order transaction.
+      // Revalidate the applied coupon.
       if (validAppliedCoupon) {
         try {
           const latestDiscount =
@@ -677,17 +907,19 @@ function CheckoutPage() {
               cartItems
             );
 
-          const newDiscountCents = Math.round(
-            Number(
-              latestDiscount.discountAmount
-            ) * 100
-          );
+          const newDiscountCents =
+            Math.round(
+              Number(
+                latestDiscount.discountAmount
+              ) * 100
+            );
 
-          const newSubtotalCents = Math.round(
-            Number(
-              latestDiscount.subtotal
-            ) * 100
-          );
+          const newSubtotalCents =
+            Math.round(
+              Number(
+                latestDiscount.subtotal
+              ) * 100
+            );
 
           if (
             latestDiscount.couponCode !==
@@ -715,28 +947,27 @@ function CheckoutPage() {
         }
       }
 
-      // Send only product IDs, quantities and coupon
-      // code. The backend calculates all prices.
+      // Prices are calculated on the server.
+      // Each variant product sends its selected ID.
       const orderData = {
         customer: {
           fullName: formData.fullName.trim(),
           phone: formData.phone.trim(),
           email: formData.email.trim(),
         },
-
         delivery: {
           area: formData.area,
           address: formData.address.trim(),
           notes: formData.notes.trim(),
         },
-
         items: cartItems.map((item) => ({
           product: item._id,
-          quantity: item.quantity,
+          ...(item.variantId
+            ? { variantId: item.variantId }
+            : {}),
+          quantity: Number(item.quantity),
         })),
-
         paymentMethod: formData.paymentMethod,
-
         couponCode:
           validAppliedCoupon?.code || "",
       };
@@ -775,19 +1006,33 @@ function CheckoutPage() {
           return;
         }
 
-        throw new Error("failedPlaceOrder");
+        if (
+          response.status === 400 &&
+          typeof data?.message === "string"
+        ) {
+          throw new Error(
+            `server:${data.message}`
+          );
+        }
+
+        throw new Error(
+          "failedPlaceOrder"
+        );
       }
 
       if (
         !data?.order?._id ||
-        typeof data.confirmationToken !== "string"
+        typeof data.confirmationToken !==
+          "string"
       ) {
-        throw new Error("failedPlaceOrder");
+        throw new Error(
+          "failedPlaceOrder"
+        );
       }
 
       const orderId = data.order._id;
 
-      // Preserve the private order-confirmation flow.
+      // Preserve the private confirmation token.
       sessionStorage.setItem(
         `orderConfirmationToken:${orderId}`,
         data.confirmationToken
@@ -827,13 +1072,16 @@ function CheckoutPage() {
     : "";
 
   const submitErrorText = submitError
-    ? t(`checkout.errors.${submitError}`, {
-        defaultValue: t(
-          "checkout.errors.somethingWrong"
-        ),
-      })
+    ? submitError.startsWith("server:")
+      ? submitError.slice(7)
+      : t(`checkout.errors.${submitError}`, {
+          defaultValue: t(
+            "checkout.errors.somethingWrong"
+          ),
+        })
     : "";
 
+  // Empty cart.
   if (cartItems.length === 0) {
     return (
       <main className="checkout-page">
@@ -864,11 +1112,10 @@ function CheckoutPage() {
           {t("checkout.eyebrow")}
         </p>
 
-        <h1>
-          {t("checkout.heading")}
-        </h1>
+        <h1>{t("checkout.heading")}</h1>
       </div>
 
+      {/* Refresh availability */}
       <button
         type="button"
         className="cart-refresh-btn"
@@ -907,6 +1154,20 @@ function CheckoutPage() {
             role="alert"
           >
             {t("checkout.unavailableCart")}
+          </p>
+        )}
+
+      {productsVerified &&
+        allProductsAvailable &&
+        !cartQuantitiesValid && (
+          <p
+            className="checkout-error"
+            role="alert"
+          >
+            {text(
+              "A product or selected size/color is unavailable, or its stock has changed. Please return to your cart.",
+              "أحد المنتجات أو خيارات المقاس واللون غير متوفر، أو تغير المخزون. يرجى العودة إلى السلة."
+            )}
           </p>
         )}
 
@@ -1132,25 +1393,67 @@ function CheckoutPage() {
 
           <div className="checkout-products">
             {checkoutItems.map(
-              ({ savedItem, currentProduct }) => {
+              ({
+                savedItem,
+                currentProduct,
+                selectedVariant,
+                variantValid,
+                stock,
+              }) => {
                 const quantity = Number(
                   savedItem.quantity
                 );
 
-                const stock = currentProduct
-                  ? Number(currentProduct.stock)
-                  : 0;
+                const size =
+                  selectedVariant?.size ||
+                  savedItem.variantSize ||
+                  "";
+
+                const color =
+                  selectedVariant?.color ||
+                  savedItem.variantColor ||
+                  "";
+
+                const variantLabel = [
+                  size
+                    ? `${text(
+                        "Size",
+                        "المقاس"
+                      )}: ${size}`
+                    : "",
+                  color
+                    ? `${text(
+                        "Color",
+                        "اللون"
+                      )}: ${color}`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" — ");
 
                 return (
                   <div
                     className="checkout-product"
-                    key={savedItem._id}
+                    key={getCartItemKey(
+                      savedItem
+                    )}
                   >
                     <div>
                       <strong>
                         {currentProduct?.name ||
                           savedItem.name}
                       </strong>
+
+                      {variantLabel && (
+                        <p
+                          style={{
+                            color: "#374151",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {variantLabel}
+                        </p>
+                      )}
 
                       <p>
                         {t(
@@ -1170,6 +1473,18 @@ function CheckoutPage() {
 
                       {productsVerified &&
                         currentProduct &&
+                        !variantValid && (
+                          <p className="checkout-error">
+                            {text(
+                              "Please choose an available size/color option from the product page.",
+                              "يرجى اختيار مقاس أو لون متوفر من صفحة المنتج."
+                            )}
+                          </p>
+                        )}
+
+                      {productsVerified &&
+                        currentProduct &&
+                        variantValid &&
                         stock < quantity && (
                           <p className="checkout-error">
                             {t(
@@ -1249,12 +1564,18 @@ function CheckoutPage() {
                   "أدخل رمز الخصم"
                 )}
                 value={couponInput}
-                onChange={handleCouponInputChange}
+                onChange={
+                  handleCouponInputChange
+                }
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") {
+                  if (
+                    event.key === "Enter"
+                  ) {
                     event.preventDefault();
 
-                    if (!validAppliedCoupon) {
+                    if (
+                      !validAppliedCoupon
+                    ) {
                       handleApplyCoupon();
                     }
                   }
@@ -1264,7 +1585,8 @@ function CheckoutPage() {
                   flex: "1 1 135px",
                   minWidth: 0,
                   padding: "10px",
-                  border: "1px solid #d1d5db",
+                  border:
+                    "1px solid #d1d5db",
                   borderRadius: "7px",
                 }}
               />
@@ -1293,7 +1615,10 @@ function CheckoutPage() {
                         "Checking...",
                         "جارٍ التحقق..."
                       )
-                    : text("Apply", "تطبيق")}
+                    : text(
+                        "Apply",
+                        "تطبيق"
+                      )}
                 </button>
               )}
             </div>
@@ -1349,8 +1674,11 @@ function CheckoutPage() {
           {validAppliedCoupon && (
             <div className="summary-row">
               <span>
-                {text("Discount", "الخصم")} (
-                {validAppliedCoupon.code})
+                {text(
+                  "Discount",
+                  "الخصم"
+                )}{" "}
+                ({validAppliedCoupon.code})
               </span>
 
               <strong
@@ -1358,7 +1686,9 @@ function CheckoutPage() {
                   color: "#047857",
                 }}
               >
-                −{formatPrice(discountCents / 100)}
+                −{formatPrice(
+                  discountCents / 100
+                )}
               </strong>
             </div>
           )}
@@ -1375,18 +1705,26 @@ function CheckoutPage() {
                     "checkout.selectDeliveryArea"
                   )
                 : quoteLoading
-                ? t("checkout.calculating")
+                ? t(
+                    "checkout.calculating"
+                  )
                 : quoteError
-                ? t("common.unavailable")
+                ? t(
+                    "common.unavailable"
+                  )
                 : quoteReady
                 ? deliveryFee === 0
                   ? t(
                       "checkout.freeDelivery",
                       {
-                        price: formatPrice(0),
+                        price: formatPrice(
+                          0
+                        ),
                       }
                     )
-                  : formatPrice(deliveryFee)
+                  : formatPrice(
+                      deliveryFee
+                    )
                 : "—"}
             </span>
           </div>
@@ -1400,7 +1738,9 @@ function CheckoutPage() {
             <strong>
               {allProductsAvailable &&
               currentTotal !== null
-                ? formatPrice(currentTotal)
+                ? formatPrice(
+                    currentTotal
+                  )
                 : "—"}
             </strong>
           </div>
@@ -1420,18 +1760,22 @@ function CheckoutPage() {
             type="submit"
             className="place-order-btn"
             disabled={
-              submitting || !canPlaceOrder
+              submitting ||
+              !canPlaceOrder
             }
           >
             {submitting
               ? t(
                   "checkout.verifyingAndPlacing"
                 )
-              : checking || quoteLoading
+              : checking ||
+                quoteLoading
               ? t(
                   "checkout.checkingAvailability"
                 )
-              : t("checkout.placeOrder")}
+              : t(
+                  "checkout.placeOrder"
+                )}
           </button>
 
           <Link

@@ -32,6 +32,8 @@ function ProductDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
+  // The size/color combination chosen by the customer.
+const [selectedVariantId, setSelectedVariantId] = useState("");
   const [addedToCart, setAddedToCart] = useState(false);
 
   // Approved product reviews.
@@ -54,8 +56,9 @@ function ProductDetails() {
       setLoading(true);
       setError("");
       setProduct(null);
-      setQuantity(1);
-      setAddedToCart(false);
+setQuantity(1);
+setSelectedVariantId("");
+setAddedToCart(false);
 
       try {
         const response = await fetch(
@@ -111,6 +114,16 @@ function ProductDetails() {
   }, [slug]);
 
   const productId = product?._id;
+  // Identify products that require a size/color selection.
+const hasVariants =
+  Array.isArray(product?.variants) &&
+  product.variants.length > 0;
+  // Find the exact size/color combination selected.
+const selectedVariant = hasVariants
+  ? product.variants.find(
+      (variant) => variant._id === selectedVariantId
+    )
+  : null;
 
   // Load only approved reviews for this product.
   useEffect(() => {
@@ -194,17 +207,36 @@ function ProductDetails() {
   }, [productId]);
 
   // Find how many units are already in the cart.
+  // The existing cart calculation applies to normal
+// products only, until variant cart support is added.
+
+  // Count only the selected size/color in the cart.
+  // Products without variants keep their original behavior.
   const itemInCart = product
-    ? cartItems.find(
-        (item) => item._id === product._id
-      )
+    ? cartItems.find((item) => {
+        if (item._id !== product._id) {
+          return false;
+        }
+
+        if (hasVariants) {
+          return (
+            selectedVariant &&
+            String(item.variantId) ===
+              String(selectedVariant._id)
+          );
+        }
+
+        return !item.variantId;
+      })
     : null;
 
   const quantityInCart =
     Number(itemInCart?.quantity) || 0;
 
-  const availableStock =
-    Number(product?.stock) || 0;
+  // Use the selected variant's stock when applicable.
+const availableStock = hasVariants
+  ? Number(selectedVariant?.stock) || 0
+  : Number(product?.stock) || 0;
 
   // Prevent adding more than available stock.
   const remainingStock = Math.max(
@@ -217,27 +249,38 @@ function ProductDetails() {
     remainingStock
   );
 
+
   const handleAddToCart = () => {
     if (!product) {
       return;
     }
 
-    const safeQuantity = Math.max(
-      1,
-      Math.min(
-        Number(quantity) || 1,
-        remainingStock
-      )
+    // A size/color option must be selected
+    // before adding a variant product.
+    if (hasVariants && !selectedVariant) {
+      return;
+    }
+
+    const safeQuantity = Math.min(
+      Number(quantity) || 1,
+      remainingStock
     );
 
     if (
-      remainingStock <= 0 ||
-      safeQuantity <= 0
+      !Number.isSafeInteger(safeQuantity) ||
+      safeQuantity < 1 ||
+      remainingStock <= 0
     ) {
       return;
     }
 
-    addToCart(product, safeQuantity);
+    // Pass the selected variant ID to CartContext.
+    // Normal products continue using null.
+    addToCart(
+      product,
+      safeQuantity,
+      selectedVariant?._id || null
+    );
 
     showCartNotice(
       t("common.addedToCart")
@@ -249,6 +292,7 @@ function ProductDetails() {
       setAddedToCart(false);
     }, 2000);
   };
+
 
   const getCategoryLabel = (category) =>
     t(`categoryNames.${category}`, {
@@ -429,14 +473,111 @@ function ProductDetails() {
             {productDescription}
           </p>
 
-          {/* Stock information */}
-          <p className="stock-status">
-            {availableStock > 0
-              ? t("productDetails.available", {
-                  count: availableStock,
-                })
-              : t("common.outOfStock")}
-          </p>
+            {/* Size and color selection */}
+            {hasVariants && (
+              <div
+                className="form-group"
+                style={{ marginBottom: "20px" }}
+              >
+                <label
+                  htmlFor="product-variant"
+                  style={{
+                    display: "block",
+                    marginBottom: "8px",
+                    fontWeight: 600,
+                  }}
+                >
+                  {text(
+                    "Select Size & Color",
+                    "اختر المقاس واللون"
+                  )}
+                </label>
+
+                <select
+                  id="product-variant"
+                  value={selectedVariantId}
+                  onChange={(event) => {
+                    setSelectedVariantId(event.target.value);
+                    setQuantity(1);
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "12px",
+                    border: "1px solid #d1d5db",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <option value="">
+                    {text(
+                      "Choose an option",
+                      "اختر أحد الخيارات"
+                    )}
+                  </option>
+
+                  {product.variants.map((variant) => (
+                    <option
+                      key={variant._id}
+                      value={variant._id}
+                      disabled={Number(variant.stock) <= 0}
+                    >
+                      {[
+                        variant.size
+                          ? `${text("Size", "المقاس")}: ${variant.size}`
+                          : "",
+                        variant.color
+                          ? `${text("Color", "اللون")}: ${variant.color}`
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" — ")}
+                      {" — "}
+                      {Number(variant.stock) > 0
+                        ? `${variant.stock} ${text(
+                            "available",
+                            "متوفر"
+                          )}`
+                        : text(
+                            "Out of Stock",
+                            "نفدت الكمية"
+                          )}
+                    </option>
+                  ))}
+                </select>
+
+                {selectedVariant && (
+                  <p
+                    style={{
+                      marginTop: "10px",
+                      color: "#0f766e",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {text(
+                      "Selected option stock:",
+                      "مخزون الخيار المحدد:"
+                    )}{" "}
+                    {selectedVariant.stock}
+                  </p>
+                )}
+              </div>
+            )}
+
+
+
+{/* Stock information */}
+<p className="stock-status">
+  {hasVariants && !selectedVariant
+    ? text(
+        "Select a size/color option to see availability.",
+        "اختر المقاس أو اللون لمعرفة الكمية المتوفرة."
+      )
+    : availableStock > 0
+    ? t("productDetails.available", {
+        count: availableStock,
+      })
+    : t("common.outOfStock")}
+</p>
+
 
           {/* Quantity selector */}
           <div className="quantity-section">
@@ -481,13 +622,22 @@ function ProductDetails() {
           </div>
 
           {/* Add to Cart */}
+
           <button
             type="button"
             className="product-details-cart-btn"
             onClick={handleAddToCart}
-            disabled={remainingStock <= 0}
+            disabled={
+              (hasVariants && !selectedVariant) ||
+              remainingStock <= 0
+            }
           >
-            {addedToCart
+            {hasVariants && !selectedVariant
+              ? text(
+                  "Please Select Size & Color",
+                  "يرجى اختيار المقاس واللون"
+                )
+              : addedToCart
               ? t("common.addedToCart")
               : availableStock <= 0
               ? t("common.outOfStock")
@@ -495,6 +645,7 @@ function ProductDetails() {
               ? t("common.maxInCart")
               : t("common.addToCart")}
           </button>
+
 
           {addedToCart && (
             <p

@@ -1,6 +1,7 @@
 
 import mongoose from "mongoose";
 
+
 const orderItemSchema = new mongoose.Schema(
   {
     product: {
@@ -34,6 +35,22 @@ const orderItemSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
+    },
+
+    // Selected size/color variant, if applicable.
+    variantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
+
+    variantSize: {
+      type: String,
+      default: "",
+    },
+
+    variantColor: {
+      type: String,
+      default: "",
     },
   },
   {

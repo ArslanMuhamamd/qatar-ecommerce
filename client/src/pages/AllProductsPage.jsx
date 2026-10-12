@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useCart } from "../context/CartContext.jsx";
@@ -14,6 +14,7 @@ const API_URL = (
 
 function AllProductsPage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
 
   const {
     addToCart,
@@ -110,22 +111,33 @@ function AllProductsPage() {
     };
   }, []);
 
-  // Add a product without exceeding available stock.
+  // Normal products go directly to cart.
+  // Products with variants must open their details page first.
   const handleAddToCart = (product) => {
-    const existingItem = cartItems.find(
-      (item) => item._id === product._id
+    const availableStock = Number(product.stock) || 0;
+
+    if (availableStock <= 0) {
+      return;
+    }
+
+    const hasVariants =
+      Array.isArray(product.variants) &&
+      product.variants.length > 0;
+
+    if (hasVariants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
+    const quantityInCart = cartItems.reduce(
+      (total, item) =>
+        String(item._id) === String(product._id)
+          ? total + (Number(item.quantity) || 0)
+          : total,
+      0
     );
 
-    const quantityInCart =
-      Number(existingItem?.quantity) || 0;
-
-    const availableStock =
-      Number(product.stock) || 0;
-
-    if (
-      availableStock <= 0 ||
-      quantityInCart >= availableStock
-    ) {
+    if (quantityInCart >= availableStock) {
       return;
     }
 
@@ -527,20 +539,24 @@ function AllProductsPage() {
             ref={productsGridRef}
           >
             {paginatedProducts.map((product) => {
-              const existingItem = cartItems.find(
-                (item) =>
-                  item._id === product._id
+              const hasVariants =
+                Array.isArray(product.variants) &&
+                product.variants.length > 0;
+
+              const quantityInCart = cartItems.reduce(
+                (total, item) =>
+                  String(item._id) === String(product._id)
+                    ? total + (Number(item.quantity) || 0)
+                    : total,
+                0
               );
 
-              const quantityInCart =
-                Number(existingItem?.quantity) || 0;
-
-              const stock =
-                Number(product.stock) || 0;
+              const stock = Number(product.stock) || 0;
 
               const outOfStock = stock <= 0;
 
               const maxInCart =
+                !hasVariants &&
                 !outOfStock &&
                 quantityInCart >= stock;
 
@@ -632,7 +648,7 @@ function AllProductsPage() {
                           })}
                     </p>
 
-                    {/* Add to Cart */}
+                    {/* Add to Cart / Choose Options */}
                     <button
                       type="button"
                       className="add-cart-btn"
@@ -650,6 +666,12 @@ function AllProductsPage() {
                         ? t("common.outOfStock")
                         : maxInCart
                         ? t("common.maxInCart")
+                        : hasVariants
+                        ? t("common.chooseOptions", {
+                            defaultValue: isArabic
+                              ? "اختر الخيارات"
+                              : "Choose Options",
+                          })
                         : t("common.addToCart")}
                     </button>
 
