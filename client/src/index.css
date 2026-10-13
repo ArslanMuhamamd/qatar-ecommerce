@@ -3155,3 +3155,90 @@ a.view-all-btn {
 .payment-option-disabled input {
   cursor: not-allowed;
 }
+
+/* ---------- Mobile Header Improvements ---------- */
+
+@media (max-width: 600px) {
+  /* Arrange header actions into two neat rows */
+  .header-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+    width: 100%;
+    margin: 0;
+    gap: 12px 6px;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .header-actions > a,
+  .header-actions > button,
+  .header-actions > span {
+    text-align: center;
+  }
+
+  .header-actions > a {
+    white-space: nowrap;
+  }
+
+  /* Balance wishlist and cart on the second row */
+  .header-actions > a[href="/wishlist"] {
+    grid-column: 1;
+  }
+
+  .header-actions > a[href="/cart"] {
+    grid-column: 3;
+  }
+
+  /* Keep cart notifications readable */
+  .header-actions .header-cart-notice {
+    grid-column: 1 / -1;
+    width: 100%;
+    white-space: normal;
+  }
+
+  /* Make search use the available mobile width */
+  .search-box {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .search-box input {
+    flex: 1 1 auto;
+    width: 0;
+    min-width: 0;
+    font-size: 16px;
+    text-overflow: ellipsis;
+  }
+
+  .search-box input::placeholder {
+    font-size: 13px;
+  }
+
+  .search-box button[type="submit"] {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Allow category swiping without a visible scrollbar */
+  .nav-container {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .nav-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-container a {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
