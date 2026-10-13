@@ -1,10 +1,10 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
 import connectDB from "./config/db.js";
 import productRoutes from "./routes/productRoutes.js";
+import productImageUploadRoutes from "./routes/productImageUploadRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
@@ -15,6 +15,7 @@ dotenv.config();
 connectDB();
 
 const app = express();
+
 // QatarStore runs behind Render's reverse proxy.
 // Use the nearest proxy when identifying visitors
 // for rate limiting.
@@ -44,6 +45,14 @@ app.use(express.json());
 
 // API routes
 app.use("/api/admin/auth", adminAuthRoutes);
+
+// ADMIN ONLY: Secure Cloudinary product image uploads.
+// Register before the general product routes.
+app.use(
+  "/api/products/upload-image",
+  productImageUploadRoutes
+);
+
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
