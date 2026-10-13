@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -11,6 +10,23 @@ const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000"
 ).replace(/\/+$/, "");
+
+// Request optimized Cloudinary images for faster loading.
+// Existing local image paths and other image URLs still work.
+function storefrontImageUrl(url, width) {
+  if (
+    !/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(
+      url
+    )
+  ) {
+    return url;
+  }
+
+  return url.replace(
+    "/image/upload/",
+    `/image/upload/f_auto,q_auto,w_${width},c_limit/`
+  );
+}
 
 function ProductDetails() {
   const { t, i18n } = useTranslation();
@@ -32,8 +48,14 @@ function ProductDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
+
+  // Image currently displayed in the product gallery.
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
   // The size/color combination chosen by the customer.
-const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [selectedVariantId, setSelectedVariantId] =
+    useState("");
+
   const [addedToCart, setAddedToCart] = useState(false);
 
   // Approved product reviews.
@@ -56,9 +78,11 @@ const [selectedVariantId, setSelectedVariantId] = useState("");
       setLoading(true);
       setError("");
       setProduct(null);
-setQuantity(1);
-setSelectedVariantId("");
-setAddedToCart(false);
+
+      setQuantity(1);
+      setSelectedVariantId("");
+      setAddedToCart(false);
+      setActiveImageIndex(0);
 
       try {
         const response = await fetch(
@@ -114,16 +138,18 @@ setAddedToCart(false);
   }, [slug]);
 
   const productId = product?._id;
+
   // Identify products that require a size/color selection.
-const hasVariants =
-  Array.isArray(product?.variants) &&
-  product.variants.length > 0;
+  const hasVariants =
+    Array.isArray(product?.variants) &&
+    product.variants.length > 0;
+
   // Find the exact size/color combination selected.
-const selectedVariant = hasVariants
-  ? product.variants.find(
-      (variant) => variant._id === selectedVariantId
-    )
-  : null;
+  const selectedVariant = hasVariants
+    ? product.variants.find(
+        (variant) => variant._id === selectedVariantId
+      )
+    : null;
 
   // Load only approved reviews for this product.
   useEffect(() => {
@@ -206,12 +232,8 @@ const selectedVariant = hasVariants
     };
   }, [productId]);
 
-  // Find how many units are already in the cart.
-  // The existing cart calculation applies to normal
-// products only, until variant cart support is added.
-
   // Count only the selected size/color in the cart.
-  // Products without variants keep their original behavior.
+  // Products without variants retain their original behavior.
   const itemInCart = product
     ? cartItems.find((item) => {
         if (item._id !== product._id) {
@@ -234,9 +256,9 @@ const selectedVariant = hasVariants
     Number(itemInCart?.quantity) || 0;
 
   // Use the selected variant's stock when applicable.
-const availableStock = hasVariants
-  ? Number(selectedVariant?.stock) || 0
-  : Number(product?.stock) || 0;
+  const availableStock = hasVariants
+    ? Number(selectedVariant?.stock) || 0
+    : Number(product?.stock) || 0;
 
   // Prevent adding more than available stock.
   const remainingStock = Math.max(
@@ -249,14 +271,12 @@ const availableStock = hasVariants
     remainingStock
   );
 
-
   const handleAddToCart = () => {
     if (!product) {
       return;
     }
 
-    // A size/color option must be selected
-    // before adding a variant product.
+    // A size/color option must be selected before adding.
     if (hasVariants && !selectedVariant) {
       return;
     }
@@ -274,17 +294,14 @@ const availableStock = hasVariants
       return;
     }
 
-    // Pass the selected variant ID to CartContext.
-    // Normal products continue using null.
+    // Preserve variant-aware cart behavior.
     addToCart(
       product,
       safeQuantity,
       selectedVariant?._id || null
     );
 
-    showCartNotice(
-      t("common.addedToCart")
-    );
+    showCartNotice(t("common.addedToCart"));
 
     setAddedToCart(true);
 
@@ -292,7 +309,6 @@ const availableStock = hasVariants
       setAddedToCart(false);
     }, 2000);
   };
-
 
   const getCategoryLabel = (category) =>
     t(`categoryNames.${category}`, {
@@ -315,6 +331,7 @@ const availableStock = hasVariants
         }}
       >
         {"★".repeat(safeRating)}
+
         <span style={{ color: "#d1d5db" }}>
           {"★".repeat(5 - safeRating)}
         </span>
@@ -368,8 +385,7 @@ const availableStock = hasVariants
     );
   }
 
-  const savedToWishlist =
-    isInWishlist(product._id);
+  const savedToWishlist = isInWishlist(product._id);
 
   // Use Arabic content when available.
   // Otherwise fall back to English.
@@ -383,19 +399,111 @@ const availableStock = hasVariants
       ? product.descriptionAr
       : product.description;
 
+  // Preserve compatibility with single-image products.
+  const imageUrls = Array.isArray(product.images)
+    ? product.images.filter(
+        (url) =>
+          typeof url === "string" && url.trim()
+      )
+    : [];
+
+  // Prevent invalid indexes when changing products.
+  const currentImageIndex = Math.min(
+    activeImageIndex,
+    Math.max(0, imageUrls.length - 1)
+  );
+
   return (
     <main className="product-details-page">
       <div className="product-details-grid">
-        {/* Product image */}
-        <div className="product-details-image">
-          {product.images?.[0] ? (
-            <img
-              src={product.images[0]}
-              alt={productName}
-            />
-          ) : (
-            <div className="product-image-placeholder">
-              {t("common.productImage")}
+        {/* Product image gallery */}
+        <div
+          style={{
+            minWidth: 0,
+            width: "100%",
+          }}
+        >
+          {/* Main product image */}
+          <div className="product-details-image">
+            {imageUrls.length > 0 ? (
+              <img
+                src={storefrontImageUrl(
+                  imageUrls[currentImageIndex],
+                  1200
+                )}
+                alt={`${productName} — ${text(
+                  "Image",
+                  "الصورة"
+                )} ${currentImageIndex + 1}`}
+              />
+            ) : (
+              <div className="product-image-placeholder">
+                {t("common.productImage")}
+              </div>
+            )}
+          </div>
+
+          {/* Thumbnails appear only for multiple images */}
+          {imageUrls.length > 1 && (
+            <div
+              role="group"
+              aria-label={text(
+                "Product image gallery",
+                "معرض صور المنتج"
+              )}
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "10px",
+                marginTop: "14px",
+              }}
+            >
+              {imageUrls.map((url, index) => (
+                <button
+                  key={`${url}-${index}`}
+                  type="button"
+                  onClick={() =>
+                    setActiveImageIndex(index)
+                  }
+                  aria-label={`${text(
+                    "View image",
+                    "عرض الصورة"
+                  )} ${index + 1}`}
+                  aria-pressed={
+                    index === currentImageIndex
+                  }
+                  style={{
+                    width: "76px",
+                    height: "76px",
+                    padding: "5px",
+                    border:
+                      index === currentImageIndex
+                        ? "2px solid #0f766e"
+                        : "1px solid #d1d5db",
+                    borderRadius: "10px",
+                    background: "#ffffff",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                  }}
+                >
+                  <img
+                    src={storefrontImageUrl(
+                      url,
+                      160
+                    )}
+                    alt={`${text(
+                      "Thumbnail",
+                      "صورة مصغرة"
+                    )} ${index + 1}`}
+                    loading="lazy"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
+                  />
+                </button>
+              ))}
             </div>
           )}
         </div>
@@ -473,111 +581,118 @@ const availableStock = hasVariants
             {productDescription}
           </p>
 
-            {/* Size and color selection */}
-            {hasVariants && (
-              <div
-                className="form-group"
-                style={{ marginBottom: "20px" }}
+          {/* Size and color selection */}
+          {hasVariants && (
+            <div
+              className="form-group"
+              style={{ marginBottom: "20px" }}
+            >
+              <label
+                htmlFor="product-variant"
+                style={{
+                  display: "block",
+                  marginBottom: "8px",
+                  fontWeight: 600,
+                }}
               >
-                <label
-                  htmlFor="product-variant"
+                {text(
+                  "Select Size & Color",
+                  "اختر المقاس واللون"
+                )}
+              </label>
+
+              <select
+                id="product-variant"
+                value={selectedVariantId}
+                onChange={(event) => {
+                  setSelectedVariantId(
+                    event.target.value
+                  );
+                  setQuantity(1);
+                }}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  border: "1px solid #d1d5db",
+                  borderRadius: "8px",
+                }}
+              >
+                <option value="">
+                  {text(
+                    "Choose an option",
+                    "اختر أحد الخيارات"
+                  )}
+                </option>
+
+                {product.variants.map((variant) => (
+                  <option
+                    key={variant._id}
+                    value={variant._id}
+                    disabled={
+                      Number(variant.stock) <= 0
+                    }
+                  >
+                    {[
+                      variant.size
+                        ? `${text(
+                            "Size",
+                            "المقاس"
+                          )}: ${variant.size}`
+                        : "",
+                      variant.color
+                        ? `${text(
+                            "Color",
+                            "اللون"
+                          )}: ${variant.color}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                    {" — "}
+                    {Number(variant.stock) > 0
+                      ? `${variant.stock} ${text(
+                          "available",
+                          "متوفر"
+                        )}`
+                      : text(
+                          "Out of Stock",
+                          "نفدت الكمية"
+                        )}
+                  </option>
+                ))}
+              </select>
+
+              {selectedVariant && (
+                <p
                   style={{
-                    display: "block",
-                    marginBottom: "8px",
+                    marginTop: "10px",
+                    color: "#0f766e",
                     fontWeight: 600,
                   }}
                 >
                   {text(
-                    "Select Size & Color",
-                    "اختر المقاس واللون"
-                  )}
-                </label>
+                    "Selected option stock:",
+                    "مخزون الخيار المحدد:"
+                  )}{" "}
+                  {selectedVariant.stock}
+                </p>
+              )}
+            </div>
+          )}
 
-                <select
-                  id="product-variant"
-                  value={selectedVariantId}
-                  onChange={(event) => {
-                    setSelectedVariantId(event.target.value);
-                    setQuantity(1);
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "12px",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "8px",
-                  }}
-                >
-                  <option value="">
-                    {text(
-                      "Choose an option",
-                      "اختر أحد الخيارات"
-                    )}
-                  </option>
-
-                  {product.variants.map((variant) => (
-                    <option
-                      key={variant._id}
-                      value={variant._id}
-                      disabled={Number(variant.stock) <= 0}
-                    >
-                      {[
-                        variant.size
-                          ? `${text("Size", "المقاس")}: ${variant.size}`
-                          : "",
-                        variant.color
-                          ? `${text("Color", "اللون")}: ${variant.color}`
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" — ")}
-                      {" — "}
-                      {Number(variant.stock) > 0
-                        ? `${variant.stock} ${text(
-                            "available",
-                            "متوفر"
-                          )}`
-                        : text(
-                            "Out of Stock",
-                            "نفدت الكمية"
-                          )}
-                    </option>
-                  ))}
-                </select>
-
-                {selectedVariant && (
-                  <p
-                    style={{
-                      marginTop: "10px",
-                      color: "#0f766e",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {text(
-                      "Selected option stock:",
-                      "مخزون الخيار المحدد:"
-                    )}{" "}
-                    {selectedVariant.stock}
-                  </p>
-                )}
-              </div>
-            )}
-
-
-
-{/* Stock information */}
-<p className="stock-status">
-  {hasVariants && !selectedVariant
-    ? text(
-        "Select a size/color option to see availability.",
-        "اختر المقاس أو اللون لمعرفة الكمية المتوفرة."
-      )
-    : availableStock > 0
-    ? t("productDetails.available", {
-        count: availableStock,
-      })
-    : t("common.outOfStock")}
-</p>
-
+          {/* Stock information */}
+          <p className="stock-status">
+            {hasVariants && !selectedVariant
+              ? text(
+                  "Select a size/color option to see availability.",
+                  "اختر المقاس أو اللون لمعرفة الكمية المتوفرة."
+                )
+              : availableStock > 0
+                ? t("productDetails.available", {
+                    count: availableStock,
+                  })
+                : t("common.outOfStock")}
+          </p>
 
           {/* Quantity selector */}
           <div className="quantity-section">
@@ -622,7 +737,6 @@ const availableStock = hasVariants
           </div>
 
           {/* Add to Cart */}
-
           <button
             type="button"
             className="product-details-cart-btn"
@@ -638,14 +752,13 @@ const availableStock = hasVariants
                   "يرجى اختيار المقاس واللون"
                 )
               : addedToCart
-              ? t("common.addedToCart")
-              : availableStock <= 0
-              ? t("common.outOfStock")
-              : remainingStock <= 0
-              ? t("common.maxInCart")
-              : t("common.addToCart")}
+                ? t("common.addedToCart")
+                : availableStock <= 0
+                  ? t("common.outOfStock")
+                  : remainingStock <= 0
+                    ? t("common.maxInCart")
+                    : t("common.addToCart")}
           </button>
-
 
           {addedToCart && (
             <p
@@ -666,9 +779,7 @@ const availableStock = hasVariants
           <button
             type="button"
             className={`wishlist-toggle-btn ${
-              savedToWishlist
-                ? "is-saved"
-                : ""
+              savedToWishlist ? "is-saved" : ""
             }`}
             aria-pressed={savedToWishlist}
             onClick={() =>
@@ -719,7 +830,10 @@ const availableStock = hasVariants
             )}
           </p>
         ) : reviewsError ? (
-          <p role="alert" style={{ color: "#b91c1c" }}>
+          <p
+            role="alert"
+            style={{ color: "#b91c1c" }}
+          >
             {text(
               "Customer reviews are temporarily unavailable.",
               "مراجعات العملاء غير متاحة حالياً."

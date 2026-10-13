@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+import ProductImageManager from "../components/ProductImageManager.jsx";
+import {
+  MAX_PRODUCT_IMAGES,
+  uploadPendingProductImages,
+} from "../utils/productImageUtils.js";
 
 // Use the API address from client/.env.local.
 const API_URL = (
@@ -7,17 +13,8 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-
-const ALLOWED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
-
 function AdminAddProductPage() {
   const navigate = useNavigate();
-  const imageInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -38,6 +35,14 @@ function AdminAddProductPage() {
   // Each row represents one size/color combination.
   const [variants, setVariants] = useState([]);
 
+  // Images are managed separately from the other form fields.
+  // Each image has an ID, a URL, and an optional local File.
+  const [productImages, setProductImages] = useState([]);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  // Add a new size/color combination.
   const addVariant = () => {
     setVariants((current) => [
       ...current,
@@ -49,6 +54,7 @@ function AdminAddProductPage() {
     ]);
   };
 
+  // Update a variant without affecting other rows.
   const updateVariant = (index, field, value) => {
     setVariants((current) =>
       current.map((variant, variantIndex) =>
@@ -59,6 +65,7 @@ function AdminAddProductPage() {
     );
   };
 
+  // Remove a variant from the form.
   const removeVariant = (index) => {
     setVariants((current) =>
       current.filter(
@@ -67,45 +74,14 @@ function AdminAddProductPage() {
     );
   };
 
+  // Total stock of all size/color combinations.
   const totalVariantStock = variants.reduce(
     (total, variant) =>
       total + (Number(variant.stock) || 0),
     0
   );
 
-  // Product image selection and preview.
-  const [selectedImage, setSelectedImage] =
-    useState(null);
-
-  const [imagePreviewUrl, setImagePreviewUrl] =
-    useState("");
-
-  // Remember a successful upload to avoid uploading
-  // the same image again if product creation fails.
-  const [uploadedImage, setUploadedImage] =
-    useState(null);
-
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-
-  // Create a temporary browser preview.
-  // Release its memory when the image changes.
-  useEffect(() => {
-    if (!selectedImage) {
-      setImagePreviewUrl("");
-      return;
-    }
-
-    const previewUrl =
-      URL.createObjectURL(selectedImage);
-
-    setImagePreviewUrl(previewUrl);
-
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [selectedImage]);
-
+  // Update standard form fields and checkboxes.
   const handleChange = (event) => {
     const { name, value, type, checked } =
       event.target;
@@ -117,90 +93,7 @@ function AdminAddProductPage() {
     }));
   };
 
-  const clearSelectedImage = () => {
-    setSelectedImage(null);
-    setUploadedImage(null);
-
-    if (imageInputRef.current) {
-      imageInputRef.current.value = "";
-    }
-  };
-
-  const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      clearSelectedImage();
-      return;
-    }
-
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      clearSelectedImage();
-      setError(
-        "Only JPG, PNG, and WebP images are supported."
-      );
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      clearSelectedImage();
-      setError(
-        "Product images must be 5 MB or smaller."
-      );
-      return;
-    }
-
-    // A new file requires a new upload.
-    setSelectedImage(file);
-    setUploadedImage(null);
-    setError("");
-  };
-
-  // Upload through the protected Express endpoint.
-  // Cloudinary credentials remain on the server.
-  const uploadProductImage = async (token, file) => {
-    const uploadData = new FormData();
-
-    uploadData.append("image", file);
-
-    const response = await fetch(
-      `${API_URL}/api/products/upload-image`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: uploadData,
-      }
-    );
-
-    const data = await response
-      .json()
-      .catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(
-        data?.message ||
-          "Image upload failed. Please try again."
-      );
-    }
-
-    if (
-      typeof data?.imageUrl !== "string" ||
-      !data.imageUrl.startsWith("https://") ||
-      typeof data?.publicId !== "string"
-    ) {
-      throw new Error(
-        "The image server returned an invalid response."
-      );
-    }
-
-    return {
-      imageUrl: data.imageUrl,
-      publicId: data.publicId,
-    };
-  };
-
+  // Save the product using the existing API.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -226,13 +119,13 @@ function AdminAddProductPage() {
           size: variant.size.trim(),
           color: variant.color.trim(),
           stock:
-            variant.stock.trim() === ""
+            String(variant.stock).trim() === ""
               ? NaN
               : Number(variant.stock),
         })
       );
 
-      // Validate variants before sending them.
+      // Preserve the existing variant validation.
       if (
         preparedVariants.some(
           (variant) =>
@@ -264,53 +157,59 @@ function AdminAddProductPage() {
         );
       }
 
-      // Preserve the existing manual image path.
-      let imageUrl = formData.image.trim();
-
-      if (selectedImage) {
-        // Reuse an image already uploaded during
-        // an earlier submission attempt.
-        if (
-          uploadedImage &&
-          uploadedImage.file === selectedImage
-        ) {
-          imageUrl = uploadedImage.imageUrl;
-        } else {
-          // Upload only after the form's variant
-          // validation has succeeded.
-          const uploadResult =
-            await uploadProductImage(
-              token,
-              selectedImage
-            );
-
-          imageUrl = uploadResult.imageUrl;
-
-          setUploadedImage({
-            file: selectedImage,
-            imageUrl: uploadResult.imageUrl,
-            publicId: uploadResult.publicId,
-          });
-        }
+      // Validate the image count before uploading.
+      if (productImages.length > MAX_PRODUCT_IMAGES) {
+        throw new Error(
+          `A product can have at most ${MAX_PRODUCT_IMAGES} images.`
+        );
       }
+
+      // Upload only new images.
+      // Already uploaded images are reused when retrying.
+      const uploadedImages =
+        await uploadPendingProductImages(
+          productImages,
+          token,
+          API_URL
+        );
+
+      // Remember successful uploads immediately.
+      // If product creation fails, the administrator can
+      // fix the form and retry without uploading again.
+      setProductImages(uploadedImages);
+
+      // Preserve the manual Image Path option.
+      //
+      // If images were selected using the image manager,
+      // those images take priority over the manual path.
+      const imageUrls =
+        uploadedImages.length > 0
+          ? uploadedImages.map((item) => item.url)
+          : formData.image.trim()
+            ? [formData.image.trim()]
+            : [];
 
       // Prepare product information for the backend.
       const productData = {
         name: formData.name.trim(),
         nameAr: formData.nameAr.trim(),
         slug: formData.slug.trim(),
+
         description: formData.description.trim(),
         descriptionAr:
           formData.descriptionAr.trim(),
+
         brand: formData.brand.trim(),
         category: formData.category,
+
         price: Number(formData.price),
+
         compareAtPrice: formData.compareAtPrice
           ? Number(formData.compareAtPrice)
           : 0,
 
-        // Variant product stock is the sum
-        // of its size/color combinations.
+        // Variant product stock is calculated from
+        // its individual size/color combinations.
         stock:
           preparedVariants.length > 0
             ? totalVariantStock
@@ -318,15 +217,14 @@ function AdminAddProductPage() {
 
         variants: preparedVariants,
 
-        // Use the Cloudinary URL if an image
-        // was selected; otherwise use Image Path.
-        images: imageUrl ? [imageUrl] : [],
+        // Store every product image in its selected order.
+        // The first image is the main image.
+        images: imageUrls,
 
         isFeatured: formData.isFeatured,
         isActive: formData.isActive,
       };
 
-      // Create the product using the existing API.
       const response = await fetch(
         `${API_URL}/api/products`,
         {
@@ -638,7 +536,9 @@ function AdminAddProductPage() {
                 borderRadius: "10px",
               }}
             >
-              <strong>Variant {index + 1}</strong>
+              <strong>
+                Variant {index + 1}
+              </strong>
 
               <div
                 style={{
@@ -665,7 +565,9 @@ function AdminAddProductPage() {
                       )
                     }
                     disabled={submitting}
-                    style={{ width: "100%" }}
+                    style={{
+                      width: "100%",
+                    }}
                   />
                 </label>
 
@@ -685,7 +587,9 @@ function AdminAddProductPage() {
                       )
                     }
                     disabled={submitting}
-                    style={{ width: "100%" }}
+                    style={{
+                      width: "100%",
+                    }}
                   />
                 </label>
 
@@ -706,7 +610,9 @@ function AdminAddProductPage() {
                       )
                     }
                     disabled={submitting}
-                    style={{ width: "100%" }}
+                    style={{
+                      width: "100%",
+                    }}
                   />
                 </label>
               </div>
@@ -759,124 +665,12 @@ function AdminAddProductPage() {
           )}
         </section>
 
-        {/* Product image upload */}
-        <section
-          className="form-group form-group-full"
-          style={{
-            padding: "20px",
-            border: "1px solid #d1d5db",
-            borderRadius: "12px",
-          }}
-        >
-          <h2
-            style={{
-              marginTop: 0,
-              fontSize: "20px",
-            }}
-          >
-            Product Image Upload
-          </h2>
-
-          <p
-            style={{
-              color: "#6b7280",
-              lineHeight: 1.6,
-            }}
-          >
-            Choose a JPG, PNG, or WebP image
-            (maximum 5 MB). The image uploads
-            when you create the product.
-          </p>
-
-          <label htmlFor="imageUpload">
-            Choose Product Image
-          </label>
-
-          <input
-            ref={imageInputRef}
-            id="imageUpload"
-            name="imageUpload"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleImageChange}
-            disabled={submitting}
-            style={{
-              display: "block",
-              width: "100%",
-              marginTop: "10px",
-            }}
-          />
-
-          {selectedImage && imagePreviewUrl && (
-            <div style={{ marginTop: "16px" }}>
-              <p
-                style={{
-                  marginBottom: "10px",
-                  fontWeight: 600,
-                }}
-              >
-                Image Preview
-              </p>
-
-              <img
-                src={imagePreviewUrl}
-                alt="Selected product preview"
-                style={{
-                  display: "block",
-                  width: "100%",
-                  maxWidth: "280px",
-                  maxHeight: "280px",
-                  objectFit: "contain",
-                  borderRadius: "10px",
-                  border: "1px solid #e5e7eb",
-                }}
-              />
-
-              <p
-                style={{
-                  marginTop: "10px",
-                  color: "#6b7280",
-                  fontSize: "13px",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {selectedImage.name}
-              </p>
-
-              <button
-                type="button"
-                onClick={clearSelectedImage}
-                disabled={submitting}
-                style={{
-                  marginTop: "8px",
-                  padding: "8px 14px",
-                  borderRadius: "8px",
-                  border: "1px solid #fecaca",
-                  background: "#fef2f2",
-                  color: "#991b1b",
-                  cursor: "pointer",
-                }}
-              >
-                Remove Selected Image
-              </button>
-
-              {uploadedImage?.file === selectedImage && (
-                <p
-                  role="status"
-                  style={{
-                    marginTop: "10px",
-                    color: "#0f766e",
-                    fontSize: "13px",
-                  }}
-                >
-                  Image uploaded successfully.
-                  It will be reused if you retry
-                  creating this product.
-                </p>
-              )}
-            </div>
-          )}
-        </section>
+        {/* Multiple image manager */}
+        <ProductImageManager
+          images={productImages}
+          onChange={setProductImages}
+          disabled={submitting}
+        />
 
         {/* Preserve the manual image path option */}
         <div className="form-group form-group-full">
@@ -902,10 +696,10 @@ function AdminAddProductPage() {
               lineHeight: 1.6,
             }}
           >
-            You can enter an existing image path
-            or URL instead of uploading a file.
-            If both are provided, the selected
-            uploaded image takes priority.
+            You can still enter an existing image
+            path or URL instead of uploading files.
+            If images are selected above, those images
+            take priority over this manual path.
           </p>
         </div>
 
@@ -952,9 +746,7 @@ function AdminAddProductPage() {
           disabled={submitting}
         >
           {submitting
-            ? selectedImage
-              ? "Uploading Image / Creating Product..."
-              : "Creating Product..."
+            ? "Uploading Images / Creating Product..."
             : "Create Product"}
         </button>
       </form>

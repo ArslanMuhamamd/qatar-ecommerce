@@ -3,12 +3,14 @@ import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import { fileTypeFromBuffer } from "file-type";
 import { randomUUID } from "node:crypto";
+import { rateLimit } from "express-rate-limit";
 
 import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGES_PER_UPLOAD = 6;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -16,20 +18,39 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/webp",
 ]);
 
-// Keep uploaded files in memory temporarily.
-// Never save product images to Render's filesystem.
-const upload = multer({
+// Only authenticated administrators can upload.
+// Limit excessive requests to protect Cloudinary usage.
+const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    message:
+      "Too many image upload attempts. Try again in 15 minutes.",
+  },
+});
+
+// Store incoming files in memory temporarily.
+// Never store product images on Render's filesystem.
+//
+// Keep the previous single-image field ("image")
+// working alongside the new multi-image field ("images").
+const receiveImages = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: MAX_FILE_SIZE,
-    files: 1,
+    files: MAX_IMAGES_PER_UPLOAD,
     fields: 0,
-    parts: 1,
+    parts: MAX_IMAGES_PER_UPLOAD,
   },
-}).single("image");
+}).fields([
+  { name: "image", maxCount: 1 },
+  { name: "images", maxCount: MAX_IMAGES_PER_UPLOAD },
+]);
 
-// Upload images directly to Cloudinary.
-function uploadToCloudinary(buffer) {
+// Upload one image securely to Cloudinary.
+function uploadOneImage(buffer) {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
@@ -44,52 +65,110 @@ function uploadToCloudinary(buffer) {
           return;
         }
 
-        resolve(result);
+        if (!result?.secure_url || !result?.public_id) {
+          reject(
+            new Error(
+              "Cloudinary returned an incomplete result."
+            )
+          );
+          return;
+        }
+
+        resolve({
+          imageUrl: result.secure_url,
+          publicId: result.public_id,
+        });
       }
     );
 
+    stream.on("error", reject);
     stream.end(buffer);
   });
 }
 
-// ADMIN ONLY: Upload a product image.
-router.post("/", adminAuth, (req, res) => {
-  upload(req, res, async (uploadError) => {
-    if (uploadError) {
-      if (uploadError.code === "LIMIT_FILE_SIZE") {
-        return res.status(413).json({
-          message: "Image must be 5 MB or smaller.",
-        });
-      }
+// ADMIN ONLY: Product image uploads.
+//
+// 1. Authenticate the administrator.
+// 2. Apply rate limiting.
+// 3. Receive and validate images.
+// 4. Upload to Cloudinary.
+// 5. Return the secure image URLs.
+router.post(
+  "/",
+  adminAuth,
+  uploadLimiter,
+  (req, res) => {
+    receiveImages(req, res, async (receiveError) => {
+      if (receiveError) {
+        if (receiveError.code === "LIMIT_FILE_SIZE") {
+          return res.status(413).json({
+            message:
+              "Each image must be 10 MB or smaller.",
+          });
+        }
 
-      return res.status(400).json({
-        message: "Invalid image upload.",
-      });
-    }
-
-    if (!req.file) {
-      return res.status(400).json({
-        message: "Please select an image.",
-      });
-    }
-
-    try {
-      // Verify the actual file content.
-      // Do not trust its filename or browser MIME type.
-      const detectedType = await fileTypeFromBuffer(
-        req.file.buffer
-      );
-
-      if (
-        !detectedType ||
-        !ALLOWED_IMAGE_TYPES.has(detectedType.mime)
-      ) {
         return res.status(400).json({
           message:
-            "Only JPG, PNG, and WebP images are supported.",
+            "Invalid image upload. Select at most 6 JPG, PNG, or WebP images.",
         });
       }
 
+      const files = [
+        ...(req.files?.image || []),
+        ...(req.files?.images || []),
+      ];
+
+      if (
+        files.length < 1 ||
+        files.length > MAX_IMAGES_PER_UPLOAD
+      ) {
+        return res.status(400).json({
+          message: "Select between 1 and 6 images.",
+        });
+      }
+
+      // Validate all images before uploading any.
+      try {
+        for (const file of files) {
+          if (
+            !file.size ||
+            file.size > MAX_FILE_SIZE
+          ) {
+            return res.status(413).json({
+              message:
+                "Each image must be 10 MB or smaller.",
+            });
+          }
+
+          // Inspect actual file contents.
+          // Never trust only the filename or MIME header.
+          const detected = await fileTypeFromBuffer(
+            file.buffer
+          );
+
+          if (
+            !detected ||
+            !ALLOWED_IMAGE_TYPES.has(detected.mime)
+          ) {
+            return res.status(400).json({
+              message:
+                "Only JPG, PNG, and WebP images are supported.",
+            });
+          }
+        }
+      } catch (error) {
+        console.error(
+          "Image validation failed:",
+          error.message
+        );
+
+        return res.status(400).json({
+          message:
+            "Could not validate the selected images.",
+        });
+      }
+
+      // Cloudinary credentials remain server-side.
       const cloudName =
         process.env.CLOUDINARY_CLOUD_NAME;
 
@@ -117,32 +196,59 @@ router.post("/", adminAuth, (req, res) => {
         secure: true,
       });
 
-      const result = await uploadToCloudinary(
-        req.file.buffer
-      );
+      const uploaded = [];
 
-      if (!result?.secure_url || !result?.public_id) {
-        throw new Error(
-          "Cloudinary returned an incomplete upload result."
+      try {
+        // Upload sequentially to avoid sending
+        // several Cloudinary requests at once.
+        for (const file of files) {
+          const image = await uploadOneImage(
+            file.buffer
+          );
+
+          uploaded.push(image);
+        }
+
+        // Maintain compatibility with the previous
+        // single-image upload response.
+        return res.status(201).json({
+          images: uploaded,
+          imageUrl: uploaded[0].imageUrl,
+          publicId: uploaded[0].publicId,
+        });
+      } catch (error) {
+        console.error(
+          "Product image upload failed:",
+          error.message
         );
+
+        // If a later image fails, remove images
+        // uploaded earlier in this batch.
+        const cleanup = await Promise.allSettled(
+          uploaded.map(({ publicId }) =>
+            cloudinary.uploader.destroy(publicId)
+          )
+        );
+
+        if (
+          cleanup.some(
+            (result) =>
+              result.status === "rejected" ||
+              result.value?.result !== "ok"
+          )
+        ) {
+          console.error(
+            "Some failed-batch images may need manual Cloudinary cleanup."
+          );
+        }
+
+        return res.status(502).json({
+          message:
+            "Image upload failed. Please try again.",
+        });
       }
-
-      return res.status(201).json({
-        imageUrl: result.secure_url,
-        publicId: result.public_id,
-      });
-    } catch (error) {
-      console.error(
-        "Product image upload failed:",
-        error.message
-      );
-
-      return res.status(502).json({
-        message:
-          "Image upload failed. Please try again.",
-      });
-    }
-  });
-});
+    });
+  }
+);
 
 export default router;

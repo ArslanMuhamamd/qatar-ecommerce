@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   useNavigate,
   useParams,
 } from "react-router-dom";
+
+import ProductImageManager from "../components/ProductImageManager.jsx";
+
+import {
+  MAX_PRODUCT_IMAGES,
+  existingProductImages,
+  uploadPendingProductImages,
+} from "../utils/productImageUtils.js";
 
 // Use the API address from client/.env.local.
 const API_URL = (
@@ -11,18 +19,9 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-
-const ALLOWED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
-
 function AdminEditProductPage() {
   const { productId } = useParams();
   const navigate = useNavigate();
-  const imageInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -40,34 +39,28 @@ function AdminEditProductPage() {
     isActive: true,
   });
 
-  // Keep existing variant IDs when editing products.
+  // Keep existing MongoDB variant IDs.
+  // They may be referenced by historical orders.
   const [variants, setVariants] = useState([]);
 
-  // Total stock of all size/color combinations.
+  // Existing images are loaded as URLs.
+  // Newly selected images contain File objects.
+  const [productImages, setProductImages] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  // Stock for products that have size/color variants.
   const totalVariantStock = variants.reduce(
     (total, variant) =>
       total + (Number(variant.stock) || 0),
     0
   );
 
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-
-  // New image selected from the computer.
-  const [selectedImage, setSelectedImage] =
-    useState(null);
-
-  // Temporary browser image preview.
-  const [imagePreviewUrl, setImagePreviewUrl] =
-    useState("");
-
-  // Remember a successful upload if saving fails.
-  const [uploadedImage, setUploadedImage] =
-    useState(null);
-
-  // Load the existing product using the configured API.
+  // Load the existing product from the backend.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -97,45 +90,67 @@ function AdminEditProductPage() {
           }
         );
 
-        const data = await response.json();
+        const data = await response
+          .json()
+          .catch(() => null);
 
         if (!response.ok) {
           throw new Error(
-            data.message || "Failed to fetch product"
+            data?.message ||
+              "Failed to fetch product."
           );
         }
 
-        if (!controller.signal.aborted) {
-          setFormData({
-            name: data.name || "",
-            nameAr: data.nameAr || "",
-            slug: data.slug || "",
-            description: data.description || "",
-            descriptionAr: data.descriptionAr || "",
-            brand: data.brand || "",
-            category: data.category || "",
-            price: data.price ?? "",
-            compareAtPrice: data.compareAtPrice ?? "",
-            stock: data.stock ?? "",
-            image: data.images?.[0] || "",
-            isFeatured: data.isFeatured ?? false,
-            isActive: data.isActive ?? true,
-          });
-
-          // Preserve MongoDB IDs for existing variants.
-          // This is important for orders that reference
-          // a specific size/color combination.
-          setVariants(
-            Array.isArray(data.variants)
-              ? data.variants.map((variant) => ({
-                  _id: variant._id,
-                  size: variant.size || "",
-                  color: variant.color || "",
-                  stock: String(variant.stock ?? 0),
-                }))
-              : []
-          );
+        if (controller.signal.aborted) {
+          return;
         }
+
+        setFormData({
+          name: data.name || "",
+          nameAr: data.nameAr || "",
+          slug: data.slug || "",
+          description: data.description || "",
+          descriptionAr: data.descriptionAr || "",
+          brand: data.brand || "",
+          category: data.category || "",
+          price: data.price ?? "",
+          compareAtPrice: data.compareAtPrice ?? "",
+          stock: data.stock ?? "",
+
+          // Existing images are now managed in
+          // ProductImageManager instead.
+          //
+          // Keep the manual field empty so removing
+          // all gallery images does not accidentally
+          // restore the original first image.
+          image: "",
+
+          isFeatured: data.isFeatured ?? false,
+          isActive: data.isActive ?? true,
+        });
+
+        // Preserve all existing images in their
+        // original order without uploading them again.
+        setProductImages(
+          existingProductImages(data.images)
+        );
+
+        // IMPORTANT:
+        // Preserve the MongoDB _id of every variant.
+        // The backend uses these IDs to protect
+        // variants referenced by customer orders.
+        setVariants(
+          Array.isArray(data.variants)
+            ? data.variants.map((variant) => ({
+                _id: variant._id,
+                size: variant.size || "",
+                color: variant.color || "",
+                stock: String(
+                  variant.stock ?? 0
+                ),
+              }))
+            : []
+        );
       } catch (fetchError) {
         if (!controller.signal.aborted) {
           setLoadError(
@@ -157,24 +172,6 @@ function AdminEditProductPage() {
     };
   }, [productId]);
 
-  // Preview the new image without uploading it.
-  // Clean up the temporary browser URL.
-  useEffect(() => {
-    if (!selectedImage) {
-      setImagePreviewUrl("");
-      return;
-    }
-
-    const previewUrl =
-      URL.createObjectURL(selectedImage);
-
-    setImagePreviewUrl(previewUrl);
-
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [selectedImage]);
-
   // Add a new size/color combination.
   const addVariant = () => {
     setVariants((current) => [
@@ -188,18 +185,23 @@ function AdminEditProductPage() {
     ]);
   };
 
-  // Update one field without changing the variant ID.
+  // Update a variant without changing its ID.
   const updateVariant = (index, field, value) => {
     setVariants((current) =>
       current.map((variant, variantIndex) =>
         variantIndex === index
-          ? { ...variant, [field]: value }
+          ? {
+              ...variant,
+              [field]: value,
+            }
           : variant
       )
     );
   };
 
-  // Remove a variant from the form.
+  // Remove a variant from the edit form.
+  // The backend remains responsible for blocking
+  // removal of variants referenced by orders.
   const removeVariant = (index) => {
     setVariants((current) =>
       current.filter(
@@ -208,109 +210,25 @@ function AdminEditProductPage() {
     );
   };
 
-  // Update form fields and checkboxes.
+  // Update normal form fields and checkboxes.
   const handleChange = (event) => {
-    const { name, value, type, checked } =
-      event.target;
+    const {
+      name,
+      value,
+      type,
+      checked,
+    } = event.target;
 
     setFormData((currentData) => ({
       ...currentData,
       [name]:
-        type === "checkbox" ? checked : value,
+        type === "checkbox"
+          ? checked
+          : value,
     }));
   };
 
-  // Remove the newly selected replacement image.
-  // The original saved product image remains intact.
-  const clearSelectedImage = () => {
-    setSelectedImage(null);
-    setUploadedImage(null);
-
-    if (imageInputRef.current) {
-      imageInputRef.current.value = "";
-    }
-  };
-
-  // Validate the selected image before previewing.
-  const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      clearSelectedImage();
-      return;
-    }
-
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      clearSelectedImage();
-
-      setError(
-        "Only JPG, PNG, and WebP images are supported."
-      );
-
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      clearSelectedImage();
-
-      setError(
-        "Product images must be 5 MB or smaller."
-      );
-
-      return;
-    }
-
-    setSelectedImage(file);
-    setUploadedImage(null);
-    setError("");
-  };
-
-  // Securely upload an image through the backend.
-  // Cloudinary credentials are never sent to React.
-  const uploadProductImage = async (token, file) => {
-    const uploadData = new FormData();
-
-    uploadData.append("image", file);
-
-    const response = await fetch(
-      `${API_URL}/api/products/upload-image`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: uploadData,
-      }
-    );
-
-    const data = await response
-      .json()
-      .catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(
-        data?.message ||
-          "Image upload failed. Please try again."
-      );
-    }
-
-    if (
-      typeof data?.imageUrl !== "string" ||
-      !data.imageUrl.startsWith("https://") ||
-      typeof data?.publicId !== "string"
-    ) {
-      throw new Error(
-        "The image server returned an invalid response."
-      );
-    }
-
-    return {
-      imageUrl: data.imageUrl,
-      publicId: data.publicId,
-    };
-  };
-
-  // Save changes using the configured API.
+  // Save changes using the existing product API.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -330,15 +248,16 @@ function AdminEditProductPage() {
         );
       }
 
-      // Prepare variants while preserving existing
-      // MongoDB IDs and referenced combinations.
+      // Preserve existing MongoDB variant IDs.
       const preparedVariants = variants.map(
         (variant) => ({
           ...(variant._id
             ? { _id: variant._id }
             : {}),
+
           size: variant.size.trim(),
           color: variant.color.trim(),
+
           stock:
             String(variant.stock).trim() === ""
               ? NaN
@@ -346,8 +265,8 @@ function AdminEditProductPage() {
         })
       );
 
-      // Every variant needs a size or color and
-      // a valid whole-number stock quantity.
+      // Every variant must contain a size or color
+      // and a valid non-negative whole-number stock.
       if (
         preparedVariants.some(
           (variant) =>
@@ -379,61 +298,75 @@ function AdminEditProductPage() {
         );
       }
 
-      // Preserve the current saved image unless
-      // the admin selects a replacement.
-      let imageUrl = formData.image.trim();
+      // Check the maximum image count before uploading.
+      if (productImages.length > MAX_PRODUCT_IMAGES) {
+        throw new Error(
+          `A product can have at most ${MAX_PRODUCT_IMAGES} images.`
+        );
+      }
 
-      if (selectedImage) {
-        // Reuse an uploaded image if saving previously
-        // failed and the admin tries again.
-        if (
-          uploadedImage &&
-          uploadedImage.file === selectedImage
-        ) {
-          imageUrl = uploadedImage.imageUrl;
-        } else {
-          const uploadResult =
-            await uploadProductImage(
-              token,
-              selectedImage
-            );
+      // Upload ONLY new images.
+      //
+      // Existing Cloudinary URLs are preserved.
+      // Successfully uploaded images can be reused
+      // if the product update fails and is retried.
+      const uploadedImages =
+        await uploadPendingProductImages(
+          productImages,
+          token,
+          API_URL
+        );
 
-          imageUrl = uploadResult.imageUrl;
+      setProductImages(uploadedImages);
 
-          setUploadedImage({
-            file: selectedImage,
-            imageUrl: uploadResult.imageUrl,
-            publicId: uploadResult.publicId,
-          });
-        }
+      // Preserve the image order selected by the admin.
+      const imageUrls = uploadedImages.map(
+        (item) => item.url
+      );
+
+      // Manual Image Path remains available as an
+      // alternative when the gallery is empty.
+      //
+      // If all gallery images were removed, an empty
+      // manual path means the product has no images.
+      if (
+        imageUrls.length === 0 &&
+        formData.image.trim()
+      ) {
+        imageUrls.push(formData.image.trim());
       }
 
       const productData = {
         name: formData.name.trim(),
         nameAr: formData.nameAr.trim(),
         slug: formData.slug.trim(),
+
         description: formData.description.trim(),
         descriptionAr:
           formData.descriptionAr.trim(),
+
         brand: formData.brand.trim(),
         category: formData.category,
+
         price: Number(formData.price),
+
         compareAtPrice: formData.compareAtPrice
           ? Number(formData.compareAtPrice)
           : 0,
 
-        // For variant products, stock is the sum
-        // of all size/color combinations.
+        // The total stock of variant products
+        // is derived from individual variant stock.
         stock:
           preparedVariants.length > 0
             ? totalVariantStock
             : Number(formData.stock),
 
+        // Keep MongoDB IDs for existing variants.
         variants: preparedVariants,
 
-        // New Cloudinary URL, existing image path,
-        // or an empty array if deliberately cleared.
-        images: imageUrl ? [imageUrl] : [],
+        // Save every image in the selected order.
+        // The first becomes the main product image.
+        images: imageUrls,
 
         isFeatured: formData.isFeatured,
         isActive: formData.isActive,
@@ -460,6 +393,7 @@ function AdminEditProductPage() {
       if (!response.ok) {
         throw new Error(
           data?.message ||
+            data?.error ||
             "Failed to update product."
         );
       }
@@ -483,13 +417,16 @@ function AdminEditProductPage() {
     );
   }
 
-  // Don't show an empty edit form if loading fails.
+  // Never show an empty edit form if loading failed.
   if (loadError) {
     return (
       <main className="admin-product-form-page">
         <h1>Could not load product</h1>
 
-        <p className="checkout-error" role="alert">
+        <p
+          className="checkout-error"
+          role="alert"
+        >
           {loadError}
         </p>
 
@@ -768,7 +705,10 @@ function AdminEditProductPage() {
 
           {variants.map((variant, index) => (
             <div
-              key={variant._id || variant.clientId}
+              key={
+                variant._id ||
+                variant.clientId
+              }
               style={{
                 padding: "16px",
                 marginBottom: "12px",
@@ -776,7 +716,9 @@ function AdminEditProductPage() {
                 borderRadius: "10px",
               }}
             >
-              <strong>Variant {index + 1}</strong>
+              <strong>
+                Variant {index + 1}
+              </strong>
 
               <div
                 style={{
@@ -803,7 +745,9 @@ function AdminEditProductPage() {
                       )
                     }
                     disabled={submitting}
-                    style={{ width: "100%" }}
+                    style={{
+                      width: "100%",
+                    }}
                   />
                 </label>
 
@@ -823,7 +767,9 @@ function AdminEditProductPage() {
                       )
                     }
                     disabled={submitting}
-                    style={{ width: "100%" }}
+                    style={{
+                      width: "100%",
+                    }}
                   />
                 </label>
 
@@ -844,7 +790,9 @@ function AdminEditProductPage() {
                       )
                     }
                     disabled={submitting}
-                    style={{ width: "100%" }}
+                    style={{
+                      width: "100%",
+                    }}
                   />
                 </label>
               </div>
@@ -897,174 +845,14 @@ function AdminEditProductPage() {
           )}
         </section>
 
-        {/* Current product image */}
-        {formData.image.trim() && (
-          <section
-            className="form-group form-group-full"
-            style={{
-              padding: "20px",
-              border: "1px solid #d1d5db",
-              borderRadius: "12px",
-            }}
-          >
-            <h2
-              style={{
-                marginTop: 0,
-                fontSize: "20px",
-              }}
-            >
-              Current Product Image
-            </h2>
+        {/* Reusable multiple-image manager */}
+        <ProductImageManager
+          images={productImages}
+          onChange={setProductImages}
+          disabled={submitting}
+        />
 
-            <img
-              src={formData.image.trim()}
-              alt="Current product"
-              style={{
-                display: "block",
-                width: "100%",
-                maxWidth: "280px",
-                maxHeight: "280px",
-                objectFit: "contain",
-                borderRadius: "10px",
-                border: "1px solid #e5e7eb",
-              }}
-            />
-
-            <p
-              style={{
-                marginTop: "10px",
-                color: "#6b7280",
-                fontSize: "13px",
-              }}
-            >
-              This image stays unchanged unless
-              you select a replacement or edit
-              its path below.
-            </p>
-          </section>
-        )}
-
-        {/* Replacement image upload */}
-        <section
-          className="form-group form-group-full"
-          style={{
-            padding: "20px",
-            border: "1px solid #d1d5db",
-            borderRadius: "12px",
-          }}
-        >
-          <h2
-            style={{
-              marginTop: 0,
-              fontSize: "20px",
-            }}
-          >
-            Replace Product Image
-          </h2>
-
-          <p
-            style={{
-              color: "#6b7280",
-              lineHeight: 1.6,
-            }}
-          >
-            Optional. Choose a new JPG, PNG, or
-            WebP image (maximum 5 MB). The new
-            image uploads only when you click
-            Save Changes.
-          </p>
-
-          <label htmlFor="imageUpload">
-            Choose Replacement Image
-          </label>
-
-          <input
-            ref={imageInputRef}
-            id="imageUpload"
-            name="imageUpload"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleImageChange}
-            disabled={submitting}
-            style={{
-              display: "block",
-              width: "100%",
-              marginTop: "10px",
-            }}
-          />
-
-          {selectedImage && imagePreviewUrl && (
-            <div style={{ marginTop: "16px" }}>
-              <p
-                style={{
-                  marginBottom: "10px",
-                  fontWeight: 600,
-                }}
-              >
-                New Image Preview
-              </p>
-
-              <img
-                src={imagePreviewUrl}
-                alt="Selected replacement preview"
-                style={{
-                  display: "block",
-                  width: "100%",
-                  maxWidth: "280px",
-                  maxHeight: "280px",
-                  objectFit: "contain",
-                  borderRadius: "10px",
-                  border: "1px solid #e5e7eb",
-                }}
-              />
-
-              <p
-                style={{
-                  marginTop: "10px",
-                  color: "#6b7280",
-                  fontSize: "13px",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {selectedImage.name}
-              </p>
-
-              <button
-                type="button"
-                onClick={clearSelectedImage}
-                disabled={submitting}
-                style={{
-                  marginTop: "8px",
-                  padding: "8px 14px",
-                  borderRadius: "8px",
-                  border: "1px solid #fecaca",
-                  background: "#fef2f2",
-                  color: "#991b1b",
-                  cursor: "pointer",
-                }}
-              >
-                Remove Selected Image
-              </button>
-
-              {uploadedImage?.file === selectedImage && (
-                <p
-                  role="status"
-                  style={{
-                    marginTop: "10px",
-                    color: "#0f766e",
-                    fontSize: "13px",
-                  }}
-                >
-                  Image uploaded successfully.
-                  It will be reused if saving
-                  needs to be retried.
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Preserve manual image path editing */}
+        {/* Preserve manual image path support */}
         <div className="form-group form-group-full">
           <label htmlFor="image">
             Image Path (Optional Alternative)
@@ -1088,10 +876,12 @@ function AdminEditProductPage() {
               lineHeight: 1.6,
             }}
           >
-            Keep this value to retain the current
-            image, or enter another path or URL.
-            A selected replacement file takes
-            priority when saving.
+            Existing images appear in the gallery
+            above. You can remove or reorder them
+            without uploading them again.
+            To use a manual image path instead,
+            remove all gallery images and enter
+            the path here.
           </p>
         </div>
 
@@ -1138,7 +928,7 @@ function AdminEditProductPage() {
           disabled={submitting}
         >
           {submitting
-            ? "Saving Changes..."
+            ? "Uploading Images / Saving Changes..."
             : "Save Changes"}
         </button>
       </form>
