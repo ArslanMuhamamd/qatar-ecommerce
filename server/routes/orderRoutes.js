@@ -19,6 +19,7 @@ import {
 } from "../utils/couponUsage.js";
 import adminAuth from "../middleware/adminAuth.js";
 import { getDeliveryFee } from "../config/deliveryFees.js";
+import { sendCustomerOrderEmail } from "../utils/sendCustomerOrderEmail.js";
 
 const router = express.Router();
 
@@ -745,9 +746,13 @@ router.post("/", async (req, res) => {
 
     // Email is sent only after the order
     // transaction has committed.
-    await sendNewOrderEmail(
-      createdOrder
-    );
+    // The order has been successfully saved.
+// Notify both the store owner and customer.
+// Email failures must never cancel the order.
+await Promise.allSettled([
+  sendNewOrderEmail(createdOrder),
+  sendCustomerOrderEmail(createdOrder),
+]);
 
     // Never return the stored token hash.
     const {
