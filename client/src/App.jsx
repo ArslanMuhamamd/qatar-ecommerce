@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Routes,
   Route,
@@ -11,28 +11,84 @@ import { useTranslation } from "react-i18next";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
-import ProductDetails from "./pages/ProductDetails";
-import CategoryPage from "./pages/CategoryPage";
 import { useCart } from "./context/CartContext.jsx";
-import CartPage from "./pages/CartPage";
-import CheckoutPage from "./pages/CheckoutPage";
-import OrderSuccessPage from "./pages/OrderSuccessPage";
-import TrackOrderPage from "./pages/TrackOrderPage";
-import AdminOrdersPage from "./pages/AdminOrdersPage";
-import AdminOrderDetailsPage from "./pages/AdminOrderDetailsPage";
-import AdminProductsPage from "./pages/AdminProductsPage";
-import AdminAddProductPage from "./pages/AdminAddProductPage";
-import AdminEditProductPage from "./pages/AdminEditProductPage";
-import AdminLoginPage from "./pages/AdminLoginPage";
-import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
-import AdminDashboardPage from "./pages/AdminDashboardPage";
-import AdminReviewsPage from "./pages/AdminReviewsPage";
-import AdminCouponsPage from "./pages/AdminCouponsPage.jsx";
-import SearchResultsPage from "./pages/SearchResultsPage";
-import AllProductsPage from "./pages/AllProductsPage";
-import WishlistPage from "./pages/WishlistPage";
 import { useWishlist } from "./context/WishlistContext.jsx";
+import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import ProductRatingSummary from "./components/ProductRatingSummary.jsx";
+
+// Load secondary storefront pages only when needed.
+const ProductDetails = lazy(() =>
+  import("./pages/ProductDetails")
+);
+
+const CategoryPage = lazy(() =>
+  import("./pages/CategoryPage")
+);
+
+const CartPage = lazy(() =>
+  import("./pages/CartPage")
+);
+
+const CheckoutPage = lazy(() =>
+  import("./pages/CheckoutPage")
+);
+
+const OrderSuccessPage = lazy(() =>
+  import("./pages/OrderSuccessPage")
+);
+
+const TrackOrderPage = lazy(() =>
+  import("./pages/TrackOrderPage")
+);
+
+const SearchResultsPage = lazy(() =>
+  import("./pages/SearchResultsPage")
+);
+
+const AllProductsPage = lazy(() =>
+  import("./pages/AllProductsPage")
+);
+
+const WishlistPage = lazy(() =>
+  import("./pages/WishlistPage")
+);
+
+// Keep admin page code out of the initial storefront bundle.
+const AdminLoginPage = lazy(() =>
+  import("./pages/AdminLoginPage")
+);
+
+const AdminDashboardPage = lazy(() =>
+  import("./pages/AdminDashboardPage")
+);
+
+const AdminOrdersPage = lazy(() =>
+  import("./pages/AdminOrdersPage")
+);
+
+const AdminOrderDetailsPage = lazy(() =>
+  import("./pages/AdminOrderDetailsPage")
+);
+
+const AdminProductsPage = lazy(() =>
+  import("./pages/AdminProductsPage")
+);
+
+const AdminAddProductPage = lazy(() =>
+  import("./pages/AdminAddProductPage")
+);
+
+const AdminEditProductPage = lazy(() =>
+  import("./pages/AdminEditProductPage")
+);
+
+const AdminReviewsPage = lazy(() =>
+  import("./pages/AdminReviewsPage")
+);
+
+const AdminCouponsPage = lazy(() =>
+  import("./pages/AdminCouponsPage.jsx")
+);
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -452,19 +508,16 @@ function ContactPage() {
 
       <section style={policySectionStyle}>
         <h2>{t("contactPage.email")}</h2>
-
         <p>
           <a href={`mailto:${SUPPORT_EMAIL}`}>
             {SUPPORT_EMAIL}
           </a>
         </p>
-
         <p>{t("contactPage.emailNote")}</p>
       </section>
 
       <section style={policySectionStyle}>
         <h2>{t("contactPage.whatsappPhone")}</h2>
-
         <p>
           <a
             href={`https://wa.me/97471437270?text=${whatsappMessage}`}
@@ -474,7 +527,6 @@ function ContactPage() {
             {SUPPORT_WHATSAPP}
           </a>
         </p>
-
         <p>{t("contactPage.whatsappNote")}</p>
       </section>
 
@@ -634,7 +686,8 @@ function App() {
       Array.isArray(product.variants) &&
       product.variants.length > 0;
 
-    const availableStock = Number(product.stock) || 0;
+    const availableStock =
+      Number(product.stock) || 0;
 
     const hasAvailableVariant =
       !hasVariants ||
@@ -730,361 +783,414 @@ function App() {
     <>
       <Header />
 
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              <Hero />
-              <Categories />
+      {/* Lazy-loaded routes with bilingual fallback. */}
+      <Suspense
+        fallback={
+          <main role="status" aria-live="polite">
+            {isArabic ? "جارٍ التحميل..." : "Loading..."}
+          </main>
+        }
+      >
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <Hero />
+                <Categories />
 
-              <main>
-                <section className="products-section">
-                  <div className="section-heading">
-                    <div>
-                      <p className="section-eyebrow">
-                        {t("home.collection")}
-                      </p>
+                <main>
+                  <section className="products-section">
+                    <div className="section-heading">
+                      <div>
+                        <p className="section-eyebrow">
+                          {t("home.collection")}
+                        </p>
 
-                      <h2>
-                        {t("home.featuredProducts")}
-                      </h2>
+                        <h2>
+                          {t("home.featuredProducts")}
+                        </h2>
+                      </div>
+
+                      <Link
+                        to="/products"
+                        className="view-all-btn"
+                      >
+                        {t("home.viewAll")}
+                      </Link>
                     </div>
 
-                    <Link
-                      to="/products"
-                      className="view-all-btn"
-                    >
-                      {t("home.viewAll")}
-                    </Link>
-                  </div>
-
-                  {loading && (
-                    <p>
-                      {t("home.loadingProducts")}
-                    </p>
-                  )}
-
-                  {error && (
-                    <p>
-                      {t("allProducts.loadError")}
-                    </p>
-                  )}
-
-                  {!loading &&
-                    !error &&
-                    featuredProducts.length === 0 && (
+                    {loading && (
                       <p>
-                        {t("home.noProducts")}
+                        {t("home.loadingProducts")}
                       </p>
                     )}
 
-                  <div className="product-grid">
+                    {error && (
+                      <p>
+                        {t("allProducts.loadError")}
+                      </p>
+                    )}
+
                     {!loading &&
                       !error &&
-                      featuredProducts.map((product) => {
-                        // Use Arabic name when available;
-                        // otherwise display the English name.
-                        const productName =
-                          isArabic && product.nameAr?.trim()
-                            ? product.nameAr
-                            : product.name;
+                      featuredProducts.length === 0 && (
+                        <p>
+                          {t("home.noProducts")}
+                        </p>
+                      )}
 
-                        const hasVariants =
-                          Array.isArray(product.variants) &&
-                          product.variants.length > 0;
+                    <div className="product-grid">
+                      {!loading &&
+                        !error &&
+                        featuredProducts.map((product) => {
+                          // Use Arabic name when available;
+                          // otherwise display the English name.
+                          const productName =
+                            isArabic &&
+                            product.nameAr?.trim()
+                              ? product.nameAr
+                              : product.name;
 
-                        const existingItem = !hasVariants
-                          ? cartItems.find(
-                              (item) => item._id === product._id
-                            )
-                          : null;
+                          const hasVariants =
+                            Array.isArray(
+                              product.variants
+                            ) &&
+                            product.variants.length > 0;
 
-                        const quantityInCart =
-                          Number(existingItem?.quantity) || 0;
+                          const existingItem =
+                            !hasVariants
+                              ? cartItems.find(
+                                  (item) =>
+                                    item._id === product._id
+                                )
+                              : null;
 
-                        const stock =
-                          Number(product.stock) || 0;
+                          const quantityInCart =
+                            Number(
+                              existingItem?.quantity
+                            ) || 0;
 
-                        const hasAvailableVariant =
-                          !hasVariants ||
-                          product.variants.some(
-                            (variant) => Number(variant.stock) > 0
-                          );
+                          const stock =
+                            Number(product.stock) || 0;
 
-                        const outOfStock =
-                          stock <= 0 || !hasAvailableVariant;
+                          const hasAvailableVariant =
+                            !hasVariants ||
+                            product.variants.some(
+                              (variant) =>
+                                Number(variant.stock) > 0
+                            );
 
-                        const maxInCart =
-                          !hasVariants && quantityInCart >= stock;
+                          const outOfStock =
+                            stock <= 0 ||
+                            !hasAvailableVariant;
 
-                        return (
-                          <div
-                            className="product-card"
-                            key={product._id}
-                          >
-                            <Link
-                              to={`/products/${product.slug}`}
+                          const maxInCart =
+                            !hasVariants &&
+                            quantityInCart >= stock;
+
+                          return (
+                            <div
+                              className="product-card"
+                              key={product._id}
                             >
-                              <div className="product-image-wrapper">
-                                {product.images?.length > 0 ? (
-                                  <img
-                                    src={product.images[0]}
-                                    alt={productName}
-                                    className="product-image"
-                                  />
-                                ) : (
-                                  <div className="product-image-placeholder">
-                                    {t(
-                                      "common.productImage"
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </Link>
-
-                            <div className="product-info">
-                              <p className="product-category">
-                                {t(
-                                  `categoryNames.${product.category}`,
-                                  {
-                                    defaultValue:
-                                      product.category,
-                                  }
-                                )}
-                              </p>
-
-                              <Link to={`/products/${product.slug}`}>
-                                <h3>{productName}</h3>
+                              <Link
+                                to={`/products/${product.slug}`}
+                              >
+                                <div className="product-image-wrapper">
+                                  {product.images?.length >
+                                  0 ? (
+                                    <img
+                                      src={
+                                        product.images[0]
+                                      }
+                                      alt={productName}
+                                      className="product-image"
+                                    />
+                                  ) : (
+                                    <div className="product-image-placeholder">
+                                      {t(
+                                        "common.productImage"
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               </Link>
 
-                              {/* Approved customer ratings */}
-                              <ProductRatingSummary productId={product._id} />
+                              <div className="product-info">
+                                <p className="product-category">
+                                  {t(
+                                    `categoryNames.${product.category}`,
+                                    {
+                                      defaultValue:
+                                        product.category,
+                                    }
+                                  )}
+                                </p>
 
-                              <p className="product-brand">
-                                {product.brand}
-                              </p>
+                                <Link
+                                  to={`/products/${product.slug}`}
+                                >
+                                  <h3>
+                                    {productName}
+                                  </h3>
+                                </Link>
 
-                              <div className="product-price">
-                                <strong>
-                                  {t("common.qar")}{" "}
-                                  {product.price}
-                                </strong>
+                                {/* Approved customer ratings */}
+                                <ProductRatingSummary
+                                  productId={
+                                    product._id
+                                  }
+                                />
 
-                                {product.compareAtPrice && (
-                                  <span>
+                                <p className="product-brand">
+                                  {product.brand}
+                                </p>
+
+                                <div className="product-price">
+                                  <strong>
                                     {t("common.qar")}{" "}
-                                    {product.compareAtPrice}
-                                  </span>
-                                )}
-                              </div>
+                                    {product.price}
+                                  </strong>
 
-                              <button
-                                type="button"
-                                className="add-cart-btn"
-                                disabled={
-                                  outOfStock ||
-                                  maxInCart
-                                }
-                                onClick={() =>
-                                  handleAddToCart(product)
-                                }
-                              >
-                                {outOfStock
-                                  ? t("common.outOfStock")
-                                  : hasVariants
-                                    ? t("common.chooseOptions", {
-                                        defaultValue: isArabic
-                                          ? "اختر الخيارات"
-                                          : "Choose Options",
-                                      })
-                                    : maxInCart
-                                      ? t("common.maxInCart")
-                                      : t("common.addToCart")}
-                              </button>
+                                  {product.compareAtPrice && (
+                                    <span>
+                                      {t("common.qar")}{" "}
+                                      {
+                                        product.compareAtPrice
+                                      }
+                                    </span>
+                                  )}
+                                </div>
 
-                              <button
-                                type="button"
-                                className={`wishlist-toggle-btn ${
-                                  isInWishlist(product._id)
-                                    ? "is-saved"
-                                    : ""
-                                }`}
-                                aria-pressed={isInWishlist(
-                                  product._id
-                                )}
-                                onClick={() =>
-                                  toggleWishlist(product)
-                                }
-                              >
-                                {isInWishlist(product._id)
-                                  ? t(
-                                      "common.removeWishlist"
+                                <button
+                                  type="button"
+                                  className="add-cart-btn"
+                                  disabled={
+                                    outOfStock ||
+                                    maxInCart
+                                  }
+                                  onClick={() =>
+                                    handleAddToCart(
+                                      product
                                     )
-                                  : t(
-                                      "common.addWishlist"
-                                    )}
-                              </button>
+                                  }
+                                >
+                                  {outOfStock
+                                    ? t(
+                                        "common.outOfStock"
+                                      )
+                                    : hasVariants
+                                      ? t(
+                                          "common.chooseOptions",
+                                          {
+                                            defaultValue:
+                                              isArabic
+                                                ? "اختر الخيارات"
+                                                : "Choose Options",
+                                          }
+                                        )
+                                      : maxInCart
+                                        ? t(
+                                            "common.maxInCart"
+                                          )
+                                        : t(
+                                            "common.addToCart"
+                                          )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className={`wishlist-toggle-btn ${
+                                    isInWishlist(
+                                      product._id
+                                    )
+                                      ? "is-saved"
+                                      : ""
+                                  }`}
+                                  aria-pressed={isInWishlist(
+                                    product._id
+                                  )}
+                                  onClick={() =>
+                                    toggleWishlist(
+                                      product
+                                    )
+                                  }
+                                >
+                                  {isInWishlist(
+                                    product._id
+                                  )
+                                    ? t(
+                                        "common.removeWishlist"
+                                      )
+                                    : t(
+                                        "common.addWishlist"
+                                      )}
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </section>
-              </main>
-            </>
-          }
-        />
+                          );
+                        })}
+                    </div>
+                  </section>
+                </main>
+              </>
+            }
+          />
 
-        <Route
-          path="/products/:slug"
-          element={<ProductDetails />}
-        />
+          <Route
+            path="/products/:slug"
+            element={<ProductDetails />}
+          />
 
-        <Route
-          path="/category/:category"
-          element={<CategoryPage />}
-        />
+          <Route
+            path="/category/:category"
+            element={<CategoryPage />}
+          />
 
-        <Route path="/cart" element={<CartPage />} />
+          <Route
+            path="/cart"
+            element={<CartPage />}
+          />
 
-        <Route
-          path="/checkout"
-          element={<CheckoutPage />}
-        />
+          <Route
+            path="/checkout"
+            element={<CheckoutPage />}
+          />
 
-        <Route
-          path="/order-success/:orderId"
-          element={<OrderSuccessPage />}
-        />
+          <Route
+            path="/order-success/:orderId"
+            element={<OrderSuccessPage />}
+          />
 
-        <Route
-          path="/track-order"
-          element={<TrackOrderPage />}
-        />
+          <Route
+            path="/track-order"
+            element={<TrackOrderPage />}
+          />
 
-        <Route
-          path="/search"
-          element={<SearchResultsPage />}
-        />
+          <Route
+            path="/search"
+            element={<SearchResultsPage />}
+          />
 
-        <Route
-          path="/products"
-          element={<AllProductsPage />}
-        />
+          <Route
+            path="/products"
+            element={<AllProductsPage />}
+          />
 
-        <Route
-          path="/wishlist"
-          element={<WishlistPage />}
-        />
+          <Route
+            path="/wishlist"
+            element={<WishlistPage />}
+          />
 
-        <Route
-          path="/delivery-policy"
-          element={<DeliveryPolicyPage />}
-        />
+          <Route
+            path="/delivery-policy"
+            element={<DeliveryPolicyPage />}
+          />
 
-        <Route
-          path="/returns-refunds"
-          element={<ReturnsPolicyPage />}
-        />
+          <Route
+            path="/returns-refunds"
+            element={<ReturnsPolicyPage />}
+          />
 
-        <Route
-          path="/privacy-policy"
-          element={<PrivacyPolicyPage />}
-        />
+          <Route
+            path="/privacy-policy"
+            element={<PrivacyPolicyPage />}
+          />
 
-        <Route
-          path="/terms"
-          element={<TermsPage />}
-        />
+          <Route
+            path="/terms"
+            element={<TermsPage />}
+          />
 
-        <Route
-          path="/contact"
-          element={<ContactPage />}
-        />
+          <Route
+            path="/contact"
+            element={<ContactPage />}
+          />
 
-        <Route
-          path="/admin/login"
-          element={<AdminLoginPage />}
-        />
+          <Route
+            path="/admin/login"
+            element={<AdminLoginPage />}
+          />
 
-        <Route
-          path="/admin/orders"
-          element={
-            <ProtectedAdminRoute>
-              <AdminOrdersPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/orders"
+            element={
+              <ProtectedAdminRoute>
+                <AdminOrdersPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin/reviews"
-          element={
-            <ProtectedAdminRoute>
-              <AdminReviewsPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/reviews"
+            element={
+              <ProtectedAdminRoute>
+                <AdminReviewsPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin/orders/:orderId"
-          element={
-            <ProtectedAdminRoute>
-              <AdminOrderDetailsPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/orders/:orderId"
+            element={
+              <ProtectedAdminRoute>
+                <AdminOrderDetailsPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin/products"
-          element={
-            <ProtectedAdminRoute>
-              <AdminProductsPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/products"
+            element={
+              <ProtectedAdminRoute>
+                <AdminProductsPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin/products/new"
-          element={
-            <ProtectedAdminRoute>
-              <AdminAddProductPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/products/new"
+            element={
+              <ProtectedAdminRoute>
+                <AdminAddProductPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin/products/:productId/edit"
-          element={
-            <ProtectedAdminRoute>
-              <AdminEditProductPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/products/:productId/edit"
+            element={
+              <ProtectedAdminRoute>
+                <AdminEditProductPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin"
-          element={
-            <ProtectedAdminRoute>
-              <AdminDashboardPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedAdminRoute>
+                <AdminDashboardPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="/admin/coupons"
-          element={
-            <ProtectedAdminRoute>
-              <AdminCouponsPage />
-            </ProtectedAdminRoute>
-          }
-        />
+          <Route
+            path="/admin/coupons"
+            element={
+              <ProtectedAdminRoute>
+                <AdminCouponsPage />
+              </ProtectedAdminRoute>
+            }
+          />
 
-        <Route
-          path="*"
-          element={<NotFoundPage />}
-        />
-      </Routes>
+          <Route
+            path="*"
+            element={<NotFoundPage />}
+          />
+        </Routes>
+      </Suspense>
 
       {!isAdminRoute && <SiteFooter />}
     </>
