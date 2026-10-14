@@ -17,6 +17,16 @@ const socialProfiles = [
     platform: "tiktok",
     url: "",
   },
+  {
+    name: "Snapchat",
+    platform: "snapchat",
+    url: "",
+  },
+  {
+    name: "WhatsApp",
+    platform: "whatsapp",
+    url: "https://wa.me/97471437270",
+  },
 ];
 
 function SocialIcon({ platform }) {
@@ -50,6 +60,42 @@ function SocialIcon({ platform }) {
         aria-hidden="true"
       >
         <path d="M13.6 22v-9h3l.45-3.5H13.6V7.3c0-1 .3-1.7 1.8-1.7h1.9V2.5c-.3-.05-1.4-.15-2.7-.15-2.8 0-4.7 1.7-4.7 4.8V9.5H7V13h2.9v9h3.7Z" />
+      </svg>
+    );
+  }
+    if (platform === "snapchat") {
+    return (
+      <svg
+        width="30"
+        height="30"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3c-3.5 0-5.5 2.5-5.5 6v3c-.7.7-1.5 1-2.5 1.2.9 1 2 1.6 3.3 1.8-.3 1.4-1.3 2.5-2.6 3 1.7.2 2.6.6 3.6 1.6 2.6-.8 5-.8 7.6 0 1-1 1.9-1.4 3.6-1.6-1.3-.5-2.3-1.6-2.6-3 1.3-.2 2.4-.8 3.3-1.8-1-.2-1.8-.5-2.5-1.2V9c0-3.5-2-6-5.5-6Z" />
+      </svg>
+    );
+  }
+
+  if (platform === "whatsapp") {
+    return (
+      <svg
+        width="30"
+        height="30"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.8-5A8.5 8.5 0 1 1 20.5 11.5Z" />
+        <path d="M8 8.5c.3-.5.7-.5 1-.3l1.5 1.6-.7 1.2c.8 1.5 1.9 2.6 3.4 3.4l1.2-.7 1.6 1.5c.2.3.2.7-.3 1-.7.4-1.5.6-2.3.3a10 10 0 0 1-6-6c-.3-.8-.1-1.6.6-2Z" />
       </svg>
     );
   }
