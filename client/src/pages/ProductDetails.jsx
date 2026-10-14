@@ -66,6 +66,60 @@ function ProductDetails() {
   const [reviewsError, setReviewsError] = useState("");
 
   const isArabic = i18n.language?.startsWith("ar");
+  // Update the browser title and description
+// when a product loads or the language changes.
+useEffect(() => {
+  if (!product || loading || error) return;
+
+  const previousTitle = document.title;
+
+  const descriptionTag = document.querySelector(
+    'meta[name="description"]'
+  );
+
+  const previousDescription =
+    descriptionTag?.getAttribute("content");
+
+  const productName =
+    isArabic && product.nameAr?.trim()
+      ? product.nameAr
+      : product.name;
+
+  const productDescription =
+    isArabic && product.descriptionAr?.trim()
+      ? product.descriptionAr
+      : product.description;
+
+  const seoDescription = String(
+    productDescription || ""
+  )
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+
+  document.title = `${productName} | QatarStore`;
+
+  if (descriptionTag && seoDescription) {
+    descriptionTag.setAttribute(
+      "content",
+      seoDescription
+    );
+  }
+
+  return () => {
+    document.title = previousTitle;
+
+    if (
+      descriptionTag &&
+      previousDescription !== null
+    ) {
+      descriptionTag.setAttribute(
+        "content",
+        previousDescription
+      );
+    }
+  };
+}, [product, isArabic, loading, error]);
 
   const text = (english, arabic) =>
     isArabic ? arabic : english;
@@ -130,12 +184,84 @@ function ProductDetails() {
       }
     };
 
+
     fetchProduct();
 
     return () => {
       controller.abort();
     };
   }, [slug]);
+  // Provide Google with product information in JSON-LD format.
+useEffect(() => {
+  if (!product || loading || error) return;
+
+  const price = Number(product.price);
+
+  if (!Number.isFinite(price) || price < 0) return;
+
+  const productName =
+    isArabic && product.nameAr?.trim()
+      ? product.nameAr
+      : product.name;
+
+  const productDescription =
+    isArabic && product.descriptionAr?.trim()
+      ? product.descriptionAr
+      : product.description;
+
+  const productUrl =
+    `${window.location.origin}/products/${encodeURIComponent(
+      product.slug || slug
+    )}`;
+
+  const imageUrls = Array.isArray(product.images)
+    ? product.images.filter(
+        (image) =>
+          typeof image === "string" &&
+          /^https?:\/\//i.test(image)
+      )
+    : [];
+
+  const productData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: productName,
+    description: productDescription || "",
+    url: productUrl,
+    ...(imageUrls.length > 0 && {
+      image: imageUrls,
+    }),
+    offers: {
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: "QAR",
+      price: price.toFixed(2),
+      availability:
+        Number(product.stock) > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+    },
+  };
+
+  const script = document.createElement("script");
+
+  script.type = "application/ld+json";
+  script.id = "qatarstore-product-structured-data";
+  script.textContent = JSON.stringify(productData).replace(
+    /</g,
+    "\\u003c"
+  );
+
+  document
+    .getElementById("qatarstore-product-structured-data")
+    ?.remove();
+
+  document.head.appendChild(script);
+
+  return () => {
+    script.remove();
+  };
+}, [product, loading, error, isArabic, slug]);
 
   const productId = product?._id;
 
