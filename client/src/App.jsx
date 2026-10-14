@@ -15,6 +15,7 @@ import { useCart } from "./context/CartContext.jsx";
 import { useWishlist } from "./context/WishlistContext.jsx";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import ProductRatingSummary from "./components/ProductRatingSummary.jsx";
+import FollowUs from "./components/FollowUs";
 
 // Load secondary storefront pages only when needed.
 const ProductDetails = lazy(() =>
@@ -1033,6 +1034,7 @@ function App() {
                         })}
                     </div>
                   </section>
+                  <FollowUs />
                 </main>
               </>
             }
