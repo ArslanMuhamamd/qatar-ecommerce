@@ -1,0 +1,25 @@
+# Prevent private and utility pages from appearing in search results.
+
+/admin
+  X-Robots-Tag: noindex
+
+/admin/*
+  X-Robots-Tag: noindex
+
+/cart
+  X-Robots-Tag: noindex
+
+/checkout
+  X-Robots-Tag: noindex
+
+/wishlist
+  X-Robots-Tag: noindex
+
+/order-success/*
+  X-Robots-Tag: noindex
+
+/track-order
+  X-Robots-Tag: noindex
+
+/search
+  X-Robots-Tag: noindex

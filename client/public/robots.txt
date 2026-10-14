@@ -1,13 +1,5 @@
+# QatarStore search engine crawling rules.
+# Private and utility pages use X-Robots-Tag: noindex.
+
 User-agent: *
 Allow: /
-
-# Private and customer-specific pages
-Disallow: /admin
-Disallow: /checkout
-Disallow: /cart
-Disallow: /wishlist
-Disallow: /order-success
-Disallow: /track-order
-
-# Internal search results
-Disallow: /search
