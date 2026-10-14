@@ -256,6 +256,20 @@ orderSchema.index(
     },
   }
 );
+// Ensure the same private checkout token cannot
+// create two different orders.
+//
+// This unique index is part of duplicate-order
+// protection for retries and repeated submissions.
+orderSchema.index(
+  { confirmationTokenHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      confirmationTokenHash: { $type: "string" },
+    },
+  }
+);
 
 
 const Order = mongoose.model(

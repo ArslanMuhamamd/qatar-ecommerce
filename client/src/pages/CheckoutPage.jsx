@@ -237,6 +237,35 @@ async function fetchCouponPreview(
 
   return data;
 }
+const PENDING_ORDER_TOKEN_KEY =
+  "qatarstore:pendingOrderToken";
+
+function getOrCreatePendingOrderToken() {
+  const existingToken = sessionStorage.getItem(
+    PENDING_ORDER_TOKEN_KEY
+  );
+
+  if (/^[a-f0-9]{64}$/.test(existingToken || "")) {
+    return existingToken;
+  }
+
+  // Generate a cryptographically secure 32-byte token.
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+
+  const token = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+
+  // Preserve this token if the connection fails
+  // and the customer needs to retry.
+  sessionStorage.setItem(
+    PENDING_ORDER_TOKEN_KEY,
+    token
+  );
+
+  return token;
+}
 
 function CheckoutPage() {
   const { t, i18n } = useTranslation();
@@ -950,6 +979,7 @@ function CheckoutPage() {
       // Prices are calculated on the server.
       // Each variant product sends its selected ID.
       const orderData = {
+  checkoutToken: getOrCreatePendingOrderToken(),
         customer: {
           fullName: formData.fullName.trim(),
           phone: formData.phone.trim(),
@@ -1037,6 +1067,9 @@ function CheckoutPage() {
         `orderConfirmationToken:${orderId}`,
         data.confirmationToken
       );
+      // The order succeeded. A future checkout
+// must receive a different token.
+sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
 
       clearCart();
 

@@ -312,7 +312,61 @@ router.get(
 // CREATE ORDER
 // Product inventory, coupon usage, and order
 // creation are handled in one MongoDB transaction.
-router.post("/", async (req, res) => {
+// Limit automated checkout requests.
+// Applies only to placing orders, not browsing.
+const createOrderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    message:
+      "Too many order attempts. Please try again in 15 minutes.",
+  },
+});
+router.post("/", createOrderLimiter, async (req, res) => {
+    // The checkout token is also the private
+  // confirmation token for this order.
+  const confirmationToken = req.body?.checkoutToken;
+
+  if (
+    typeof confirmationToken !== "string" ||
+    !/^[a-f0-9]{64}$/.test(confirmationToken)
+  ) {
+    return res.status(400).json({
+      message: "Invalid checkout token. Please refresh checkout.",
+    });
+  }
+
+  // Store only the hash, never the original token.
+  const confirmationTokenHash = crypto
+    .createHash("sha256")
+    .update(confirmationToken)
+    .digest("hex");
+
+  res.set("Cache-Control", "no-store");
+
+  // If a previous checkout succeeded but its response
+  // was lost, return that order instead of creating another.
+  try {
+    const existingOrder = await Order.findOne({
+      confirmationTokenHash,
+    });
+
+    if (existingOrder) {
+      return res.status(200).json({
+        message: "Order already created",
+        order: existingOrder.toObject(),
+        confirmationToken,
+      });
+    }
+  } catch (error) {
+    console.error("Checkout retry lookup failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to verify checkout. Please try again.",
+    });
+  }
   // Cash on Delivery only.
   if (req.body?.paymentMethod !== "cod") {
     return res.status(400).json({
@@ -388,17 +442,6 @@ router.post("/", async (req, res) => {
 
   const enteredCouponCode =
     couponCode.trim();
-
-  // Generate a private confirmation token.
-  const confirmationToken = crypto
-    .randomBytes(32)
-    .toString("hex");
-
-  // Save only its hash in MongoDB.
-  const confirmationTokenHash = crypto
-    .createHash("sha256")
-    .update(confirmationToken)
-    .digest("hex");
 
   let session;
 
@@ -726,6 +769,42 @@ router.post("/", async (req, res) => {
         // Transaction committed.
         break;
       } catch (error) {
+                // Two identical checkout requests may arrive
+        // before either one finishes.
+        //
+        // The unique MongoDB index allows only one
+        // order with this checkout token.
+        const isDuplicateCheckoutToken =
+          error?.code === 11000 &&
+          (
+            error?.keyPattern?.confirmationTokenHash === 1 ||
+            /confirmationTokenHash_1/.test(error?.message || "")
+          );
+
+        if (isDuplicateCheckoutToken) {
+          const existingOrder = await Order.findOne({
+            confirmationTokenHash,
+          });
+
+          if (!existingOrder) {
+            return res.status(503).json({
+              message:
+                "Checkout is still processing. Please try again shortly.",
+            });
+          }
+
+          // Never expose the stored token hash.
+          const {
+            confirmationTokenHash: _hidden,
+            ...safeOrder
+          } = existingOrder.toObject();
+
+          return res.status(200).json({
+            message: "Order already created",
+            order: safeOrder,
+            confirmationToken,
+          });
+        }
         const canRetry =
           isOrderNumberCollision(
             error
