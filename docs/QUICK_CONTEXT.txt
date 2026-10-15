@@ -1,0 +1,27 @@
+QATARSTORE — QUICK CONTEXT FOR A FUTURE CHAT (15 OCTOBER 2026)
+
+I am building QatarStore, a bilingual English/Arabic MERN ecommerce store for Qatar. I am learning development and want expert guidance ONE SMALL STEP AT A TIME, with targeted, complete ready-to-paste changes. Preserve existing features. Never push or deploy without my explicit approval.
+
+Local project: C:\Users\Dell\Projects\qatar-ecommerce
+GitHub: https://github.com/ArslanMuhamamd/qatar-ecommerce.git (branch master)
+Live frontend: https://qatar-ecommerce.pages.dev (Cloudflare Pages)
+Live API: https://qatarstore-api.onrender.com (Render)
+Live database: MongoDB Atlas; product images: Cloudinary; emails: Resend.
+Frontend: client/ (React + Vite); backend: server/ (Node + Express + Mongoose).
+Local URLs: frontend localhost:5173, backend localhost:5000, Cloudflare Wrangler 127.0.0.1:8788.
+
+Existing features: products, multiple Cloudinary images, variants, inventory, coupons, English/Arabic interface, wishlist, reviews, Cash on Delivery checkout, admin dashboard, order tracking.
+
+LIVE/DEPLOYED: Cloudinary product upload commit 6e68e4f and multi-image gallery / management commit b0f852d.
+
+LOCALLY COMMITTED — NOT DEPLOYED: bilingual customer order confirmation email (needs Resend verified sending domain); checkout idempotency and rate limiting 9a47df5 (normal, replay and simultaneous checkout tested); Product SEO titles/descriptions + JSON-LD 784b5a5; homepage Follow Us Instagram/Facebook/TikTok 5fdaefe and Snapchat/WhatsApp 31b7c2e; Cloudflare Pages Function with product share preview f712b00; dynamic XML sitemap c38b70e; noindex HTTP headers + updated robots.txt b46e49a.
+
+IMPORTANT CODE FILES: client/src/App.jsx; client/src/pages/ProductDetails.jsx; client/src/pages/CheckoutPage.jsx; client/src/components/FollowUs.jsx; client/functions/products/[slug].js; client/functions/sitemap.xml.js; client/public/robots.txt; client/public/_headers; server/models/Product.js; server/models/Order.js; server/routes/orderRoutes.js; server/routes/productRoutes.js; server/routes/productImageUploadRoutes.js; server/utils/sendCustomerOrderEmail.js; server/config/db.js.
+
+LOCAL SAFETY: Server prints “SAFE LOCAL MODE — Production MongoDB access disabled” and uses an in-memory MongoDB replica set that resets on restart. NEVER use Atlas for local test writes. Use npm --prefix server start to avoid node --watch auto-restarts. Test Cloudflare Functions with Wrangler, not just Vite. Never share .env contents, keys, passwords or private checkout tokens.
+
+BUSINESS: Current working brand QatarStore. Future possible name Al Wali Store / Al Wali Trading and Services awaits government approval. No domain purchased. Cash on Delivery only; SADAD online payment not implemented. Instagram/Facebook/TikTok/Snapchat URLs to be added later; WhatsApp currently links to existing business contact.
+
+VALIDATION: git diff --check; npm --prefix client run build; node --check on changed backend/Cloudflare JS; Wrangler local tests for Functions; test real inventory/order outcomes for checkout. Keep commits local unless I approve a controlled release. Local master contains unpushed changes including the email feature; do not blindly push master.
+
+For full file-by-file explanations, architecture, timeline and beginner glossary, see QatarStore_Project_Handbook_2026-10-15.md. Ask for CURRENT source file contents when needed rather than relying on this historical snapshot for exact code.
