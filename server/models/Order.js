@@ -95,6 +95,15 @@ const orderSchema = new mongoose.Schema(
       },
     },
 
+    gift: {
+      type: new mongoose.Schema({
+        recipient: { type: String, trim: true, required: true, maxlength: 100 },
+        phone: { type: String, required: true, match: /^\d{8}$/ },
+        message: { type: String, trim: true, maxlength: 250, default: "" },
+      }, { _id: false }),
+      default: undefined,
+    },
+
     delivery: {
       area: {
         type: String,
@@ -166,7 +175,7 @@ const orderSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["cod", "online"],
+      enum: ["cod", "online", "bank_transfer"],
       default: "cod",
     },
 

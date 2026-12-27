@@ -3,8 +3,12 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {connect} from 'node:net';
 import {setTimeout as pause} from 'node:timers/promises';
-const testOrders = process.argv.includes('--order-test');
-const api='http://127.0.0.1:5000';
+const transferTest = process.argv.includes('--transfer-test');
+const giftTest = transferTest || process.argv.includes('--gift-test');
+const testOrders = giftTest || process.argv.includes('--order-test');
+const serverPort = transferTest ? 5002 : giftTest ? 5001 : 5000;
+const clientPort = transferTest ? 5175 : giftTest ? 5174 : 5173;
+const api='http://127.0.0.1:'+serverPort;
 const vite='node_modules/vite/bin/vite.js';
 const children=new Set();
 let stopping=false;
@@ -51,13 +55,13 @@ async function products(){
 }
 async function start(){
   const occupied=[];
-  for(const port of [5000,5173]){
+  for(const port of [serverPort,clientPort]){
     if(await listening('127.0.0.1',port)||await listening('::1',port)) occupied.push(port);
   }
   if(occupied.length){
     console.log('Already running on port(s): '+occupied.join(', '));
-    if(occupied.includes(5000))console.log('Local API',await products());
-    console.log('Existing services left untouched. For local catalog mode, stop your own servers first (temporary data resets).');
+    if(!giftTest && occupied.includes(serverPort))console.log('Local API',await products());
+    console.log('Existing services left untouched.');
     return;
   }
   for(const file of ['server/server.js','server/config/localCatalog.mjs','client/'+vite]){
@@ -68,7 +72,8 @@ async function start(){
   let ready=false;
   let isolated = !testOrders;
   launch('server',['server.js'],{
-    PORT:'5000', NODE_ENV:'development', MARSA_CATALOG:'1', MARSA_DEMO:'0',
+    PORT:String(serverPort), MARSA_GIFT_TRANSFER:transferTest?'1':'0',
+    ...(giftTest ? {CLIENT_URL:'http://localhost:'+clientPort} : {}), NODE_ENV:'development', MARSA_CATALOG:'1', MARSA_DEMO:'0',
     LOCAL_TEST_DB:'true', RENDER:'false', MARSA_ORDER_TEST:testOrders?'1':'0',
     ...(testOrders ? {RESEND_API_KEY:''} : {})
   },()=>{ready=true},()=>{isolated=true});
@@ -82,7 +87,7 @@ async function start(){
     if(!ready)continue;
     if(!isolated)throw Error('Order test mode not confirmed. Check the local catalog patch.');
     console.log('Local API',counts);
-    if(!stopping)launch('client',[vite,'--host','localhost','--port','5173','--strictPort'],{VITE_API_URL:api,NODE_ENV:'development'});
+    if(!stopping)launch('client',[vite,'--host','localhost','--port',String(clientPort),'--strictPort'],{VITE_API_URL:api,NODE_ENV:'development'});
     return;
   }
   if(!stopping)throw Error('Catalog was not ready. Last response: '+last);

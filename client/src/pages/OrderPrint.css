@@ -42,3 +42,4 @@ h2 { margin: 3mm 0; }
   .paper { background: transparent; }
   .od-lines { break-before: auto; }
 }
+.gift-note { margin: 4mm 0; padding: 3mm; border: 1px solid; text-align: center; white-space: pre-wrap; break-inside: avoid; }

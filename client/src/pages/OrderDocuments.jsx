@@ -54,6 +54,7 @@ export function OrderTotals({ order }) {
 function DocumentBody({ order, kind, date, status }) {
   const number = String(order.orderNumber ?? "");
   const publicNumber = /^[1-9][0-9]{5}$/.test(number);
+  const units = order.items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const packing = kind === "packing";
   const gift = kind === "gift";
   const thermal = kind === "thermal" || gift;
@@ -75,8 +76,14 @@ function DocumentBody({ order, kind, date, status }) {
         <div className="facts">
           {kind === "invoice" || packing ? (
             <div>
-              <strong dir="auto">{order.customer?.fullName}</strong>
-              {packing && <div dir="ltr">{order.customer?.phone}</div>}
+              {packing && order.paymentMethod === "bank_transfer" && <p><strong>
+                {order.orderStatus === "cancelled" || order.paymentStatus !== "paid"
+                  ? "HOLD · Do not dispatch or collect cash"
+                  : "PREPAID · Do not collect payment"}
+              </strong></p>}
+              {packing && order.gift && <strong>GIFT · Include the price-free gift receipt</strong>}
+              <div dir="auto">{packing && order.gift ? order.gift.recipient : order.customer?.fullName}</div>
+              {packing && <div dir="ltr">{order.gift?.phone || order.customer?.phone}</div>}
               <div dir="auto">{order.delivery?.area}</div>
               <div dir="auto">{order.delivery?.address}</div>
               {packing && order.delivery?.notes && <div dir="auto">{order.delivery.notes}</div>}
@@ -84,16 +91,20 @@ function DocumentBody({ order, kind, date, status }) {
           ) : null}
           {priced(kind) && <div>
             <div>{status}</div>
-            <div>{order.paymentMethod === "cod" ? "Cash on delivery" : "Online payment"}</div>
+            <div>{order.paymentMethod === "cod" ? "Cash on delivery" : order.paymentMethod === "bank_transfer" ? "Bank transfer" : "Online payment"}</div>
             <strong className="payment">Payment · {order.paymentStatus}</strong>
           </div>}
         </div>
       )}
+      {gift && order.gift && <div className="gift-note">
+        <strong dir="auto">{order.gift.recipient}</strong>
+        {order.gift.message && <div dir="auto">{order.gift.message}</div>}
+      </div>}
       <OrderLines order={order} kind={kind} />
       {priced(kind) && <OrderTotals order={order} />}
       {packing ? (
         <div className="end">
-          <strong>{order.items.reduce((sum, item) => sum + Number(item.quantity), 0)} units</strong>
+          <strong>{units} {units === 1 ? "unit" : "units"}</strong>
           <p>Packed by ____________________　 Checked by ____________________</p>
         </div>
       ) : (
@@ -161,7 +172,7 @@ export default function OrderDocuments({ busy, ...props }) {
     <div className="od-actions" role="group" aria-label="Order documents">
       {Object.entries(formats).map(([key, label]) => (
         <button type="button" key={key} disabled={busy}
-          onClick={() => setKind(key)}>{label}</button>
+          onClick={() => setKind(key)}>{props.order.gift && priced(key) ? label + " · Buyer" : label}</button>
       ))}
       {kind && <Preview kind={kind} {...props} onClose={() => setKind("")} />}
     </div>

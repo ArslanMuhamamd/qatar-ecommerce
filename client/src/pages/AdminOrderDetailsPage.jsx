@@ -278,6 +278,12 @@ function AdminOrderDetailsPage() {
       return;
     }
 
+    const verify = order.paymentMethod === "bank_transfer" && selectedPaymentStatus === "paid";
+    if (verify && !window.confirm(
+      `Have you verified that QAR ${Number(order.total).toFixed(2)} for order #${order.orderNumber} has reached your bank account? Confirming releases the gift for preparation.`
+    )) return;
+    if (order.paymentMethod === "bank_transfer" && selectedPaymentStatus === "refunded" &&
+        !window.confirm("Have you already returned the funds? This only records the refund.")) return;
     try {
       setUpdatingPaymentStatus(true);
       setPaymentStatusError("");
@@ -296,6 +302,7 @@ function AdminOrderDetailsPage() {
           },
           body: JSON.stringify({
             paymentStatus: selectedPaymentStatus,
+            ...(verify ? { transferVerified: true } : {}),
           }),
         }
       );
@@ -343,7 +350,8 @@ function AdminOrderDetailsPage() {
       : "Cancel this order? The product stock will be restored.";
 
     const confirmed = window.confirm(
-      confirmationMessage
+      confirmationMessage + (order.paymentMethod === "bank_transfer" && order.paymentStatus === "paid"
+        ? " This does not return funds. Arrange the refund manually and record it here." : "")
     );
 
     if (!confirmed) {
@@ -420,6 +428,12 @@ function AdminOrderDetailsPage() {
     );
   }
 
+  const transfer = order.paymentMethod === "bank_transfer";
+  const hold = transfer && order.paymentStatus !== "paid";
+  const awaiting = transfer && order.orderStatus === "pending" &&
+    ["pending", "failed"].includes(order.paymentStatus);
+  const refundable = transfer && order.paymentStatus === "paid" &&
+    ["cancelled", "delivered"].includes(order.orderStatus);
   const phone = contactNumber(order.customer?.phone);
   const date = orderDate(order.createdAt);
   const status = ORDER_STATUS_LABELS[order.orderStatus] || order.orderStatus;
@@ -436,20 +450,34 @@ function AdminOrderDetailsPage() {
           <strong data-state={order.paymentStatus}>{order.paymentStatus}</strong>
         </div>
       </div>
+      {order.gift && <section className="od-box">
+        <h2>Gift delivery</h2>
+        {transfer && order.orderStatus !== "cancelled" && (
+          <p role="status"><strong>{awaiting
+            ? "Hold for bank transfer. Share account details privately with the buyer. Verify the full amount in your bank before marking Paid."
+            : hold ? "Do not dispatch or collect cash." : "Prepaid · Do not collect from the recipient."}</strong></p>
+        )}
+        <strong>Include the gift receipt only. Keep priced documents for the buyer.</strong>
+        <p>Recipient · <bdi>{order.gift.recipient}</bdi> · {order.gift.phone}</p>
+        {order.gift.message && <p dir="auto">{order.gift.message}</p>}
+        {contactNumber(order.gift.phone) && <div className="od-links">
+          <a href={`tel:+${contactNumber(order.gift.phone)}`}>Call recipient</a>
+        </div>}
+      </section>}
       <OrderDocuments order={order} date={date} busy={busy} status={status} />
       <div className="od-layout">
         <div>
           <section className="od-box">
             <div className="od-heading">
               <h2>Order items</h2>
-              <span>{order.paymentMethod === "cod" ? "Cash on delivery" : "Online payment"}</span>
+              <span>{order.paymentMethod === "cod" ? "Cash on delivery" : order.paymentMethod === "bank_transfer" ? "Bank transfer" : "Online payment"}</span>
             </div>
             <OrderLines order={order} kind="screen" />
             <OrderTotals order={order} />
           </section>
           <div className="od-pair">
             <section className="od-box">
-              <h2>Customer</h2>
+              <h2>{order.gift ? "Buyer" : "Customer"}</h2>
               <strong dir="auto">{order.customer?.fullName}</strong>
               <p dir="ltr">{order.customer?.phone}</p>
               <p>{order.customer?.email}</p>
@@ -477,6 +505,8 @@ function AdminOrderDetailsPage() {
             This order has been cancelled. Its stock
             has already been restored.
           </p>
+        ) : hold ? (
+          <p>Fulfilment locked until bank payment is verified.</p>
         ) : (
           <div className="od-controls">
             <select aria-label="Order status"
@@ -538,6 +568,9 @@ function AdminOrderDetailsPage() {
       {/* Update payment status */}
       <section className="od-box">
         <h2>Payment status</h2>
+        {transfer && <p>Bank transfer · {order.paymentStatus}</p>}
+        {transfer && !awaiting && !refundable && order.paymentStatus === "paid" &&
+          <p>To record a refund before delivery, cancel the order first.</p>}
 
         <div className="od-controls">
           <select aria-label="Payment status"
@@ -547,21 +580,21 @@ function AdminOrderDetailsPage() {
                 event.target.value
               )
             }
-            disabled={busy}
+            disabled={busy || (transfer && !awaiting && !refundable)}
           >
-            <option value="pending">
+            <option disabled={transfer && !awaiting} value="pending">
               Pending
             </option>
 
-            <option value="paid">
+            <option disabled={transfer && !awaiting} value="paid">
               Paid
             </option>
 
-            <option value="failed">
+            <option disabled={transfer && !awaiting} value="failed">
               Failed
             </option>
 
-            <option value="refunded">
+            <option disabled={transfer && !refundable} value="refunded">
               Refunded
             </option>
           </select>

@@ -172,11 +172,11 @@ function AdminOrdersPage() {
                   <span>{qatarTime.format(new Date(order.createdAt))}</span>
                 </div>
                 <div><small>Customer</small><strong>{order.customer?.fullName || "Customer"}</strong>
-                  <span>{order.delivery?.area}</span>
+                  <span>{order.delivery?.area}{order.gift && " · Gift"}</span>
                 </div>
                 <div><small>Order status</small><b data-state={order.orderStatus}>{label(order.orderStatus)}</b></div>
                 <div><small>Payment</small><b data-state={order.paymentStatus}>{label(order.paymentStatus)}</b>
-                  <span>{order.paymentMethod === "cod" ? "Cash on delivery" : "Online payment"}</span>
+                  <span>{order.paymentMethod === "cod" ? "Cash on delivery" : order.paymentMethod === "bank_transfer" ? "Bank transfer" : "Online payment"}</span>
                 </div>
                 <div><small>Total</small><strong>{formatPrice(order.total)}</strong></div>
                 <span className="mao-open" aria-hidden="true">→</span>

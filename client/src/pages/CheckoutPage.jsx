@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import "./CheckoutPage.css";
+import GiftFields from "./GiftFields";
 import { useCart } from "../context/CartContext.jsx";
 
 const API_URL = (
@@ -200,6 +201,8 @@ async function fetchDeliveryQuote(area, signal) {
   return {
     area,
     deliveryFee: fee,
+    supportsGifts: data.supportsGifts === true,
+    supportsGiftTransfer: data.supportsGiftTransfer === true,
   };
 }
 
@@ -349,6 +352,7 @@ function CheckoutPage() {
   const [couponError, setCouponError] =
     useState("");
 
+  const [gift, setGift] = useState(null);
   const couponRequestRef = useRef(null);
   const cartSignatureRef = useRef("");
 
@@ -638,12 +642,14 @@ function CheckoutPage() {
           Math.round(deliveryFee * 100)
         ) / 100;
 
+  const transfer = gift?.transfer === true;
   const canPlaceOrder =
     productsVerified &&
     allProductsAvailable &&
     cartQuantitiesValid &&
     quoteReady &&
-    formData.paymentMethod === "cod" &&
+    (!gift || deliveryQuote.supportsGifts) &&
+    (!transfer || (deliveryQuote.supportsGiftTransfer && currentTotal > 0)) &&
     !couponLoading &&
     !needsCouponApply;
 
@@ -915,6 +921,11 @@ function CheckoutPage() {
         );
 
       setDeliveryQuote(latestQuote);
+      if (gift && !latestQuote.supportsGifts) return;
+      if (transfer && !latestQuote.supportsGiftTransfer) {
+        setSubmitError(text("Bank transfer is unavailable. Refresh checkout.", "التحويل غير متاح. حدّث الصفحة."));
+        return;
+      }
 
       if (
         Math.round(
@@ -980,7 +991,8 @@ function CheckoutPage() {
       // Prices are calculated on the server.
       // Each variant product sends its selected ID.
       const orderData = {
-  checkoutToken: getOrCreatePendingOrderToken(),
+        checkoutToken: getOrCreatePendingOrderToken(),
+        ...(gift ? { gift } : {}),
         customer: {
           fullName: formData.fullName.trim(),
           phone: formData.phone.trim(),
@@ -998,13 +1010,13 @@ function CheckoutPage() {
             : {}),
           quantity: Number(item.quantity),
         })),
-        paymentMethod: formData.paymentMethod,
+        paymentMethod: transfer ? "bank_transfer" : "cod",
         couponCode:
           validAppliedCoupon?.code || "",
       };
 
       const response = await fetch(
-        `${API_URL}/api/orders`,
+        `${API_URL}/api/orders${gift ? "/gift" : ""}`,
         {
           method: "POST",
           headers: {
@@ -1348,14 +1360,21 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                 )}
               </div>
 
+              {(gift || (quoteReady && deliveryQuote.supportsGifts)) && (
+                <GiftFields gift={gift} setGift={setGift} text={text} disabled={submitting} />
+              )}
+              {gift && quoteReady && !deliveryQuote.supportsGifts && (
+                <p role="alert">{text("Gifts are unavailable. Clear the gift option to place a regular order.",
+                  "خيار الهدية غير متاح. ألغِ الخيار لإتمام طلب عادي.")}</p>
+              )}
               <div className="form-group form-group-full">
                 <label htmlFor="address">
-                  {t("checkout.deliveryAddress")}
+                  {gift ? text("Recipient delivery address", "عنوان توصيل المستلم") : t("checkout.deliveryAddress")}
                 </label>
 
                 <textarea
                   id="address"
-                  autoComplete="street-address"
+                  autoComplete={gift ? "off" : "street-address"}
                   name="address"
                   rows="4"
                   required
@@ -1392,15 +1411,27 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
               {t("checkout.paymentMethod")}
             </h2>
 
+            {transfer && quoteReady && (!deliveryQuote.supportsGiftTransfer || currentTotal === 0) &&
+              <p role="alert">{text("Transfer unavailable for this order. Choose cash on delivery.", "التحويل غير متاح لهذا الطلب. اختر الدفع عند التوصيل.")}</p>}
+            {gift && (transfer || (deliveryQuote?.supportsGiftTransfer && currentTotal > 0)) && (
+              <label className="payment-option">
+                <input type="radio" name="paymentMethod" checked={transfer} disabled={submitting}
+                  onChange={() => setGift(prev => ({ ...prev, transfer: true, acceptCOD: false }))} />
+                <div>
+                  <strong>{text("Bank transfer before delivery", "تحويل بنكي قبل التوصيل")}</strong>
+                  <p>{text("We’ll contact you privately with bank details. We prepare the gift after confirming full payment. The recipient pays nothing.",
+                    "سنتواصل معك لإرسال بيانات الحساب. نجهز الهدية بعد تأكيد استلام المبلغ كاملاً. لن يدفع المستلم شيئاً.")}</p>
+                </div>
+              </label>
+            )}
             <label className="payment-option">
               <input
                 type="radio"
                 name="paymentMethod"
                 value="cod"
-                checked={
-                  formData.paymentMethod === "cod"
-                }
-                onChange={handleChange}
+                checked={!transfer}
+                disabled={submitting}
+                onChange={() => gift && setGift(prev => ({ ...prev, transfer: false, acceptCOD: false }))}
               />
 
               <div>
@@ -1416,6 +1447,14 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
               </div>
             </label>
 
+            {gift && !transfer && (
+              <label className="gift-choice">
+                <input type="checkbox" required checked={gift.acceptCOD} disabled={submitting}
+                  onChange={event => setGift({ ...gift, acceptCOD: event.target.checked })} />
+                {text("I understand the recipient may need to pay and see the amount at delivery.",
+                  "أفهم أن المستلم قد يحتاج إلى معرفة المبلغ ودفعه عند التوصيل.")}
+              </label>
+            )}
             <label className="payment-option payment-option-disabled">
               <input
                 type="radio"
@@ -1807,6 +1846,9 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                 : "—"}
             </strong>
           </div>
+
+          {gift && <p className="gift-summary">{transfer ? text("Bank transfer · No payment from the recipient", "تحويل بنكي · لا يدفع المستلم شيئاً") : text("Gift receipt without prices · Cash due at delivery",
+            "إيصال هدية بدون أسعار · الدفع عند التوصيل")}</p>}
 
           {/* Order Error */}
           {submitError && (

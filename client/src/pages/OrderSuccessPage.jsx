@@ -208,9 +208,24 @@ function OrderSuccessPage() {
               <div><dt>{text("Customer", "العميل")}</dt><dd dir="auto">{order.customer?.fullName}</dd></div>
               <div><dt>{t("orderSuccess.deliveryArea")}</dt><dd dir="auto">{order.delivery?.area}</dd></div>
               <div><dt>{t("orderSuccess.paymentMethod")}</dt><dd>{order.paymentMethod === "cod"
-                ? t("orderSuccess.cashOnDelivery") : t("orderSuccess.onlinePayment")}</dd></div>
+                ? t("orderSuccess.cashOnDelivery") : order.paymentMethod === "bank_transfer"
+                  ? text("Bank transfer", "تحويل بنكي") : t("orderSuccess.onlinePayment")}</dd></div>
               {payment && <div><dt>{text("Payment status", "حالة الدفع")}</dt><dd>{payment}</dd></div>}
             </dl>
+            {order.paymentMethod === "bank_transfer" && order.orderStatus !== "cancelled" &&
+              order.paymentStatus === "pending" && (
+              <p role="status">{text(
+                "Awaiting bank transfer. We’ll contact you privately with our account details. Use your order number as the reference. We’ll prepare your gift once we confirm payment. The recipient pays nothing.",
+                "بانتظار التحويل البنكي. سنتواصل معك لإرسال بيانات الحساب. استخدم رقم الطلب كمرجع للتحويل. سنجهز الهدية بعد تأكيد استلام المبلغ ولن يدفع المستلم شيئاً."
+              )}</p>
+            )}
+            {order.gift && (
+              <div className="cf-private">
+                <strong>{text("Gift for", "هدية إلى")} <bdi>{order.gift.recipient}</bdi></strong>
+                {order.gift.message && <p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{order.gift.message}</p>}
+                <p>{text("Gift receipt without prices", "إيصال هدية بدون أسعار")}</p>
+              </div>
+            )}
             <div className="cf-actions">
               {number && <Link className="cf-primary" to={`/track-order#order=${number}`}>
                 {text("Track your order", "تتبّع طلبك")}

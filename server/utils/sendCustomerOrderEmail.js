@@ -79,7 +79,9 @@ export async function sendCustomerOrderEmail(order) {
     const paymentMethod =
       order.paymentMethod === "cod"
         ? "Cash on Delivery"
-        : "Online Payment";
+        : order.paymentMethod === "bank_transfer"
+          ? "Bank transfer pending. We will contact you with account details. Please use your order number as reference. We prepare the gift after payment is verified. The recipient pays nothing. / بانتظار التحويل البنكي. سنرسل لك بيانات الحساب. استخدم رقم الطلب كمرجع. نجهّز الهدية بعد تأكيد الدفع ولن يدفع المستلم شيئاً."
+          : "Online Payment";
 
     const storeUrl = (
       process.env.CLIENT_URL || "https://qatar-ecommerce.pages.dev"

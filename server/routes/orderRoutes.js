@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 import { rateLimit } from "express-rate-limit";
 
+import { parseGift } from "../utils/parseGift.js";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import Coupon from "../models/Coupon.js";
@@ -149,6 +150,7 @@ async function sendNewOrderEmail(order) {
         order.customer.email || "Not provided"
       }`,
       "",
+      ...(order.gift ? ["GIFT — see admin for recipient and price-free receipt."] : []),
       `Delivery Area: ${order.delivery.area}`,
       `Address: ${order.delivery.address}`,
       `Notes: ${
@@ -171,7 +173,7 @@ async function sendNewOrderEmail(order) {
       `Payment Method: ${
         order.paymentMethod === "cod"
           ? "Cash on Delivery"
-          : order.paymentMethod
+          : order.paymentMethod === "bank_transfer" ? "Bank transfer - verify funds before fulfilment" : order.paymentMethod
       }`,
       "",
       `View order: ${adminBaseUrl}/admin/orders/${order._id}`,
@@ -233,6 +235,8 @@ router.get("/delivery-quote", (req, res) => {
     area,
     deliveryFee,
     currency: "QAR",
+    supportsGifts: true,
+    supportsGiftTransfer: process.env.MARSA_GIFT_TRANSFER === "1",
   });
 });
 
@@ -324,7 +328,7 @@ const createOrderLimiter = rateLimit({
       "Too many order attempts. Please try again in 15 minutes.",
   },
 });
-router.post("/", createOrderLimiter, async (req, res) => {
+router.post(["/", "/gift"], createOrderLimiter, async (req, res) => {
     // The checkout token is also the private
   // confirmation token for this order.
   const confirmationToken = req.body?.checkoutToken;
@@ -367,11 +371,12 @@ router.post("/", createOrderLimiter, async (req, res) => {
       message: "Unable to verify checkout. Please try again.",
     });
   }
-  // Cash on Delivery only.
-  if (req.body?.paymentMethod !== "cod") {
+  const transfer = req.body?.paymentMethod === "bank_transfer";
+  if (req.body?.paymentMethod !== "cod" &&
+      !(transfer && req.path === "/gift" && process.env.MARSA_GIFT_TRANSFER === "1")) {
     return res.status(400).json({
       message:
-        "Online Payment is not available yet. Please use Cash on Delivery.",
+        "This payment option is unavailable. Please refresh checkout.",
     });
   }
 
@@ -418,6 +423,14 @@ router.post("/", createOrderLimiter, async (req, res) => {
       message:
         "Delivery area and address are required",
     });
+  }
+
+  let gift;
+  try {
+    gift = parseGift(req.body.gift, paymentMethod);
+    if (req.path === "/gift" && !gift) throw new Error("Gift recipient details are required.");
+  } catch (error) {
+    return res.status(400).json({ message: error.message });
   }
 
   let requestedItems;
@@ -690,6 +703,10 @@ router.post("/", createOrderLimiter, async (req, res) => {
                 deliveryFee * 100
               );
 
+            if (transfer && totalCents <= 0) {
+              throw badRequest("No transfer is needed for a zero total. Select cash on delivery.");
+            }
+
             const orders =
               await Order.create(
                 [
@@ -697,6 +714,7 @@ router.post("/", createOrderLimiter, async (req, res) => {
                     orderNumber:
                       generateOrderNumber(),
 
+                    ...(gift ? { gift } : {}),
                     customer: {
                       fullName:
                         customer.fullName,
@@ -962,6 +980,11 @@ router.post(
             order.customer.fullName,
         },
 
+        ...(order.gift ? { gift: {
+          recipient: order.gift.recipient,
+          message: order.gift.message,
+        } } : {}),
+
         delivery: {
           area:
             order.delivery.area,
@@ -1124,6 +1147,21 @@ router.patch(
         });
       }
 
+      if (order.paymentMethod === "bank_transfer" && order.orderStatus !== orderStatus) {
+        // Check payment and advance fulfilment in the same write.
+        const updated = await Order.findOneAndUpdate(
+          { _id: order._id, orderStatus: order.orderStatus, paymentStatus: "paid" },
+          { $set: { orderStatus }, $push: { statusHistory: {
+            status: orderStatus, changedAt: new Date(), changedBy: "admin",
+          } } },
+          { new: true, runValidators: true }
+        );
+        if (!updated) return res.status(409).json({
+          message: "Refresh the order and verify full payment before fulfilment.",
+        });
+        return res.json({ message: "Order status updated successfully", order: updated });
+      }
+
       // Record only actual status changes.
       if (
         order.orderStatus !==
@@ -1198,12 +1236,25 @@ router.patch(
         });
       }
 
+      const current = await Order.findById(req.params.id);
+      if (!current) return res.status(404).json({ message: "Order not found" });
+      const filter = { _id: current._id };
+      if (current.paymentMethod === "bank_transfer") {
+        const refund = paymentStatus === "refunded" && current.paymentStatus === "paid" &&
+          ["cancelled", "delivered"].includes(current.orderStatus);
+        const awaiting = current.orderStatus === "pending" &&
+          ["pending", "failed"].includes(current.paymentStatus);
+        if (!refund && !(awaiting && (paymentStatus === "pending" || paymentStatus === "failed" ||
+            (paymentStatus === "paid" && req.body.transferVerified === true)))) {
+          return res.status(409).json({ message: "Verify the full transfer before marking paid. Record refunds only after cancellation or delivery." });
+        }
+        filter.orderStatus = current.orderStatus;
+        filter.paymentStatus = current.paymentStatus;
+      }
       const order =
-        await Order.findByIdAndUpdate(
-          req.params.id,
-          {
-            paymentStatus,
-          },
+        await Order.findOneAndUpdate(
+          filter,
+          { $set: { paymentStatus } },
           {
             new: true,
             runValidators: true,
@@ -1211,10 +1262,7 @@ router.patch(
         );
 
       if (!order) {
-        return res.status(404).json({
-          message:
-            "Order not found",
-        });
+        return res.status(409).json({ message: "Order changed. Refresh before updating payment." });
       }
 
       return res.status(200).json({
