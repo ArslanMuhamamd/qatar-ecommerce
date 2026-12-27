@@ -1,0 +1,139 @@
+.ms-pay {
+  --wine: #761735;
+  --edge: #e8dcd5;
+  color: #341d20;
+  padding-top: 34px;
+  overflow-wrap: anywhere;
+}
+.ms-pay .checkout-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+.ms-pay .section-eyebrow { color: var(--wine); }
+.ms-pay h1, .ms-pay h2 {
+  font: 400 clamp(36px, 4vw, 50px)/1.13 Georgia, serif;
+  letter-spacing: -.035em;
+}
+.ms-pay h2 { font-size: 28px; }
+.ms-pay .cart-refresh-btn {
+  margin: 0;
+  background: white;
+  color: var(--wine);
+  border-color: var(--edge);
+  min-height: 44px;
+}
+.ms-pay .cart-refresh-btn:hover:enabled { background: #f9ecee; }
+.ms-pay .checkout-layout { grid-template-columns: minmax(0, 1.65fr) minmax(350px, 1fr); gap: 28px; }
+.ms-pay .checkout-form { counter-reset: step; }
+.ms-pay .checkout-section, .ms-pay .checkout-summary, .ms-pay .empty-cart {
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: clamp(18px, 2.2vw, 29px);
+}
+.ms-pay .checkout-section h2 { display: flex; align-items: center; gap: 12px; }
+.ms-pay .checkout-section h2::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  flex: none;
+  font: bold 13px Arial, sans-serif;
+  letter-spacing: .04em;
+  color: var(--wine);
+  background: #faeeef;
+  padding: 9px;
+  border-radius: 50%;
+}
+.ms-pay .form-group { min-width: 0; }
+.ms-pay .form-group small { font-weight: normal; color: #78635b; }
+.ms-pay .form-group :is(input,select,textarea), .ms-pay #coupon-code {
+  font-size: 16px;
+  min-height: 46px;
+  border-color: #dbcfc8;
+  color: #341d20;
+  line-height: 1.4;
+  scroll-margin-top: 32px;
+}
+.ms-pay .form-group :focus, .ms-pay :focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.ms-pay .ms-quote, .ms-pay .ms-included { font-size: 14px; color: #245b47; line-height: 1.5; }
+.ms-pay .ms-quote:empty { display: none; }
+.ms-pay .ms-included { margin-top: 10px; }
+.ms-pay .payment-option:has(input:checked) { border-color: var(--wine); background: #fdf5f3; }
+.ms-pay .payment-option input { accent-color: var(--wine); }
+.ms-pay .payment-option p, .ms-pay .checkout-product p:not(.checkout-error) { color: #65534e; line-height: 1.5; }
+.ms-pay .payment-option-disabled { opacity: .8; margin: 0; }
+.ms-pay .checkout-summary, .ms-pay .empty-cart { background: #fdf8f2; }
+.ms-pay .checkout-summary { top: 14px; }
+.ms-pay .checkout-summary h2 { margin-bottom: 12px; }
+.ms-pay .checkout-products { margin-bottom: 4px; }
+.ms-pay .checkout-product {
+  display: grid;
+  grid-template-columns: 64px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--edge);
+}
+.ms-pay .ms-thumb {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #f2e7dc;
+}
+.ms-pay .checkout-product strong { font: 400 19px/1.25 Georgia,serif; }
+.ms-pay .checkout-product > span:last-child { font-size: 14px; font-weight: bold; color: var(--wine); }
+.ms-pay .summary-row { gap: 12px; border-color: var(--edge); line-height: 1.45; }
+.ms-pay .summary-row > :last-child { text-align: end; }
+.ms-pay .summary-total { gap: 12px; }
+.ms-pay .summary-total strong { color: var(--wine); font-size: 24px; }
+.ms-pay .ms-code { padding: 14px; margin: 16px 0 4px; border-radius: 10px; border: 1px solid var(--edge); background: white; }
+.ms-pay .ms-code button, .ms-pay .place-order-btn, .ms-pay .continue-shopping-btn {
+  min-height: 46px;
+  padding: 12px 18px;
+  font-weight: 600;
+  color: white;
+  background: var(--wine);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ms-pay .place-order-btn { min-height: 52px; }
+.ms-pay :is(.place-order-btn,.ms-code button):hover:enabled { background: #501024; }
+.ms-pay button:disabled { background: #e9e1db; color: #635551; opacity: 1; cursor: not-allowed; }
+.ms-pay .ms-area-link, .ms-pay .back-to-cart-link {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--wine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 8px;
+}
+.ms-pay .back-to-cart-link { margin-top: 10px; }
+.ms-pay:dir(rtl) :is(h1,h2,.section-eyebrow,.checkout-product strong) {
+  font-family: Tahoma, Arial, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+@media (max-width: 960px) {
+  .ms-pay .checkout-layout { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .ms-pay .checkout-summary { position: static; }
+}
+@media (max-width: 650px) {
+  .ms-pay { padding: 22px 16px 48px; }
+  .ms-pay .checkout-heading { margin-bottom: 18px; }
+  .ms-pay .checkout-fields { grid-template-columns: minmax(0,1fr); }
+  .ms-pay .checkout-section, .ms-pay .checkout-summary { padding: 15px; }
+  .ms-pay h2 { font-size: 24px; }
+  .ms-pay .checkout-form { gap: 16px; }
+  .ms-pay .checkout-product { grid-template-columns: 56px minmax(0,1fr); gap: 4px 12px; }
+  .ms-pay .ms-thumb { grid-row: span 2; height: 56px; width: 56px; }
+  .ms-pay .checkout-product > span:last-child { grid-column: 2; }
+  .ms-pay .ms-code { padding: 10px; }
+  .ms-pay .ms-code button { flex-grow: 1; }
+}

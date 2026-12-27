@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import "./CheckoutPage.css";
 import { useCart } from "../context/CartContext.jsx";
 
 const API_URL = (
@@ -1114,10 +1115,21 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
         })
     : "";
 
+  // Informational only. Product markdowns are already reflected in currentSubtotalCents.
+  const includedSavings = allProductsAvailable && cartQuantitiesValid
+    ? checkoutItems.reduce((sum, { savedItem, currentProduct }) => {
+        const before = Math.round(Number(currentProduct.compareAtPrice) * 100);
+        const now = Math.round(Number(currentProduct.price) * 100);
+        return Number.isSafeInteger(before) && before > now
+          ? sum + (before - now) * Number(savedItem.quantity)
+          : sum;
+      }, 0)
+    : 0;
+
   // Empty cart.
   if (cartItems.length === 0) {
     return (
-      <main className="checkout-page">
+      <main className="checkout-page ms-pay">
         <div className="empty-cart">
           <h1>
             {t("checkout.emptyCartTitle")}
@@ -1139,30 +1151,30 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
   }
 
   return (
-    <main className="checkout-page">
+    <main className="checkout-page ms-pay">
       <div className="checkout-heading">
-        <p className="section-eyebrow">
-          {t("checkout.eyebrow")}
-        </p>
-
-        <h1>{t("checkout.heading")}</h1>
+        <div>
+          <p className="section-eyebrow">
+            {t("checkout.eyebrow")}
+          </p>
+          <h1>{t("checkout.heading")}</h1>
+        </div>
+        {/* Refresh availability */}
+        <button
+          type="button"
+          className="cart-refresh-btn"
+          disabled={
+            checking ||
+            quoteLoading ||
+            submitting
+          }
+          onClick={handleRefresh}
+        >
+          {checking || quoteLoading
+            ? t("checkout.checking")
+            : t("checkout.refreshAvailability")}
+        </button>
       </div>
-
-      {/* Refresh availability */}
-      <button
-        type="button"
-        className="cart-refresh-btn"
-        disabled={
-          checking ||
-          quoteLoading ||
-          submitting
-        }
-        onClick={handleRefresh}
-      >
-        {checking || quoteLoading
-          ? t("checkout.checking")
-          : t("checkout.refreshAvailability")}
-      </button>
 
       {checking && (
         <p>
@@ -1223,6 +1235,7 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
 
                 <input
                   id="fullName"
+                  autoComplete="name"
                   name="fullName"
                   type="text"
                   value={formData.fullName}
@@ -1241,6 +1254,7 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
 
                 <input
                   id="phone"
+                  autoComplete="tel"
                   name="phone"
                   type="tel"
                   dir="ltr"
@@ -1253,11 +1267,12 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
 
               <div className="form-group form-group-full">
                 <label htmlFor="email">
-                  {t("checkout.email")}
+                  {t("checkout.email")} <small>{text("(optional)", "(اختياري)")}</small>
                 </label>
 
                 <input
                   id="email"
+                  autoComplete="email"
                   name="email"
                   type="email"
                   dir="ltr"
@@ -1307,6 +1322,13 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                   ))}
                 </select>
 
+                <p className="ms-quote" role="status">
+                  {!formData.area
+                    ? text("Choose an area to see the delivery fee.", "اختر المنطقة لمعرفة رسوم التوصيل.")
+                    : quoteReady
+                      ? [t("checkout.delivery"), formatPrice(deliveryFee)].join(" · ")
+                      : null}
+                </p>
                 {quoteLoading && (
                   <p>
                     {t(
@@ -1333,6 +1355,7 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
 
                 <textarea
                   id="address"
+                  autoComplete="street-address"
                   name="address"
                   rows="4"
                   required
@@ -1447,6 +1470,9 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                   savedItem.variantColor ||
                   "";
 
+                const photo = (currentProduct || savedItem).images?.[0];
+                const title = (isArabic && currentProduct?.nameAr?.trim()) ||
+                  currentProduct?.name || (isArabic && savedItem.nameAr?.trim()) || savedItem.name;
                 const variantLabel = [
                   size
                     ? `${text(
@@ -1471,11 +1497,13 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                       savedItem
                     )}
                   >
+                    {photo ? (
+                      <img className="ms-thumb" src={photo} alt="" width="64" height="64" />
+                    ) : (
+                      <span className="ms-thumb" aria-hidden="true">—</span>
+                    )}
                     <div>
-                      <strong>
-                        {currentProduct?.name ||
-                          savedItem.name}
-                      </strong>
+                      <strong>{title}</strong>
 
                       {variantLabel && (
                         <p
@@ -1557,15 +1585,17 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
             </strong>
           </div>
 
+          {includedSavings > 0 && (
+            <p className="ms-included">
+              {text(
+                `Subtotal includes ${formatPrice(includedSavings / 100)} in product savings.`,
+                `يشمل المجموع الفرعي خصومات المنتجات بقيمة ${formatPrice(includedSavings / 100)}.`
+              )}
+            </p>
+          )}
+
           {/* Discount Code */}
-          <section
-            style={{
-              margin: "18px 0",
-              padding: "16px",
-              border: "1px solid #e5e7eb",
-              borderRadius: "10px",
-            }}
-          >
+          <section className="ms-code">
             <label
               htmlFor="coupon-code"
               style={{
@@ -1763,7 +1793,7 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
           </div>
 
           {/* Final Total */}
-          <div className="summary-total">
+          <div className="summary-total" aria-live="polite" aria-atomic="true">
             <span>
               {t("checkout.total")}
             </span>
@@ -1786,6 +1816,12 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
             >
               {submitErrorText}
             </p>
+          )}
+
+          {!formData.area && allProductsAvailable && cartQuantitiesValid && (
+            <a href="#area" className="ms-area-link">
+              {text("Select a delivery area to calculate your total", "اختر منطقة التوصيل لحساب الإجمالي")}
+            </a>
           )}
 
           {/* Place Order */}
