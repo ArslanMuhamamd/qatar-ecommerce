@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import "./CartPage.css";
 import { useCart } from "../context/CartContext.jsx";
 
 // Use the API address from client/.env.local.
@@ -319,10 +320,19 @@ function CartPage() {
     return true;
   })();
 
+  // Comparison prices are informational. Checkout still uses live prices.
+  const savings = canCheckout ? cartRows.reduce((sum, { item, currentProduct }) => {
+    const before = Number(currentProduct.compareAtPrice);
+    const price = Number(currentProduct.price);
+    return Number.isFinite(before) && before > price
+      ? sum + (before - price) * Number(item.quantity)
+      : sum;
+  }, 0) : 0;
+
   // Empty cart.
   if (cartItems.length === 0) {
     return (
-      <main className="cart-page">
+      <main className="cart-page ms-cart">
         <div className="empty-cart">
           <h1>{t("cart.yourCart")}</h1>
 
@@ -340,7 +350,7 @@ function CartPage() {
   }
 
   return (
-    <main className="cart-page">
+    <main className="cart-page ms-cart">
       {/* Cart heading */}
       <div className="cart-heading">
         <div>
@@ -351,13 +361,31 @@ function CartPage() {
           <h1>{t("cart.shoppingCart")}</h1>
         </div>
 
-        <button
-          type="button"
-          className="clear-cart-btn"
-          onClick={clearCart}
-        >
-          {t("cart.clearCart")}
-        </button>
+        <div className="ms-tools">
+          <button
+            type="button"
+            className="cart-refresh-btn"
+            disabled={loading}
+            onClick={() =>
+              setRefreshKey(
+                (current) => current + 1
+              )
+            }
+          >
+            {loading
+              ? t("cart.checking")
+              : t("cart.refreshCart")}
+          </button>
+          <button
+            type="button"
+            className="clear-cart-btn"
+            onClick={() => {
+              if (window.confirm(text("Remove all items from your cart?", "هل تريد إزالة جميع المنتجات من السلة؟"))) clearCart();
+            }}
+          >
+            {t("cart.clearCart")}
+          </button>
+        </div>
       </div>
 
       {/* Loading information */}
@@ -371,22 +399,6 @@ function CartPage() {
           {t("cart.refreshError")}
         </p>
       )}
-
-      {/* Refresh cart button */}
-      <button
-        type="button"
-        className="cart-refresh-btn"
-        disabled={loading}
-        onClick={() =>
-          setRefreshKey(
-            (current) => current + 1
-          )
-        }
-      >
-        {loading
-          ? t("cart.checking")
-          : t("cart.refreshCart")}
-      </button>
 
       <div className="cart-layout">
         <div className="cart-items">
@@ -428,12 +440,13 @@ function CartPage() {
                 quantity > stock;
 
               // Fallback image for unavailable products.
+              const name = isArabic && product.nameAr?.trim() ? product.nameAr : product.name;
               const productImage = (
                 <div className="cart-item-image">
                   {product.images?.[0] ? (
                     <img
                       src={product.images[0]}
-                      alt={product.name}
+                      alt={name}
                     />
                   ) : (
                     <div className="product-image-placeholder">
@@ -445,7 +458,7 @@ function CartPage() {
 
               return (
                 <div
-                  className="cart-item"
+                  className="cart-item" data-unavailable={unavailable || missingVariant || outOfStock || undefined}
                   key={itemKey}
                 >
                   {/* Product image */}
@@ -457,7 +470,7 @@ function CartPage() {
                       {product.images?.[0] ? (
                         <img
                           src={product.images[0]}
-                          alt={product.name}
+                          alt={name}
                         />
                       ) : (
                         <div className="product-image-placeholder">
@@ -580,6 +593,9 @@ function CartPage() {
                         {Number(
                           currentProduct.price
                         ).toFixed(2)}
+                        {Number(currentProduct.compareAtPrice) > Number(currentProduct.price) && (
+                          <del>{t("common.qar")} {Number(currentProduct.compareAtPrice).toFixed(2)}</del>
+                        )}
                       </p>
                     ) : (
                       <p className="cart-item-price">
@@ -633,65 +649,66 @@ function CartPage() {
                         </p>
                       )}
 
-                    {/* Quantity controls */}
-                    <div className="cart-quantity">
-                      {/* Decrease quantity */}
+                    <div className="ms-line-tools">
+                      {!(unavailable || missingVariant || requiresVariant || outOfStock) && (
+                        <div className="cart-quantity">
+                          {/* Decrease quantity */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(
+                                itemKey,
+                                quantity - 1
+                              )
+                            }
+                            disabled={
+                              !verified ||
+                              !currentProduct ||
+                              stock <= 0 ||
+                              quantity <= 1
+                            }
+                            aria-label={t(
+                              "cart.decreaseQuantity"
+                            )}
+                          >
+                            −
+                          </button>
+                          <span>{quantity}</span>
+                          {/* Increase quantity */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(
+                                itemKey,
+                                quantity + 1
+                              )
+                            }
+                            disabled={
+                              !verified ||
+                              !currentProduct ||
+                              stock <= 0 ||
+                              quantity >= stock
+                            }
+                            aria-label={t(
+                              "cart.increaseQuantity"
+                            )}
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                      {/* Remove only this cart item */}
                       <button
                         type="button"
+                        className="remove-cart-item"
+                        aria-label={`${t("common.remove")} — ${name}`}
                         onClick={() =>
-                          updateQuantity(
-                            itemKey,
-                            quantity - 1
-                          )
+                          removeFromCart(itemKey)
                         }
-                        disabled={
-                          !verified ||
-                          !currentProduct ||
-                          stock <= 0 ||
-                          quantity <= 1
-                        }
-                        aria-label={t(
-                          "cart.decreaseQuantity"
-                        )}
                       >
-                        −
-                      </button>
-
-                      <span>{quantity}</span>
-
-                      {/* Increase quantity */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(
-                            itemKey,
-                            quantity + 1
-                          )
-                        }
-                        disabled={
-                          !verified ||
-                          !currentProduct ||
-                          stock <= 0 ||
-                          quantity >= stock
-                        }
-                        aria-label={t(
-                          "cart.increaseQuantity"
-                        )}
-                      >
-                        +
+                        {t("common.remove")}
                       </button>
                     </div>
-
-                    {/* Remove only this cart item */}
-                    <button
-                      type="button"
-                      className="remove-cart-item"
-                      onClick={() =>
-                        removeFromCart(itemKey)
-                      }
-                    >
-                      {t("common.remove")}
-                    </button>
                   </div>
 
                   {/* Product line total */}
@@ -714,19 +731,18 @@ function CartPage() {
         <aside className="cart-summary">
           <h2>{t("cart.orderSummary")}</h2>
 
-          <div className="summary-row">
-            <span>
-              {t("cart.subtotalActive")}
-            </span>
-
-            <strong>
-              {verified
-                ? `${t("common.qar")} ${currentSubtotal.toFixed(
-                    2
-                  )}`
-                : t("cart.checking")}
-            </strong>
-          </div>
+          {savings > 0 && (
+            <>
+              <div className="summary-row">
+                <span>{text("Before discounts", "قبل الخصومات")}</span>
+                <strong>{t("common.qar")} {(currentSubtotal + savings).toFixed(2)}</strong>
+              </div>
+              <div className="summary-row ms-discount">
+                <span>{text("You save", "التوفير")}</span>
+                <strong><bdi>−{t("common.qar")} {savings.toFixed(2)}</bdi></strong>
+              </div>
+            </>
+          )}
 
           <div className="summary-row">
             <span>{t("cart.delivery")}</span>
@@ -737,7 +753,7 @@ function CartPage() {
           </div>
 
           <div className="summary-total">
-            <span>{t("cart.subtotal")}</span>
+            <span>{t(canCheckout ? "cart.subtotal" : "cart.subtotalActive")}</span>
 
             <strong>
               {verified
@@ -775,6 +791,9 @@ function CartPage() {
             </span>
           )}
 
+          <Link className="ms-delivery-link" to="/delivery-policy">
+            {t("footer.deliveryPolicy")}
+          </Link>
           {/* Continue shopping */}
           <Link
             to="/"
