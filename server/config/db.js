@@ -98,6 +98,23 @@ const connectDB = async () => {
       `MongoDB connected: ${connection.connection.host}`
     );
 
+    // Only after connecting to the new, isolated Windows replica set.
+    if (process.env.MARSA_CATALOG === "1") {
+      const { default: Product } = await import("../models/Product.js");
+      const { restoreLocal } = await import("./localCatalog.mjs");
+      await restoreLocal(Product, connection.connection);
+    } else if (process.env.MARSA_DEMO === "1") {
+      const { default: Product } = await import("../models/Product.js");
+      const { demoProducts } = await import("./demoProducts.js");
+      if (Product.db !== connection.connection || Product.db.host !== "127.0.0.1") {
+        throw new Error("Demo catalog requires the local test database.");
+      }
+      if ((await Product.countDocuments()) === 0) {
+        await Product.insertMany(demoProducts);
+        console.log("MARSA DEMO: 4 local featured products ready.");
+      }
+    }
+
     // Automatic temporary admin for local testing.
     const testEmail = "local-test-admin@example.com";
     const testPassword = randomBytes(18).toString(

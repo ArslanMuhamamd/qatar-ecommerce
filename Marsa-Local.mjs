@@ -1,0 +1,82 @@
+// Run with Node from the qatar-ecommerce project root. No installation needed.
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {connect} from 'node:net';
+import {setTimeout as pause} from 'node:timers/promises';
+const api='http://127.0.0.1:5000';
+const vite='node_modules/vite/bin/vite.js';
+const children=new Set();
+let stopping=false;
+function finish(code) {
+  if(stopping) return;
+  stopping=true;
+  for(const child of children) if(child.exitCode===null) child.kill();
+  process.exitCode=code;
+}
+process.on('SIGINT',()=>finish(0));
+process.on('SIGTERM',()=>finish(0));
+function launch(cwd,args,env,onReady) {
+  const proc=spawn(process.execPath,args,{cwd,env:{...process.env,...env},stdio:cwd==='server'?['inherit','pipe','inherit']:'inherit'});
+  children.add(proc);
+  if(onReady){
+    let tail='';
+    proc.stdout.on('data', chunk=>{
+      process.stdout.write(chunk);
+      tail=(tail+chunk.toString()).slice(-1024);
+      if(tail.includes('LOCAL TEST ADMIN READY'))onReady();
+    });
+  }
+  proc.once('error',e=>{console.error(e.message);finish(1)});
+  proc.once('exit',code=>{
+    children.delete(proc);
+    if(!stopping){console.log(cwd+' stopped.');finish(code??1)}
+  });
+}
+function listening(host,port){
+  return new Promise(resolve=>{
+    const socket=connect({host,port});
+    function end(ok){socket.destroy();resolve(ok)}
+    socket.once('connect',()=>end(true)).once('error',()=>end(false)).setTimeout(900,()=>end(false));
+  });
+}
+async function products(){
+  const r=await fetch(api+'/api/products',{redirect:'error',signal:AbortSignal.timeout(2500)});
+  if(!r.ok) throw Error('API HTTP '+r.status);
+  const data=await r.json();
+  if(!Array.isArray(data)) throw Error('Unexpected product response');
+  const featured=data.filter(p=>p.isFeatured===true);
+  return {active:data.length,featured:featured.length};
+}
+async function start(){
+  const occupied=[];
+  for(const port of [5000,5173]){
+    if(await listening('127.0.0.1',port)||await listening('::1',port)) occupied.push(port);
+  }
+  if(occupied.length){
+    console.log('Already running on port(s): '+occupied.join(', '));
+    if(occupied.includes(5000))console.log('Local API',await products());
+    console.log('Existing services left untouched. For local catalog mode, stop your own servers first (temporary data resets).');
+    return;
+  }
+  for(const file of ['server/server.js','server/config/localCatalog.mjs','client/'+vite]){
+    if(!existsSync(file)) throw Error('Missing '+file+' — run from the project root with dependencies installed.');
+  }
+  if(process.platform!=='win32')throw Error('Local demo requires Windows.');
+  if(stopping)return;
+  let ready=false;
+  launch('server',['server.js'],{PORT:'5000',NODE_ENV:'development',MARSA_CATALOG:'1',MARSA_DEMO:'0',LOCAL_TEST_DB:'true',RENDER:'false'},()=>{ready=true});
+  let last='Waiting for database';
+  for(let i=0;i<120&&!stopping;i++){
+    await pause(500);
+    if(stopping)return;
+    let counts;
+    try{counts=await products()}catch(e){last=e.message;continue}
+    last=JSON.stringify(counts);
+    if(!ready)continue;
+    console.log('Local API',counts);
+    if(!stopping)launch('client',[vite,'--host','localhost','--port','5173','--strictPort'],{VITE_API_URL:api,NODE_ENV:'development'});
+    return;
+  }
+  if(!stopping)throw Error('Catalog was not ready. Last response: '+last);
+}
+start().catch(e=>{console.error(e.message);finish(1)});

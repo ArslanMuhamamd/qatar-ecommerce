@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import "./Featured.css";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
@@ -801,7 +802,7 @@ function App() {
                 <Categories />
 
                 <main>
-                  <section className="products-section">
+                  <section className="products-section ms-featured">
                     <div className="section-heading">
                       <div>
                         <p className="section-eyebrow">
@@ -890,11 +891,34 @@ function App() {
                             !hasVariants &&
                             quantityInCart >= stock;
 
+                          const onSale = Number(product.compareAtPrice) > Number(product.price);
+                          const discount = onSale
+                            ? Math.floor(100 * (product.compareAtPrice - product.price) / product.compareAtPrice)
+                            : 0;
+                          const saved = isInWishlist(product._id);
+
                           return (
                             <div
                               className="product-card"
                               key={product._id}
                             >
+                              <button
+                                type="button"
+                                className="ms-heart"
+                                aria-pressed={saved}
+                                aria-label={`${t(saved ? "common.removeWishlist" : "common.addWishlist")} — ${productName}`}
+                                onClick={() => toggleWishlist(product)}
+                              >
+                                <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"
+                                  stroke="currentColor" strokeWidth="1.8" fill={saved ? "currentColor" : "none"}>
+                                  <path d="M12 21 3.5 12C-2 5 6-1 12 6 18-1 26 5 20.5 12Z" />
+                                </svg>
+                              </button>
+                              {outOfStock ? (
+                                <span className="ms-tag sold">{t("common.outOfStock")}</span>
+                              ) : discount > 0 ? (
+                                <span className="ms-tag"><bdi dir="ltr">−{discount}%</bdi></span>
+                              ) : null}
                               <Link
                                 to={`/products/${product.slug}`}
                               >
@@ -944,9 +968,12 @@ function App() {
                                   }
                                 />
 
-                                <p className="product-brand">
-                                  {product.brand}
-                                </p>
+                                {product.brand && <p className="product-brand">{product.brand}</p>}
+                                {!outOfStock && !hasVariants && stock <= 3 && (
+                                  <p className="ms-stock">
+                                    {isArabic ? `المتبقي: ${stock}` : `Only ${stock} left`}
+                                  </p>
+                                )}
 
                                 <div className="product-price">
                                   <strong>
@@ -954,7 +981,7 @@ function App() {
                                     {product.price}
                                   </strong>
 
-                                  {product.compareAtPrice && (
+                                  {onSale && (
                                     <span>
                                       {t("common.qar")}{" "}
                                       {
@@ -1000,34 +1027,6 @@ function App() {
                                           )}
                                 </button>
 
-                                <button
-                                  type="button"
-                                  className={`wishlist-toggle-btn ${
-                                    isInWishlist(
-                                      product._id
-                                    )
-                                      ? "is-saved"
-                                      : ""
-                                  }`}
-                                  aria-pressed={isInWishlist(
-                                    product._id
-                                  )}
-                                  onClick={() =>
-                                    toggleWishlist(
-                                      product
-                                    )
-                                  }
-                                >
-                                  {isInWishlist(
-                                    product._id
-                                  )
-                                    ? t(
-                                        "common.removeWishlist"
-                                      )
-                                    : t(
-                                        "common.addWishlist"
-                                      )}
-                                </button>
                               </div>
                             </div>
                           );
