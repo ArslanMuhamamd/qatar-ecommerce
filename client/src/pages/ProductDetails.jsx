@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState, useRef } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import "./ProductDetails.css";
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 
@@ -28,7 +29,9 @@ function storefrontImageUrl(url, width) {
   );
 }
 
-function ProductDetails() {
+function ProductDetails({ products = [] }) {
+  const navigate = useNavigate();
+  const viewer = useRef(null);
   const { t, i18n } = useTranslation();
 
   const {
@@ -64,6 +67,28 @@ function ProductDetails() {
   const [averageRating, setAverageRating] = useState(0);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewsError, setReviewsError] = useState("");
+
+  const actionsRef = useRef(null);
+  const [showBar, setShowBar] = useState(false);
+  const [copyState, setCopyState] = useState("");
+
+  useEffect(() => {
+    const actions = actionsRef.current;
+    if (!actions || loading || error) return;
+    const update = () => {
+      setShowBar(actions.getBoundingClientRect().top >= window.innerHeight);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true });
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(document.body);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
+    };
+  }, [product, loading, error]);
 
   const isArabic = i18n.language?.startsWith("ar");
   // Update the browser title and description
@@ -128,6 +153,7 @@ useEffect(() => {
   useEffect(() => {
     const controller = new AbortController();
 
+    window.scrollTo({ top: 0, behavior: "instant" });
     const fetchProduct = async () => {
       setLoading(true);
       setError("");
@@ -137,6 +163,7 @@ useEffect(() => {
       setSelectedVariantId("");
       setAddedToCart(false);
       setActiveImageIndex(0);
+      setCopyState("");
 
       try {
         const response = await fetch(
@@ -397,7 +424,7 @@ useEffect(() => {
     remainingStock
   );
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (checkout = false) => {
     if (!product) {
       return;
     }
@@ -421,12 +448,17 @@ useEffect(() => {
     }
 
     // Preserve variant-aware cart behavior.
-    addToCart(
+    const added = addToCart(
       product,
       safeQuantity,
       selectedVariant?._id || null
     );
 
+    if (added === false) return;
+    if (checkout) {
+      navigate("/checkout");
+      return;
+    }
     showCartNotice(t("common.addedToCart"));
 
     setAddedToCart(true);
@@ -539,8 +571,56 @@ useEffect(() => {
     Math.max(0, imageUrls.length - 1)
   );
 
+  const previousPrice = Number(product.compareAtPrice);
+  const onSale = previousPrice > Number(product.price);
+  const discount = onSale ? Math.floor(100 * (previousPrice - product.price) / previousPrice) : 0;
+  const canAdd = (!hasVariants || selectedVariant) && remainingStock > 0;
+  const needsOption = hasVariants && !selectedVariant;
+  const soldOut = hasVariants
+    ? !product.variants.some(option => Number(option.stock) > 0)
+    : availableStock <= 0;
+  const chooseOption = () => {
+    const field = document.getElementById("product-variant");
+    field?.scrollIntoView({ block: "center" });
+    field?.focus({ preventScroll: true });
+  };
+  const pageLink = window.location.origin + "/products/" + encodeURIComponent(product.slug);
+  const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  async function shareProduct() {
+    setCopyState("");
+    if (!localPreview && navigator.share) {
+      try {
+        await navigator.share({ title: productName, url: pageLink });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(pageLink);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
+  }
+  const otherProducts = products
+    .filter(item => item._id !== product._id && item.isActive !== false && item.images?.[0] && item.stock > 0)
+    .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
+    .slice(0, 4);
+  const question = text(
+    `Hello MARSA SELECT, I'd like to ask about ${productName} (${product.slug}).`,
+    `مرحباً مرسى سيليكت، أود الاستفسار عن ${productName} (${product.slug}).`
+  );
+
   return (
-    <main className="product-details-page">
+    <main className="product-details-page ms-detail">
+      <nav className="ms-path" aria-label={text("Breadcrumb", "مسار التصفح")}>
+        <Link to="/">{t("header.home")}</Link>
+        <span aria-hidden="true">/</span>
+        <Link to={`/category/${product.category}`}>{getCategoryLabel(product.category)}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{productName}</span>
+      </nav>
       <div className="product-details-grid">
         {/* Product image gallery */}
         <div
@@ -567,7 +647,25 @@ useEffect(() => {
                 {t("common.productImage")}
               </div>
             )}
+            {imageUrls.length > 0 && (
+              <button type="button" className="ms-zoom" onClick={() => {
+                viewer.current.showModal();
+                viewer.current.scrollTo(0, 0);
+              }}>
+                <svg width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" /><path d="M15 15l6 6M10 6v8M6 10h8" />
+                </svg>
+                {text("Zoom", "تكبير")}
+              </button>
+            )}
           </div>
+          <dialog ref={viewer} className="ms-viewer" aria-label={productName}
+            onClick={event => { if (event.target === event.currentTarget) viewer.current.close(); }}>
+            <form method="dialog"><button type="submit">{text("Close", "إغلاق")} ×</button></form>
+            {imageUrls.length > 0 && (
+              <img loading="lazy" src={storefrontImageUrl(imageUrls[currentImageIndex], 1800)} alt={productName} />
+            )}
+          </dialog>
 
           {/* Thumbnails appear only for multiple images */}
           {imageUrls.length > 1 && (
@@ -604,7 +702,7 @@ useEffect(() => {
                     padding: "5px",
                     border:
                       index === currentImageIndex
-                        ? "2px solid #0f766e"
+                        ? "2px solid #761735"
                         : "1px solid #d1d5db",
                     borderRadius: "10px",
                     background: "#ffffff",
@@ -695,12 +793,15 @@ useEffect(() => {
               {product.price}
             </strong>
 
-            {product.compareAtPrice && (
+            {onSale && (
               <span>
                 {t("common.qar")}{" "}
                 {product.compareAtPrice}
               </span>
             )}
+            {discount > 0 && <b className="ms-saving">
+              {text(`Save ${discount}%`, `خصم ${discount}٪`)}
+            </b>}
           </div>
 
           <p className="product-details-description">
@@ -792,7 +893,7 @@ useEffect(() => {
                 <p
                   style={{
                     marginTop: "10px",
-                    color: "#0f766e",
+                    color: "#761735",
                     fontWeight: 600,
                   }}
                 >
@@ -813,6 +914,10 @@ useEffect(() => {
                   "Select a size/color option to see availability.",
                   "اختر المقاس أو اللون لمعرفة الكمية المتوفرة."
                 )
+              : availableStock > 0 && remainingStock === 0
+                ? t("common.maxInCart")
+              : availableStock > 0 && availableStock <= 3
+                ? text(`Only ${availableStock} left`, `المتبقي: ${availableStock}`)
               : availableStock > 0
                 ? t("productDetails.available", {
                     count: availableStock,
@@ -826,47 +931,20 @@ useEffect(() => {
               {t("productDetails.quantity")}
             </label>
 
-            <select
-              id="product-quantity"
-              value={
-                remainingStock > 0
-                  ? selectedQuantity
-                  : 0
-              }
-              onChange={(event) =>
-                setQuantity(
-                  Number(event.target.value)
-                )
-              }
-              disabled={remainingStock <= 0}
-            >
-              {remainingStock <= 0 ? (
-                <option value={0}>
-                  {t("productDetails.noneAvailable")}
-                </option>
-              ) : (
-                Array.from(
-                  {
-                    length: remainingStock,
-                  },
-                  (_, index) => index + 1
-                ).map((number) => (
-                  <option
-                    key={number}
-                    value={number}
-                  >
-                    {number}
-                  </option>
-                ))
-              )}
-            </select>
+            <div className="ms-step">
+              <button type="button" aria-label={text("Decrease quantity", "تقليل الكمية")}
+                disabled={selectedQuantity <= 1} onClick={() => setQuantity(selectedQuantity - 1)}>−</button>
+              <output id="product-quantity">{selectedQuantity}</output>
+              <button type="button" aria-label={text("Increase quantity", "زيادة الكمية")}
+                disabled={selectedQuantity >= remainingStock} onClick={() => setQuantity(selectedQuantity + 1)}>+</button>
+            </div>
           </div>
 
-          {/* Add to Cart */}
+          <div className="ms-actions" ref={actionsRef}>
           <button
             type="button"
             className="product-details-cart-btn"
-            onClick={handleAddToCart}
+            onClick={() => handleAddToCart()}
             disabled={
               (hasVariants && !selectedVariant) ||
               remainingStock <= 0
@@ -885,6 +963,18 @@ useEffect(() => {
                     ? t("common.maxInCart")
                     : t("common.addToCart")}
           </button>
+
+          <button type="button" className="ms-checkout" disabled={!canAdd}
+            onClick={() => handleAddToCart(true)}>
+            {text("Add & checkout", "أضف وأتمم الشراء")}
+          </button>
+          </div>
+          {cartItems.length > 0 && (
+            <p className="ms-cart-note">
+              {text("Checkout includes your current cart.", "يشمل الدفع محتويات سلتك الحالية.")}{" "}
+              <Link to="/cart">{t("header.cart")}</Link>
+            </p>
+          )}
 
           {addedToCart && (
             <p
@@ -916,8 +1006,56 @@ useEffect(() => {
               ? t("common.removeWishlist")
               : t("common.addWishlist")}
           </button>
+          <div className="ms-delivery">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M4 17H2V5h12v12H8m6-9h4l4 5v4h-2m-4 0h-2M14 13h8" />
+              <circle cx="6" cy="17" r="2" /><circle cx="18" cy="17" r="2" />
+            </svg>
+            <div>
+              <strong>{text("Delivery across Qatar", "التوصيل في جميع أنحاء قطر")}</strong>
+              <p>{text("Delivery fees appear at checkout. Pay in cash on delivery where available.",
+                "تظهر رسوم التوصيل عند إتمام الطلب. الدفع نقداً عند الاستلام متاح حسب المنطقة.")}</p>
+            </div>
+          </div>
+          <div className="ms-help">
+            <Link to="/delivery-policy">{t("footer.deliveryPolicy")}</Link>
+            <Link to="/returns-refunds">{t("footer.returnsRefunds")}</Link>
+            <a href={`https://wa.me/97471437270?text=${encodeURIComponent(question)}`}
+              target="_blank" rel="noopener noreferrer">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M4 17a10 10 0 1 1 4 4l-6 1z" />
+                <path d="M8 7c0 4 5 9 9 9m-9-9 2 3m7 6-3-2" strokeLinecap="round" />
+              </svg>
+              {text("Ask on WhatsApp", "استفسر عبر واتساب")}
+            </a>
+            <button type="button" onClick={shareProduct}>
+              {localPreview ? text("Copy local link", "نسخ الرابط المحلي") : text("Share product", "مشاركة المنتج")}
+            </button>
+          </div>
+          {copyState === "copied" && <p role="status">{text("Link copied", "تم نسخ الرابط")}</p>}
+          {copyState === "manual" && (
+            <input aria-label={text("Product link", "رابط المنتج")} readOnly value={pageLink}
+              onFocus={event => event.target.select()} />
+          )}
         </div>
       </div>
+
+      {showBar && (
+        <aside className="ms-mobile-buy" aria-label={text("Quick purchase", "الشراء السريع")}>
+          <strong>{t("common.qar")} {product.price}</strong>
+          {soldOut ? <span>{t("common.outOfStock")}</span>
+            : needsOption || availableStock <= 0 ? (
+              <button type="button" onClick={chooseOption}>{text("Choose options", "اختر الخيارات")}</button>
+            ) : remainingStock <= 0 ? (
+              <Link to="/cart">{text("View cart", "عرض السلة")}</Link>
+            ) : (
+              <button type="button" onClick={() => handleAddToCart()}>
+                {addedToCart ? t("common.addedToCart") : t("common.addToCart")}
+                {selectedQuantity > 1 && ` × ${selectedQuantity}`}
+              </button>
+            )}
+        </aside>
+      )}
 
       {/* Public customer reviews */}
       <section
@@ -926,9 +1064,9 @@ useEffect(() => {
           "مراجعات العملاء"
         )}
         style={{
-          marginTop: "40px",
+          marginTop: "30px",
           marginBottom: "32px",
-          padding: "24px",
+          padding: "clamp(16px, 4vw, 24px)",
           border: "1px solid #e5e7eb",
           borderRadius: "14px",
           background: "#ffffff",
@@ -941,7 +1079,6 @@ useEffect(() => {
             fontSize: "24px",
           }}
         >
-          ⭐{" "}
           {text(
             "Customer Reviews",
             "مراجعات العملاء"
@@ -969,8 +1106,8 @@ useEffect(() => {
           <div>
             <p style={{ color: "#6b7280" }}>
               {text(
-                "No customer reviews yet. Be the first to review this product after delivery!",
-                "لا توجد مراجعات لهذا المنتج بعد. كن أول من يقيّم هذا المنتج بعد التوصيل!"
+                "No reviews yet. Only customers who received this product can review it.",
+                "لا توجد مراجعات بعد. يمكن للعملاء تقييم المنتج بعد استلامه فقط."
               )}
             </p>
           </div>
@@ -1136,7 +1273,7 @@ useEffect(() => {
               display: "inline-block",
               marginTop: "6px",
               padding: "11px 18px",
-              background: "#0f766e",
+              background: "#761735",
               color: "#ffffff",
               borderRadius: "8px",
               textDecoration: "none",
@@ -1151,6 +1288,20 @@ useEffect(() => {
           </Link>
         </div>
       </section>
+      {otherProducts.length > 0 && (
+        <section className="ms-more">
+          <h2>{text("You may also like", "قد يعجبك أيضاً")}</h2>
+          <div>
+            {otherProducts.map(item => (
+              <Link key={item._id} to={`/products/${item.slug}`}>
+                <img loading="lazy" src={storefrontImageUrl(item.images[0], 600)} alt="" />
+                {isArabic && item.nameAr?.trim() ? item.nameAr : item.name}
+                <strong>{t("common.qar")} {item.price}</strong>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

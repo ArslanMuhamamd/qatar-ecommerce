@@ -1041,7 +1041,7 @@ function App() {
 
           <Route
             path="/products/:slug"
-            element={<ProductDetails />}
+            element={<ProductDetails products={products} />}
           />
 
           <Route
