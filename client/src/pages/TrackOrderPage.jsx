@@ -1,7 +1,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import "./Tracking.css";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -28,11 +29,11 @@ const STATUS_LABELS = {
 };
 
 const cardStyle = {
-  background: "#ffffff",
-  border: "1px solid #e5e7eb",
-  borderRadius: "14px",
-  padding: "24px",
-  marginBottom: "24px",
+  background: "#fff",
+  border: "1px solid #eaded6",
+  borderRadius: "18px",
+  padding: "clamp(18px, 4vw, 36px)",
+  marginBottom: "18px",
 };
 
 const fieldStyle = {
@@ -164,7 +165,7 @@ function OrderTimeline({ order, isArabic }) {
 
       <p
         style={{
-          color: "#6b7280",
+          color: "#645855",
           overflowWrap: "anywhere",
         }}
       >
@@ -228,7 +229,7 @@ function OrderTimeline({ order, isArabic }) {
                       placeItems: "center",
                       background: isCancellation
                         ? "#b91c1c"
-                        : "#0f766e",
+                        : "#761735",
                       color: "#ffffff",
                       fontWeight: 700,
                     }}
@@ -241,7 +242,7 @@ function OrderTimeline({ order, isArabic }) {
                       style={{
                         color: isCancellation
                           ? "#991b1b"
-                          : "#115e59",
+                          : "#541328",
                       }}
                     >
                       {statusLabel(entry.status)}
@@ -250,7 +251,7 @@ function OrderTimeline({ order, isArabic }) {
                     <div
                       style={{
                         fontSize: "13px",
-                        color: "#6b7280",
+                        color: "#645855",
                         marginTop: "4px",
                       }}
                     >
@@ -297,11 +298,11 @@ function OrderTimeline({ order, isArabic }) {
                       display: "grid",
                       placeItems: "center",
                       background: reached
-                        ? "#0f766e"
+                        ? "#761735"
                         : "#e5e7eb",
                       color: reached
                         ? "#ffffff"
-                        : "#6b7280",
+                        : "#645855",
                       fontWeight: 700,
                     }}
                   >
@@ -314,8 +315,8 @@ function OrderTimeline({ order, isArabic }) {
                     <strong
                       style={{
                         color: reached
-                          ? "#115e59"
-                          : "#9ca3af",
+                          ? "#541328"
+                          : "#736762",
                       }}
                     >
                       {statusLabel(status)}
@@ -324,7 +325,7 @@ function OrderTimeline({ order, isArabic }) {
                     <div
                       style={{
                         fontSize: "13px",
-                        color: "#6b7280",
+                        color: "#645855",
                         marginTop: "4px",
                       }}
                     >
@@ -343,7 +344,7 @@ function OrderTimeline({ order, isArabic }) {
                     {current && (
                       <div
                         style={{
-                          color: "#0f766e",
+                          color: "#761735",
                           fontSize: "12px",
                           marginTop: "4px",
                         }}
@@ -362,7 +363,7 @@ function OrderTimeline({ order, isArabic }) {
 
       <p
         style={{
-          color: "#6b7280",
+          color: "#645855",
           fontSize: "12px",
           lineHeight: 1.6,
         }}
@@ -375,14 +376,14 @@ function OrderTimeline({ order, isArabic }) {
 
       <p
         style={{
-          color: "#6b7280",
+          color: "#645855",
           fontSize: "13px",
           marginBottom: 0,
         }}
       >
         {text(
-          "Click Check Order Status again to see the latest updates.",
-          "اضغط على التحقق من حالة الطلب مرة أخرى لعرض أحدث التحديثات."
+          "Submit the form again to refresh your order status.",
+          "أعد إرسال النموذج لتحديث حالة الطلب."
         )}
       </p>
     </section>
@@ -390,7 +391,12 @@ function OrderTimeline({ order, isArabic }) {
 }
 
 
-function SixDigitTracker({ isArabic }) {
+function normalizeDigits(value) {
+  return value.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0));
+}
+
+function SixDigitTracker({ isArabic, children }) {
   const text = (en, ar) => (isArabic ? ar : en);
 
   const [number, setNumber] = useState("");
@@ -485,15 +491,9 @@ function SixDigitTracker({ isArabic }) {
   return (
     <>
       <section style={cardStyle}>
-        <h1 style={{ marginTop: 0 }}>
-          📦 {text("Track Your Order", "تتبع طلبك")}
-        </h1>
-
-        <p style={{ color: "#6b7280", lineHeight: 1.7 }}>
-          {text(
-            "Enter your six-digit order number to check your order progress.",
-            "أدخل رقم طلبك المكون من ستة أرقام لمعرفة حالة طلبك."
-          )}
+        <p className="mt-intro">
+          {text("Enter the six-digit number from your order confirmation.",
+            "أدخل رقم الطلب المكوّن من ستة أرقام الوارد في تأكيد طلبك.")}
         </p>
 
         <form onSubmit={handleCheck}>
@@ -509,15 +509,14 @@ function SixDigitTracker({ isArabic }) {
             type="text"
             inputMode="numeric"
             pattern="[1-9][0-9]{5}"
-            maxLength={6}
             required
             dir="ltr"
             autoComplete="off"
-            placeholder="482716"
+            placeholder="······"
             value={number}
             onChange={(event) => {
               requestRef.current?.abort();
-              setNumber(event.target.value);
+              setNumber(normalizeDigits(event.target.value.trim()));
               setTrackedOrder(null);
               setError("");
               setLoading(false);
@@ -537,7 +536,7 @@ function SixDigitTracker({ isArabic }) {
             style={{
               width: "100%",
               padding: "14px",
-              background: "#0f766e",
+              background: "#761735",
               color: "#ffffff",
               border: "none",
               borderRadius: "8px",
@@ -559,6 +558,7 @@ function SixDigitTracker({ isArabic }) {
             </p>
           )}
         </form>
+        {children}
       </section>
 
       {trackedOrder && (
@@ -572,13 +572,9 @@ function SixDigitTracker({ isArabic }) {
 }
 
 
-function TrackOrderPage() {
-  const { i18n } = useTranslation();
-
-  const isArabic = i18n.language?.startsWith("ar");
-
-  const text = (en, ar) =>
-    isArabic ? ar : en;
+function PrivateTracker({ isArabic, children }) {
+  const text = (en, ar) => isArabic ? ar : en;
+  const [visible, setVisible] = useState(false);
 
   // Order tracking state.
   const [orderId, setOrderId] = useState("");
@@ -668,8 +664,8 @@ function TrackOrderPage() {
 
       setError(
         text(
-          "Please enter a valid order number and tracking code.",
-          "يرجى إدخال رقم طلب ورمز تتبع صالحين."
+          "Check the 24-character reference and 64-character tracking code.",
+          "تحقق من مرجع الطلب المكوّن من 24 خانة ورمز التتبع المكوّن من 64 خانة."
         )
       );
 
@@ -728,8 +724,8 @@ function TrackOrderPage() {
         setError(
           requestError.message === "invalid"
             ? text(
-                "Order not found. Please check your order number and private tracking code.",
-                "لم يتم العثور على الطلب. تحقق من رقم الطلب ورمز التتبع الخاص."
+                "Order not found. Check your private order reference and tracking code.",
+                "لم يتم العثور على الطلب. تحقق من مرجع الطلب الخاص ورمز التتبع."
               )
             : text(
                 "Unable to check the order right now. Please try again.",
@@ -937,46 +933,20 @@ function TrackOrderPage() {
     );
 
   return (
-    <main
-      style={{
-        maxWidth: "700px",
-        margin: "40px auto",
-        padding: "0 16px 50px",
-      }}
-    >
-        {/* Public six-digit order tracking */}
-<SixDigitTracker isArabic={isArabic} />
-
-      {/* Secure Order Tracking Form */}
+    <>
       <section style={cardStyle}>
-
-        <h2 style={{ marginTop: 0 }}>
-        🔒{" "}
-        {text(
-            "Older Orders & Verified Reviews",
-            "الطلبات السابقة والمراجعات الموثقة"
-        )}
-        </h2>
-        <p
-          style={{
-            color: "#6b7280",
-            lineHeight: 1.7,
-          }}
-        >
-
-        {text(
-        "Use your original 24-character order reference and private tracking code to check older orders or verify purchases for product reviews.",
-        "استخدم مرجع الطلب الأصلي المكون من 24 حرفاً ورمز التتبع الخاص للتحقق من الطلبات السابقة أو إثبات الشراء لكتابة مراجعات المنتجات."
-        )}
-
+        <p className="mt-intro">
+          {text(
+            "Use the two private details from your confirmation to open an older order or review a delivered purchase.",
+            "أدخل بيانات التتبع الخاصة من تأكيد طلبك لعرض طلب سابق أو تقييم مشترياتك بعد استلامها."
+          )}
         </p>
-
         <form onSubmit={handleTrackOrder}>
           <label
             htmlFor="track-order-id"
             style={labelStyle}
           >
-            {text("Order Number", "رقم الطلب")}
+            {text("Private order reference", "مرجع الطلب الخاص")}
           </label>
 
           <input
@@ -985,7 +955,9 @@ function TrackOrderPage() {
             required
             dir="ltr"
             autoComplete="off"
-            placeholder="24-character order number"
+            placeholder={text("24-character reference", "مرجع من 24 خانة")}
+            spellCheck={false}
+            autoCapitalize="none"
             value={orderId}
             onChange={(event) => {
               setOrderId(event.target.value);
@@ -1007,28 +979,32 @@ function TrackOrderPage() {
             )}
           </label>
 
-          <textarea
-            id="track-order-code"
-            required
-            rows={2}
-            dir="ltr"
-            autoComplete="off"
-            placeholder={text(
-              "Paste your tracking code",
-              "الصق رمز التتبع"
-            )}
-            value={trackingCode}
-            onChange={(event) => {
-              setTrackingCode(event.target.value);
-              clearVerifiedOrder();
-            }}
-            style={{
-              ...fieldStyle,
-              marginBottom: "20px",
-              resize: "vertical",
-              overflowWrap: "anywhere",
-            }}
-          />
+          <div className="mt-secret">
+            <input
+              id="track-order-code"
+              type={visible ? "text" : "password"}
+              required
+              dir="ltr"
+              autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="none"
+              placeholder={text("64-character code", "رمز من 64 خانة")}
+              value={trackingCode}
+              onChange={event => {
+                setTrackingCode(event.target.value);
+                clearVerifiedOrder();
+              }}
+              style={fieldStyle}
+            />
+            <button type="button" aria-controls="track-order-code"
+              onClick={() => setVisible(value => !value)}>
+              {visible ? text("Hide", "إخفاء") : text("Show", "إظهار")}
+            </button>
+          </div>
+          <p className="mt-hint">
+            {text("Keep this code private. Never share it in a message or screenshot.",
+              "احتفظ بهذا الرمز لنفسك ولا تشاركه في رسالة أو لقطة شاشة.")}
+          </p>
 
           <button
             type="submit"
@@ -1036,7 +1012,7 @@ function TrackOrderPage() {
             style={{
               width: "100%",
               padding: "14px",
-              background: "#111111",
+              background: "#761735",
               color: "#ffffff",
               border: "none",
               borderRadius: "8px",
@@ -1052,8 +1028,8 @@ function TrackOrderPage() {
                   "جارٍ التحقق..."
                 )
               : text(
-                  "Check Order Status",
-                  "التحقق من حالة الطلب"
+                  "Verify purchase",
+                  "تحقق من الشراء"
                 )}
           </button>
 
@@ -1066,6 +1042,7 @@ function TrackOrderPage() {
             </p>
           )}
         </form>
+        {children}
       </section>
 
       {/* New order timeline */}
@@ -1086,7 +1063,6 @@ function TrackOrderPage() {
           )}
         >
           <h2 style={{ marginTop: 0 }}>
-            ⭐{" "}
             {text(
               "Review Your Products",
               "قيّم منتجاتك"
@@ -1096,7 +1072,7 @@ function TrackOrderPage() {
           {!isDelivered ? (
             <p
               style={{
-                color: "#6b7280",
+                color: "#645855",
                 lineHeight: 1.7,
               }}
             >
@@ -1109,7 +1085,7 @@ function TrackOrderPage() {
             <>
               <p
                 style={{
-                  color: "#6b7280",
+                  color: "#645855",
                   lineHeight: 1.7,
                 }}
               >
@@ -1240,7 +1216,7 @@ function TrackOrderPage() {
                   <p
                     style={{
                       fontSize: "13px",
-                      color: "#6b7280",
+                      color: "#645855",
                       margin: "6px 0 0",
                     }}
                   >
@@ -1288,7 +1264,7 @@ function TrackOrderPage() {
                 <p
                   style={{
                     fontSize: "12px",
-                    color: "#6b7280",
+                    color: "#645855",
                   }}
                 >
                   {reviewComment.length} / 1000
@@ -1309,8 +1285,8 @@ function TrackOrderPage() {
                     background:
                       reviewLoading ||
                       alreadySubmitted
-                        ? "#9ca3af"
-                        : "#0f766e",
+                        ? "#736762"
+                        : "#761735",
                     color: "#ffffff",
                     fontWeight: 600,
                     cursor:
@@ -1361,7 +1337,7 @@ function TrackOrderPage() {
 
               <p
                 style={{
-                  color: "#6b7280",
+                  color: "#645855",
                   fontSize: "12px",
                   lineHeight: 1.6,
                   marginTop: "16px",
@@ -1377,20 +1353,54 @@ function TrackOrderPage() {
         </section>
       )}
 
-      {/* Continue Shopping */}
-      <div
-        style={{
-          textAlign: "center",
-          marginTop: "24px",
-        }}
-      >
-        <Link to="/">
-          {text(
-            "Continue Shopping",
-            "متابعة التسوق"
-          )}
+    </>
+  );
+}
+
+function TrackOrderPage() {
+  const { i18n } = useTranslation();
+  const isArabic = i18n.language?.startsWith("ar");
+  const text = (en, ar) => isArabic ? ar : en;
+  const { hash } = useLocation();
+  const privateMode = hash === "#reviews";
+  const Tracker = privateMode ? PrivateTracker : SixDigitTracker;
+  const heading = useRef(null);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    heading.current?.focus({ preventScroll: true });
+  }, [privateMode]);
+
+  return (
+    <main className="ms-tracking">
+      <header>
+        <span className="mt-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="27" height="27" fill="none"
+            stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+            {privateMode ? (
+              <path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3" />
+            ) : (
+              <path d="m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5V14" />
+            )}
+          </svg>
+        </span>
+        <h1 ref={heading} tabIndex={-1}>
+          {privateMode ? text("Verify your purchase", "التحقق من الشراء")
+            : text("Track your order", "تتبّع طلبك")}
+        </h1>
+      </header>
+      <Tracker isArabic={isArabic}>
+        <Link className="mt-switch" to={privateMode ? "/track-order" : "/track-order#reviews"}>
+          <strong>{privateMode
+            ? text("Have a six-digit order number?", "لديك رقم طلب من ستة أرقام؟")
+            : text("Older orders & verified reviews", "الطلبات السابقة والتقييمات الموثّقة")}</strong>
+          <span>{privateMode
+            ? text("Check order status", "تتبّع حالة الطلب")
+            : text("Use your private reference and code", "استخدم مرجع الطلب الخاص ورمز التتبع")}</span>
+          <span aria-hidden="true">{isArabic ? "←" : "→"}</span>
         </Link>
-      </div>
+      </Tracker>
+      <Link className="mt-home" to="/">{text("Continue shopping", "متابعة التسوق")}</Link>
     </main>
   );
 }

@@ -1262,13 +1262,13 @@ useEffect(() => {
             }}
           >
             {text(
-              "Purchased this product? After delivery, use your order number and private tracking code to leave a review.",
-              "هل اشتريت هذا المنتج؟ بعد التوصيل، استخدم رقم طلبك ورمز التتبع الخاص لكتابة مراجعة."
+              "Purchased this product? After delivery, use your private order reference and tracking code to leave a review.",
+              "هل اشتريت هذا المنتج؟ بعد التوصيل، استخدم مرجع الطلب الخاص ورمز التتبع لكتابة مراجعة."
             )}
           </p>
 
           <Link
-            to="/track-order"
+            to="/track-order#reviews"
             style={{
               display: "inline-block",
               marginTop: "6px",
