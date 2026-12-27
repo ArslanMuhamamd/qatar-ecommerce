@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import "./AdminReviews.css";
+
 const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000"
@@ -25,6 +27,11 @@ function AdminReviewsPage() {
   const [actionError, setActionError] = useState("");
   const [successMessage, setSuccessMessage] =
     useState("");
+
+  const [query, setQuery] = useState("");
+  const [stars, setStars] = useState("");
+  const [language, setLanguage] = useState("");
+  const [refresh, setRefresh] = useState(0);
 
   // Load reviews from the protected Admin API.
   useEffect(() => {
@@ -93,7 +100,7 @@ function AdminReviewsPage() {
     return () => {
       controller.abort();
     };
-  }, [statusFilter]);
+  }, [statusFilter, refresh]);
 
   // Approve, reject, or return a review to pending.
   const updateReviewStatus = async (
@@ -180,357 +187,106 @@ function AdminReviewsPage() {
     });
   };
 
-  const buttonStyle = (background, disabled) => ({
-    padding: "10px 16px",
-    border: "none",
-    borderRadius: "8px",
-    color: "#ffffff",
-    background: disabled ? "#9ca3af" : background,
-    fontSize: "13px",
-    fontWeight: "600",
-    cursor: disabled ? "wait" : "pointer",
-  });
-
+  const term = query.trim().toLowerCase();
+  const results = reviews.filter(review =>
+    (!stars || Number(review.rating) === Number(stars)) &&
+    (!language || review.language === language) &&
+    [review.product?.name, review.product?.nameAr, review.comment].some(value =>
+      String(value || "").toLowerCase().includes(term)
+    )
+  );
+  const actions = {
+    approved: "Approve",
+    rejected: "Reject",
+    pending: "Return to pending",
+  };
+  const busy = Boolean(updatingId);
   return (
-    <main className="admin-orders-page">
-      {/* Page heading */}
-      <div className="admin-orders-heading">
-        <p className="section-eyebrow">
-          ADMIN
-        </p>
-
-        <h1>Customer Reviews</h1>
-
-        <p>
-          Review and moderate verified customer feedback.
-        </p>
+    <main className="ms-reviews">
+      <div className="mr-heading">
+        <div>
+          <small>MARSA SELECT / ADMIN</small>
+          <h1>Customer reviews</h1>
+        </div>
+        <button type="button" disabled={busy || loading} onClick={() => setRefresh(n => n + 1)}>
+          Refresh reviews
+        </button>
       </div>
-
-      {/* Review status filters */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "10px",
-          marginBottom: "24px",
-        }}
-      >
-        {REVIEW_STATUSES.map((filter) => {
-          const active =
-            statusFilter === filter.value;
-
-          return (
-            <button
-              key={filter.value}
-              type="button"
-              onClick={() =>
-                setStatusFilter(filter.value)
-              }
-              disabled={Boolean(updatingId)}
-              aria-pressed={active}
-              style={{
-                padding: "11px 18px",
-                borderRadius: "8px",
-                border: active
-                  ? "1px solid #0f766e"
-                  : "1px solid #d1d5db",
-                background: active
-                  ? "#0f766e"
-                  : "#ffffff",
-                color: active
-                  ? "#ffffff"
-                  : "#374151",
-                fontWeight: "600",
-                cursor: updatingId
-                  ? "wait"
-                  : "pointer",
-              }}
-            >
-              {filter.label}
-            </button>
-          );
-        })}
+      <div className="mr-tools">
+        <div className="mr-tabs" role="group" aria-label="Review status">
+          {REVIEW_STATUSES.map(({ value, label }) => (
+            <button type="button" key={value} aria-pressed={statusFilter === value}
+              disabled={busy} onClick={() => setStatusFilter(value)}>{label}</button>
+          ))}
+        </div>
+        <label>Find a review
+          <input type="search" value={query} placeholder="Product name or review text"
+            onChange={event => setQuery(event.target.value)} />
+        </label>
+        <label>Rating
+          <select value={stars} onChange={event => setStars(event.target.value)}>
+            <option value="">All ratings</option>
+            {[5,4,3,2,1].map(n => <option key={n} value={n}>{n} {n === 1 ? "star" : "stars"}</option>)}
+          </select>
+        </label>
+        <label>Language
+          <select value={language} onChange={event => setLanguage(event.target.value)}>
+            <option value="">All languages</option>
+            <option value="en">English</option>
+            <option value="ar">Arabic</option>
+          </select>
+        </label>
+        <button type="button" disabled={!query && !stars && !language}
+          onClick={() => { setQuery(""); setStars(""); setLanguage(""); }}>Reset</button>
       </div>
-
-      {/* Feedback messages */}
-      {actionError && (
-        <p
-          role="alert"
-          style={{
-            color: "#b91c1c",
-            marginBottom: "18px",
-          }}
-        >
-          {actionError}
-        </p>
-      )}
-
-      {successMessage && (
-        <p
-          role="status"
-          style={{
-            color: "#047857",
-            marginBottom: "18px",
-          }}
-        >
-          ✅ {successMessage}
-        </p>
-      )}
-
-      {/* Loading */}
-      {loading ? (
-        <p>Loading {statusFilter} reviews...</p>
-      ) : error ? (
-        <p role="alert">{error}</p>
-      ) : (
-        <>
-          <p
-            style={{
-              marginBottom: "20px",
-              color: "#6b7280",
-            }}
-          >
-            {reviews.length} {statusFilter}{" "}
-            {reviews.length === 1
-              ? "review"
-              : "reviews"}{" "}
-            found
-          </p>
-
-          {reviews.length === 0 ? (
-            <div
-              style={{
-                padding: "24px",
-                border: "1px solid #e5e7eb",
-                borderRadius: "12px",
-                background: "#ffffff",
-              }}
-            >
-              <p style={{ margin: 0 }}>
-                No {statusFilter} reviews found.
-              </p>
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "18px",
-              }}
-            >
-              {reviews.map((review) => {
-                const isUpdating =
-                  updatingId === review._id;
-
-                const productName =
-                  review.product?.name ||
-                  "Deleted Product";
-
-                const productSlug =
-                  review.product?.slug;
-
-                return (
-                  <article
-                    key={review._id}
-                    style={{
-                      padding: "22px",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "12px",
-                      background: "#ffffff",
-                    }}
-                  >
-                    {/* Product name */}
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        flexWrap: "wrap",
-                        gap: "12px",
-                      }}
-                    >
-                      <div>
-                        <h2
-                          style={{
-                            fontSize: "19px",
-                            margin: "0 0 8px",
-                          }}
-                        >
-                          {productSlug ? (
-                            <Link
-                              to={`/products/${productSlug}`}
-                            >
-                              {productName}
-                            </Link>
-                          ) : (
-                            productName
-                          )}
-                        </h2>
-
-                        <span
-                          style={{
-                            fontSize: "12px",
-                            color: "#047857",
-                            fontWeight: "600",
-                          }}
-                        >
-                          ✓ Verified Purchase
-                        </span>
-                      </div>
-
-                      <span
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "999px",
-                          background: "#f3f4f6",
-                          fontSize: "12px",
-                          textTransform: "capitalize",
-                        }}
-                      >
-                        {review.status}
-                      </span>
+      {actionError && <p role="alert">{actionError}</p>}
+      {successMessage && <p role="status" className="mr-success">{successMessage}</p>}
+      {loading ? <p role="status">Loading {statusFilter} reviews…</p> :
+        error ? <p role="alert">{error}</p> : (
+          <>
+            <p aria-live="polite">{results.length} of {reviews.length} {statusFilter} {reviews.length === 1 ? "review" : "reviews"} · Qatar time</p>
+            {!results.length && (
+              <div className="mr-empty">
+                {reviews.length ? "No matches. Reset the filters or try another search."
+                  : statusFilter === "pending" ? "No reviews awaiting approval. Check Approved to see published reviews."
+                    : `No ${statusFilter} reviews yet.`}
+              </div>
+            )}
+            {results.map(review => {
+              const name = review.product?.name || "Deleted product";
+              const slug = review.product?.slug;
+              const rating = Math.max(0, Math.min(5, Math.trunc(Number(review.rating) || 0)));
+              return (
+                <article key={review._id} aria-busy={updatingId === review._id}>
+                  <header>
+                    <div>
+                      <h2>{slug ? <Link to={`/products/${slug}`}>{name}</Link> : name}</h2>
+                      <span className="mr-verified">✓ Verified purchase</span>
                     </div>
-
-                    {/* Rating */}
-                    <div
-                      aria-label={`${review.rating} out of 5 stars`}
-                      style={{
-                        color: "#f59e0b",
-                        fontSize: "26px",
-                        marginTop: "18px",
-                      }}
-                    >
-                      {"★".repeat(review.rating)}
-                      <span
-                        style={{ color: "#d1d5db" }}
-                      >
-                        {"★".repeat(5 - review.rating)}
-                      </span>
+                    <span className="mr-badge" data-state={review.status}>{review.status}</span>
+                  </header>
+                  <div className="mr-rating">
+                    <span aria-hidden="true">{"★".repeat(rating)}{"☆".repeat(5 - rating)}</span>
+                    <strong>{rating} / 5</strong>
+                  </div>
+                  <blockquote lang={review.language === "ar" ? "ar" : "en"} dir="auto">
+                    {review.comment}
+                  </blockquote>
+                  <div className="mr-bottom">
+                    <span>{formatReviewDate(review.createdAt)} · {review.language === "ar" ? "Arabic" : "English"}</span>
+                    <div className="mr-actions">
+                      {updatingId === review._id && <span role="status">Saving…</span>}
+                      {Object.entries(actions).map(([next, title]) => next !== review.status && (
+                        <button key={next} type="button" data-action={next} disabled={busy}
+                          onClick={() => updateReviewStatus(review._id, next)}>{title}</button>
+                      ))}
                     </div>
-
-                    <p
-                      style={{
-                        fontSize: "13px",
-                        color: "#6b7280",
-                        marginTop: "4px",
-                      }}
-                    >
-                      {review.rating} / 5
-                    </p>
-
-                    {/* Review comment */}
-                    <p
-                      dir={
-                        review.language === "ar"
-                          ? "rtl"
-                          : "ltr"
-                      }
-                      style={{
-                        lineHeight: 1.8,
-                        whiteSpace: "pre-wrap",
-                        overflowWrap: "anywhere",
-                        marginTop: "16px",
-                        marginBottom: "16px",
-                      }}
-                    >
-                      {review.comment}
-                    </p>
-
-                    {/* Review details */}
-                    <p
-                      style={{
-                        fontSize: "12px",
-                        color: "#6b7280",
-                        marginBottom: "18px",
-                      }}
-                    >
-                      {formatReviewDate(
-                        review.createdAt
-                      )}{" "}
-                      ·{" "}
-                      {review.language === "ar"
-                        ? "Arabic"
-                        : "English"}
-                    </p>
-
-                    {/* Moderation buttons */}
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "10px",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      {review.status !== "approved" && (
-                        <button
-                          type="button"
-                          disabled={Boolean(updatingId)}
-                          onClick={() =>
-                            updateReviewStatus(
-                              review._id,
-                              "approved"
-                            )
-                          }
-                          style={buttonStyle(
-                            "#047857",
-                            Boolean(updatingId)
-                          )}
-                        >
-                          {isUpdating
-                            ? "Saving..."
-                            : "✓ Approve"}
-                        </button>
-                      )}
-
-                      {review.status !== "rejected" && (
-                        <button
-                          type="button"
-                          disabled={Boolean(updatingId)}
-                          onClick={() =>
-                            updateReviewStatus(
-                              review._id,
-                              "rejected"
-                            )
-                          }
-                          style={buttonStyle(
-                            "#b91c1c",
-                            Boolean(updatingId)
-                          )}
-                        >
-                          {isUpdating
-                            ? "Saving..."
-                            : "✕ Reject"}
-                        </button>
-                      )}
-
-                      {review.status !== "pending" && (
-                        <button
-                          type="button"
-                          disabled={Boolean(updatingId)}
-                          onClick={() =>
-                            updateReviewStatus(
-                              review._id,
-                              "pending"
-                            )
-                          }
-                          style={buttonStyle(
-                            "#4b5563",
-                            Boolean(updatingId)
-                          )}
-                        >
-                          {isUpdating
-                            ? "Saving..."
-                            : "Return to Pending"}
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
+                  </div>
+                </article>
+              );
+            })}
+          </>
+        )}
     </main>
   );
 }

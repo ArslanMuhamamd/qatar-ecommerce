@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from "react";
 
+import "./AdminCoupons.css";
+
 const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000"
@@ -17,30 +19,19 @@ const initialForm = {
   isActive: false,
 };
 
-const fieldStyle = {
-  width: "100%",
-  padding: "10px 12px",
-  border: "1px solid #d1d5db",
-  borderRadius: "8px",
-  font: "inherit",
-  boxSizing: "border-box",
-};
+function discountLabel(coupon) {
+  return coupon.discountType === "percentage"
+    ? `${Number(coupon.discountValue)}% off`
+    : `${formatMoney(coupon.discountValue)} off`;
+}
 
-const labelStyle = {
-  display: "flex",
-  flexDirection: "column",
-  gap: "7px",
-  fontWeight: 600,
-  fontSize: "14px",
-};
-
-const buttonStyle = {
-  padding: "10px 16px",
-  border: "none",
-  borderRadius: "8px",
-  cursor: "pointer",
-  fontWeight: 600,
-};
+function couponState(coupon, now) {
+  if (!coupon.isActive) return "Disabled";
+  if (coupon.expiresAt && Date.parse(coupon.expiresAt) <= now) return "Expired";
+  if (coupon.maxUses != null && Number(coupon.usedCount || 0) >= Number(coupon.maxUses)) return "Limit reached";
+  if (coupon.startsAt && Date.parse(coupon.startsAt) > now) return "Scheduled";
+  return "Active";
+}
 
 function formatMoney(value) {
   return `QAR ${Number(value || 0).toFixed(2)}`;
@@ -81,6 +72,13 @@ function AdminCouponsPage() {
   const [busyCouponId, setBusyCouponId] =
     useState(null);
 
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Load coupons using the existing admin login.
@@ -128,6 +126,7 @@ function AdminCouponsPage() {
         }
 
         if (!controller.signal.aborted) {
+          setNow(Date.now());
           setCoupons(data.coupons);
         }
       } catch (error) {
@@ -161,10 +160,10 @@ function AdminCouponsPage() {
     setSuccessMessage("");
   };
 
-  // Convert a local date/time input to UTC for MongoDB.
+  // Interpret the wall clock in Qatar (UTC+03:00) on every device.
   const convertDate = (value) =>
     value
-      ? new Date(value).toISOString()
+      ? new Date(value + "+03:00").toISOString()
       : null;
 
   const handleCreateCoupon = async (event) => {
@@ -306,7 +305,7 @@ function AdminCouponsPage() {
 
     const confirmed = window.confirm(
       nextStatus
-        ? `Enable coupon "${coupon.code}"? Customers will be able to use it once checkout discounts are connected.`
+        ? `Enable coupon "${coupon.code}"? The start date, expiry and usage limits still apply.`
         : `Disable coupon "${coupon.code}"?`
     );
 
@@ -367,447 +366,123 @@ function AdminCouponsPage() {
     }
   };
 
+  const visible = coupons.filter(item =>
+    (!status || couponState(item, now) === status) &&
+    item.code.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const busy = submitting || Boolean(busyCouponId);
+  const field = key => ({
+    value: form[key],
+    onChange: event => updateField(key, event.target.value),
+  });
+
   return (
-    <main
-      className="admin-orders-page"
-      style={{
-        maxWidth: "1200px",
-        margin: "0 auto",
-        padding: "24px",
-      }}
-    >
-      <h1>🎟️ Discount Codes</h1>
-
-      <p style={{ color: "#6b7280" }}>
-        Create and manage QatarStore promotions.
-      </p>
-
-      {/* Coupon creation form */}
-      <section
-        style={{
-          marginTop: "24px",
-          padding: "24px",
-          backgroundColor: "#ffffff",
-          border: "1px solid #e5e7eb",
-          borderRadius: "12px",
-        }}
-      >
-        <h2 style={{ marginTop: 0 }}>
-          Create Discount Code
-        </h2>
-
-        <p
-          style={{
-            color: "#6b7280",
-            fontSize: "14px",
-          }}
-        >
-          New coupons are disabled by default.
-          Enable them only when you are ready.
-        </p>
-
+    <main className="ms-coupons">
+      <small>MARSA SELECT / ADMIN</small>
+      <h1>Coupons</h1>
+      <p>All start and expiry times use Qatar time (UTC+3).</p>
+      {successMessage && <p className="mc-success" role="status">{successMessage}</p>}
+      <div className="mcp-layout">
         <form onSubmit={handleCreateCoupon}>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "18px",
-            }}
-          >
-            <label style={labelStyle}>
-              Coupon Code
-              <input
-                type="text"
-                value={form.code}
-                onChange={(event) =>
-                  updateField(
-                    "code",
-                    event.target.value.toUpperCase()
-                  )
-                }
-                placeholder="WELCOME10"
-                minLength={3}
-                maxLength={32}
-                pattern="[A-Za-z0-9_-]{3,32}"
-                required
-                style={fieldStyle}
-              />
+          <h2>Create a coupon</h2>
+          <fieldset disabled={busy}>
+            <label className="mcp-wide">Coupon code
+              <input required minLength={3} maxLength={32} pattern="[A-Za-z0-9_\-]{3,32}"
+                placeholder="WELCOME10" value={form.code} autoComplete="off"
+                onChange={event => updateField("code", event.target.value.toUpperCase())} />
             </label>
-
-            <label style={labelStyle}>
-              Discount Type
-              <select
-                value={form.discountType}
-                onChange={(event) =>
-                  updateField(
-                    "discountType",
-                    event.target.value
-                  )
-                }
-                style={fieldStyle}
-              >
-                <option value="percentage">
-                  Percentage (%)
-                </option>
-
-                <option value="fixed">
-                  Fixed Amount (QAR)
-                </option>
+            <label>Discount type
+              <select {...field("discountType")}>
+                <option value="percentage">Percentage</option>
+                <option value="fixed">Fixed amount</option>
               </select>
             </label>
-
-            <label style={labelStyle}>
-              Discount Value
-              <input
-                type="number"
-                min="0.01"
-                max={
-                  form.discountType === "percentage"
-                    ? "100"
-                    : undefined
-                }
-                step="0.01"
-                value={form.discountValue}
-                onChange={(event) =>
-                  updateField(
-                    "discountValue",
-                    event.target.value
-                  )
-                }
-                placeholder={
-                  form.discountType === "percentage"
-                    ? "10"
-                    : "25"
-                }
-                required
-                style={fieldStyle}
-              />
+            <label>Value ({form.discountType === "percentage" ? "%" : "QAR"})
+              <input type="number" min="0.01" step="0.01" required
+                max={form.discountType === "percentage" ? "100" : undefined}
+                placeholder="10" {...field("discountValue")} />
             </label>
-
-            <label style={labelStyle}>
-              Minimum Subtotal (QAR)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.minSubtotal}
-                onChange={(event) =>
-                  updateField(
-                    "minSubtotal",
-                    event.target.value
-                  )
-                }
-                required
-                style={fieldStyle}
-              />
+            <label>Min. subtotal (QAR)
+              <input type="number" required min="0" step="0.01" {...field("minSubtotal")} />
             </label>
-
-            <label style={labelStyle}>
-              Start Date (Optional)
-              <input
-                type="datetime-local"
-                value={form.startsAt}
-                onChange={(event) =>
-                  updateField(
-                    "startsAt",
-                    event.target.value
-                  )
-                }
-                style={fieldStyle}
-              />
+            <label>Maximum uses
+              <input type="number" min="1" step="1" placeholder="Unlimited" {...field("maxUses")} />
             </label>
-
-            <label style={labelStyle}>
-              Expiration Date (Optional)
-              <input
-                type="datetime-local"
-                value={form.expiresAt}
-                onChange={(event) =>
-                  updateField(
-                    "expiresAt",
-                    event.target.value
-                  )
-                }
-                style={fieldStyle}
-              />
+            <label className="mcp-wide">Starts (optional)
+              <input type="datetime-local" {...field("startsAt")} />
             </label>
-
-            <label style={labelStyle}>
-              Maximum Uses (Optional)
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={form.maxUses}
-                onChange={(event) =>
-                  updateField(
-                    "maxUses",
-                    event.target.value
-                  )
-                }
-                placeholder="Unlimited"
-                style={fieldStyle}
-              />
+            <label className="mcp-wide">Expires (optional)
+              <input type="datetime-local" {...field("expiresAt")} />
             </label>
-          </div>
-
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              marginTop: "22px",
-              fontWeight: 600,
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={form.isActive}
-              onChange={(event) =>
-                updateField(
-                  "isActive",
-                  event.target.checked
-                )
-              }
-            />
-
-            Enable this coupon immediately
-          </label>
-
-          {formError && (
-            <p
-              role="alert"
-              style={{
-                color: "#b91c1c",
-                marginTop: "16px",
-              }}
-            >
-              {formError}
-            </p>
-          )}
-
-          {successMessage && (
-            <p
-              role="status"
-              style={{
-                color: "#047857",
-                marginTop: "16px",
-              }}
-            >
-              {successMessage}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            style={{
-              ...buttonStyle,
-              marginTop: "20px",
-              backgroundColor: "#0f766e",
-              color: "#ffffff",
-              opacity: submitting ? 0.6 : 1,
-            }}
-          >
-            {submitting
-              ? "Creating..."
-              : "Create Discount Code"}
-          </button>
+            <div className="mcp-preview mcp-wide">
+              <small>Coupon preview</small>
+              <strong>{form.code || "Your code"}</strong>
+              {Number(form.discountValue) > 0 ? discountLabel(form) : "Enter a discount value"}
+              {Number(form.minSubtotal) > 0 && ` on orders of ${formatMoney(form.minSubtotal)} or more`}
+            </div>
+            <label className="mcp-wide mcp-enable">
+              <input type="checkbox" checked={form.isActive}
+                onChange={event => updateField("isActive", event.target.checked)} />
+              Enable on creation
+            </label>
+            {formError && <p className="mcp-wide" role="alert">{formError}</p>}
+            <button className="mcp-wide mcp-primary" type="submit" disabled={busy}>
+              {submitting ? "Creating…" : form.isActive ? "Create enabled coupon" : "Create disabled coupon"}
+            </button>
+          </fieldset>
         </form>
-      </section>
-
-      {/* Existing coupons */}
-      <section
-        style={{
-          marginTop: "28px",
-          padding: "24px",
-          backgroundColor: "#ffffff",
-          border: "1px solid #e5e7eb",
-          borderRadius: "12px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <h2 style={{ margin: 0 }}>
-            Existing Discount Codes
-          </h2>
-
-          <button
-            type="button"
-            onClick={() =>
-              setRefreshKey((current) => current + 1)
-            }
-            style={{
-              ...buttonStyle,
-              backgroundColor: "#e5e7eb",
-            }}
-          >
-            Refresh
-          </button>
-        </div>
-
-        {loading && (
-          <p>Loading discount codes...</p>
-        )}
-
-        {loadError && (
-          <p
-            role="alert"
-            style={{ color: "#b91c1c" }}
-          >
-            {loadError}
-          </p>
-        )}
-
-        {!loading &&
-          !loadError &&
-          coupons.length === 0 && (
-            <p style={{ color: "#6b7280" }}>
-              No discount codes created yet.
-            </p>
-          )}
-
-        {!loading && coupons.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gap: "14px",
-              marginTop: "20px",
-            }}
-          >
-            {coupons.map((coupon) => (
-              <article
-                key={coupon._id}
-                style={{
-                  padding: "18px",
-                  border: "1px solid #e5e7eb",
-                  borderRadius: "10px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: "12px",
-                  }}
-                >
-                  <div>
-                    <h3
-                      style={{
-                        margin: "0 0 8px",
-                        fontSize: "20px",
-                      }}
-                    >
-                      {coupon.code}
-                    </h3>
-
-                    <strong>
-                      {coupon.discountType === "percentage"
-                        ? `${coupon.discountValue}% OFF`
-                        : `${formatMoney(coupon.discountValue)} OFF`}
-                    </strong>
-                  </div>
-
-                  <span
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "999px",
-                      backgroundColor: coupon.isActive
-                        ? "#dcfce7"
-                        : "#f3f4f6",
-                      color: coupon.isActive
-                        ? "#166534"
-                        : "#4b5563",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {coupon.isActive
-                      ? "Enabled"
-                      : "Disabled"}
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: "12px",
-                    marginTop: "18px",
-                    color: "#4b5563",
-                    fontSize: "14px",
-                  }}
-                >
-                  <div>
-                    <strong>Minimum Subtotal</strong>
-                    <p>
-                      {formatMoney(coupon.minSubtotal)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <strong>Usage</strong>
-                    <p>
-                      {coupon.usedCount || 0} /{" "}
-                      {coupon.maxUses ?? "Unlimited"}
-                    </p>
-                  </div>
-
-                  <div>
-                    <strong>Starts</strong>
-                    <p>
-                      {formatDate(coupon.startsAt)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <strong>Expires</strong>
-                    <p>
-                      {formatDate(coupon.expiresAt)}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={
-                    busyCouponId === coupon._id
-                  }
-                  onClick={() =>
-                    handleToggleStatus(coupon)
-                  }
-                  style={{
-                    ...buttonStyle,
-                    marginTop: "10px",
-                    backgroundColor: coupon.isActive
-                      ? "#fee2e2"
-                      : "#dcfce7",
-                    color: coupon.isActive
-                      ? "#991b1b"
-                      : "#166534",
-                  }}
-                >
-                  {busyCouponId === coupon._id
-                    ? "Updating..."
-                    : coupon.isActive
-                    ? "Disable Coupon"
-                    : "Enable Coupon"}
-                </button>
-              </article>
-            ))}
+        <section>
+          <div className="mcp-line">
+            <h2>Existing coupons</h2>
+            <button type="button" disabled={busy || loading}
+              onClick={() => setRefreshKey(current => current + 1)}>Refresh</button>
           </div>
-        )}
-      </section>
+          <div className="mcp-search">
+            <label>Find a coupon
+              <input type="search" placeholder="Search by code" value={query}
+                onChange={event => setQuery(event.target.value)} />
+            </label>
+            <label>Status
+              <select value={status} onChange={event => setStatus(event.target.value)}>
+                <option value="">All statuses</option>
+                {["Active","Scheduled","Disabled","Expired","Limit reached"].map(name =>
+                  <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+          </div>
+          {loading ? <p role="status">Loading coupons…</p> : loadError ?
+            <p role="alert">{loadError}</p> : (
+              <>
+                <p role="status">{visible.length} of {coupons.length} coupons</p>
+                {!visible.length && <div className="mcp-empty">
+                  {coupons.length ? "No matches. Clear the search and select All statuses." :
+                    "Your first coupon will appear here. Leave Enable on creation unchecked to save it for later."}
+                </div>}
+                {visible.map(item => {
+                  const state = couponState(item, now);
+                  return (
+                    <article key={item._id}>
+                      <div className="mcp-line">
+                        <h3>{item.code}</h3>
+                        <span className="mcp-badge" data-state={state}>{state}</span>
+                      </div>
+                      <strong>{discountLabel(item)}</strong>
+                      <dl>
+                        <div><dt>Minimum subtotal</dt><dd>{formatMoney(item.minSubtotal)}</dd></div>
+                        <div><dt>Uses</dt><dd>{item.usedCount || 0} / {item.maxUses ?? "Unlimited"}</dd></div>
+                        <div><dt>Starts</dt><dd>{formatDate(item.startsAt)}</dd></div>
+                        <div><dt>Expires</dt><dd>{formatDate(item.expiresAt)}</dd></div>
+                      </dl>
+                      <button type="button" disabled={busy} onClick={() => handleToggleStatus(item)}>
+                        {busyCouponId === item._id ? "Updating…" : item.isActive ? "Disable coupon" : "Enable coupon"}
+                      </button>
+                    </article>
+                  );
+                })}
+              </>
+            )}
+        </section>
+      </div>
     </main>
   );
 }

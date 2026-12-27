@@ -5,6 +5,8 @@ import {
   useParams,
 } from "react-router-dom";
 
+import ProductPreview from "./ProductPreview.jsx";
+import "./ProductEditor.css";
 import ProductImageManager from "../components/ProductImageManager.jsx";
 
 import {
@@ -441,7 +443,7 @@ function AdminEditProductPage() {
   }
 
   return (
-    <main className="admin-product-form-page">
+    <main className="admin-product-form-page ms-editor">
       <Link
         to="/admin/products"
         className="back-to-orders-link"
@@ -451,21 +453,22 @@ function AdminEditProductPage() {
 
       <div className="admin-product-form-heading">
         <p className="section-eyebrow">
-          ADMIN
+          MARSA SELECT / ADMIN
         </p>
 
-        <h1>Edit Product</h1>
+        <h1>Edit product</h1>
 
         <p>
           Update this product's information.
         </p>
       </div>
 
+      <div className="me-layout">
       <form
         className="admin-product-form"
         onSubmit={handleSubmit}
       >
-        {/* English product name */}
+        <h2 className="me-step"><span>01</span>Product details</h2>
         <div className="form-group">
           <label htmlFor="name">
             Product Name (English)
@@ -503,7 +506,7 @@ function AdminEditProductPage() {
         {/* Product slug */}
         <div className="form-group">
           <label htmlFor="slug">
-            Slug
+            Product URL slug
           </label>
 
           <input
@@ -511,6 +514,23 @@ function AdminEditProductPage() {
             name="slug"
             type="text"
             value={formData.slug}
+            onChange={handleChange}
+            required
+            disabled={submitting}
+          />
+        </div>
+
+        {/* Brand */}
+        <div className="form-group">
+          <label htmlFor="brand">
+            Brand
+          </label>
+
+          <input
+            id="brand"
+            name="brand"
+            type="text"
+            value={formData.brand}
             onChange={handleChange}
             required
             disabled={submitting}
@@ -548,23 +568,6 @@ function AdminEditProductPage() {
             rows="5"
             dir="rtl"
             placeholder="وصف المنتج بالعربية"
-            disabled={submitting}
-          />
-        </div>
-
-        {/* Brand */}
-        <div className="form-group">
-          <label htmlFor="brand">
-            Brand
-          </label>
-
-          <input
-            id="brand"
-            name="brand"
-            type="text"
-            value={formData.brand}
-            onChange={handleChange}
-            required
             disabled={submitting}
           />
         </div>
@@ -613,10 +616,10 @@ function AdminEditProductPage() {
           </select>
         </div>
 
-        {/* Price */}
+        <h2 className="me-step"><span>02</span>Pricing &amp; inventory</h2>
         <div className="form-group">
           <label htmlFor="price">
-            Price
+            Selling price (QAR)
           </label>
 
           <input
@@ -635,7 +638,7 @@ function AdminEditProductPage() {
         {/* Compare-at price */}
         <div className="form-group">
           <label htmlFor="compareAtPrice">
-            Compare-at Price
+            Original price (QAR, optional)
           </label>
 
           <input
@@ -824,7 +827,7 @@ function AdminEditProductPage() {
               padding: "12px 18px",
               borderRadius: "8px",
               border: "none",
-              background: "#0f766e",
+              background: "var(--wine, #761735)",
               color: "#ffffff",
               fontWeight: 600,
               cursor: "pointer",
@@ -846,6 +849,7 @@ function AdminEditProductPage() {
         </section>
 
         {/* Reusable multiple-image manager */}
+        <h2 className="me-step"><span>03</span>Photography</h2>
         <ProductImageManager
           images={productImages}
           onChange={setProductImages}
@@ -885,7 +889,7 @@ function AdminEditProductPage() {
           </p>
         </div>
 
-        {/* Featured product */}
+        <h2 className="me-step"><span>04</span>Store visibility</h2>
         <label className="admin-checkbox">
           <input
             type="checkbox"
@@ -932,6 +936,13 @@ function AdminEditProductPage() {
             : "Save Changes"}
         </button>
       </form>
+      <ProductPreview
+        product={formData}
+        image={productImages[0]}
+        stock={variants.length ? totalVariantStock : formData.stock}
+        variantCount={variants.length}
+      />
+      </div>
     </main>
   );
 }

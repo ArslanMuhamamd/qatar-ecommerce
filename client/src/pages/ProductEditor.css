@@ -1,0 +1,73 @@
+.admin-product-form-page.ms-editor {
+  --wine: #761735;
+  --line: #e6ded9;
+  max-width: 1280px;
+  padding: 32px 24px 72px;
+  color: #301e24;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ms-editor * { min-width: 0; box-sizing: border-box; }
+.ms-editor .back-to-orders-link { color: var(--wine); font-weight: 600; }
+.ms-editor .section-eyebrow, .me-preview small { color: var(--wine); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
+.ms-editor .admin-product-form-heading h1 { font: 400 clamp(36px,4vw,50px)/1.2 Georgia,serif; letter-spacing: -.035em; }
+.me-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(285px,31%); gap: 24px; align-items: start; }
+.ms-editor .admin-product-form, .me-preview { border: 1px solid var(--line); border-radius: 16px; background: white; padding: clamp(16px,2vw,28px); }
+.ms-editor .admin-product-form { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.ms-editor .me-step, .me-preview h2, .me-preview h3 { font: 400 26px/1.2 Georgia,serif; letter-spacing: -.03em; margin: 0; }
+.me-step { grid-column: 1/-1; display: flex; align-items: center; gap: 12px; }
+.me-step:not(:first-child) { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 22px; }
+.me-step span { background: #f9edf1; border-radius: 50%; padding: 9px; font: 700 12px/1.2 Arial,sans-serif; color: var(--wine); }
+.ms-editor .admin-product-form :is(input,select,textarea) { border-color: #d9cfc9; font-size: 16px; font-weight: 400; }
+.ms-editor .admin-product-form :is(input,select,textarea):disabled { background: #f7f5f3; }
+.ms-editor :focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.ms-editor .admin-checkbox { padding: 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ms-editor .admin-checkbox:has(:checked) { background: #fff7f8; border-color: #b78594; }
+.ms-editor .admin-checkbox input { width: 18px; height: 18px; accent-color: var(--wine); }
+.ms-editor .admin-save-product-btn { min-height: 50px; border-radius: 9px; background: var(--wine); font-size: 16px; }
+.ms-editor .admin-product-form > section { overflow-wrap: anywhere; }
+.ms-editor .admin-product-form > section > button:enabled { font-weight: 600; }
+.me-preview { position: sticky; top: 20px; overflow-wrap: anywhere; }
+.me-top, .me-price { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.me-top button { background: white; color: var(--wine); border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; cursor: pointer; min-height: 44px; }
+.me-cover { position: relative; display: grid; place-items: center; aspect-ratio: 1; background: #faf3ec; border-radius: 12px; overflow: hidden; margin: 16px 0; color: #735e56; }
+.me-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.me-cover b { position: absolute; top: 12px; left: 12px; color: white; background: var(--wine); padding: 4px 11px; border-radius: 18px; }
+.me-preview h3 { margin: 6px 0; }
+.me-price { justify-content: flex-start; font-weight: 700; font-size: 18px; color: var(--wine); margin: 12px 0; }
+.me-price del { color: #736469; font-size: 14px; font-weight: 400; }
+.me-preview p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: #67595e; }
+.me-summary { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.me-summary strong { color: var(--wine); }
+@media (max-height: 785px) { .me-preview { position: static; } }
+@media (max-width: 940px) {
+  .me-layout { grid-template-columns: minmax(0,1fr); }
+  .me-preview { position: static; }
+  .me-cover { max-width: 320px; }
+}
+@media (max-width: 640px) {
+  .admin-product-form-page.ms-editor { padding: 24px 14px 48px; }
+  .ms-editor .admin-product-form { grid-template-columns: minmax(0,1fr); }
+}
+.ms-editor input#productImages {
+  background: #fcf8f4;
+  border: 1px dashed #b48995;
+  padding: 14px;
+  color: #66525a;
+  font-size: 14px;
+  max-width: 100%;
+}
+.ms-editor #productImages::file-selector-button {
+  background: var(--wine);
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  margin-inline-end: 12px;
+  cursor: pointer;
+}
+.ms-editor #productImages:disabled::file-selector-button { opacity: .55; cursor: default; }
+.ms-editor .admin-product-form section button { min-height: 44px; }
+.ms-editor section button[aria-label^="Move image"] { min-width: 44px; color: var(--wine); }
+.ms-editor section button:disabled { opacity: .5; }

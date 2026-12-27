@@ -2,15 +2,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import OrderDocuments, { OrderLines, OrderTotals } from "./OrderDocuments.jsx";
+import "./AdminOrder.css";
+
 // Use the API address from client/.env.local.
 const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000"
 ).replace(/\/+$/, "");
-
-const formatPrice = (amount) =>
-  `QAR ${Number(amount || 0).toFixed(2)}`;
-
 
 const ORDER_STATUS_LABELS = {
   pending: "Order Placed",
@@ -70,124 +69,34 @@ function AdminOrderStatusHistory({ order }) {
     );
   });
 
-  const formatDate = (value) => {
-    if (!value) return "Time not recorded";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return "Time not recorded";
-    }
-
-    return new Intl.DateTimeFormat("en-QA", {
-      timeZone: "Asia/Qatar",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(date);
-  };
-
   return (
-    <section
-      className="admin-detail-card"
-      style={{ marginBottom: "20px" }}
-    >
-      <h2>📦 Order Status History</h2>
-
-      <p
-        style={{
-          color: "#6b7280",
-          fontSize: "13px",
-        }}
-      >
-        Status changes are shown in Qatar time.
-      </p>
-
-      <ol
-        style={{
-          listStyle: "none",
-          padding: 0,
-          margin: "16px 0 0",
-        }}
-      >
-        {history.map((entry, index) => {
-          const cancelled =
-            entry.status === "cancelled";
-
-          return (
-            <li
-              key={`${entry.status}-${index}`}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "14px",
-                padding: "14px 0",
-                borderBottom:
-                  "1px solid #e5e7eb",
-              }}
-            >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: "32px",
-                  height: "32px",
-                  flexShrink: 0,
-                  borderRadius: "50%",
-                  display: "grid",
-                  placeItems: "center",
-                  background: cancelled
-                    ? "#b91c1c"
-                    : "#0f766e",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                }}
-              >
-                {cancelled ? "×" : "✓"}
-              </span>
-
-              <div>
-                <strong
-                  style={{
-                    color: cancelled
-                      ? "#991b1b"
-                      : "#115e59",
-                  }}
-                >
-                  {ORDER_STATUS_LABELS[entry.status]}
-                </strong>
-
-                <div
-                  style={{
-                    color: "#6b7280",
-                    fontSize: "13px",
-                    marginTop: "4px",
-                  }}
-                >
-                  {formatDate(entry.changedAt)}
-                </div>
-
-                {entry.changedBy && (
-                  <div
-                    style={{
-                      color: "#6b7280",
-                      fontSize: "12px",
-                      marginTop: "3px",
-                    }}
-                  >
-                    Updated by: {entry.changedBy}
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
+    <section className="od-box">
+      <h2>Order history</h2>
+      <ol className="od-history">
+        {history.map((entry, index) => (
+          <li key={index}>
+            <strong>{ORDER_STATUS_LABELS[entry.status] || entry.status}</strong>
+            <span>{orderDate(entry.changedAt)}{entry.changedBy && ` · ${entry.changedBy}`}</span>
+          </li>
+        ))}
       </ol>
     </section>
   );
 }
 
+function orderDate(value) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Time not recorded";
+  return new Date(value).toLocaleString("en-GB", {
+    timeZone: "Asia/Qatar", dateStyle: "medium", timeStyle: "short",
+  });
+}
+
+function contactNumber(value) {
+  const digits = String(value || "").replace(/[٠-٩]/g, n => n.charCodeAt(0) - 1632)
+    .replace(/[+()\s-]/g, "").replace(/^00974/, "974");
+  if (/^\d{8}$/.test(digits)) return "974" + digits;
+  return /^974\d{8}$/.test(digits) ? digits : "";
+}
 
 function AdminOrderDetailsPage() {
   const { orderId } = useParams();
@@ -511,124 +420,57 @@ function AdminOrderDetailsPage() {
     );
   }
 
-  // Older orders may not have coupon information.
-  const couponCode =
-    typeof order.couponCode === "string"
-      ? order.couponCode.trim()
-      : "";
-
-  const discountAmount =
-    Number(order.discountAmount) || 0;
-
-  const hasDiscount =
-    Number.isFinite(discountAmount) &&
-    discountAmount > 0;
-
+  const phone = contactNumber(order.customer?.phone);
+  const date = orderDate(order.createdAt);
+  const status = ORDER_STATUS_LABELS[order.orderStatus] || order.orderStatus;
   return (
-    <main className="admin-order-details-page">
-      {/* Back navigation */}
-      <Link
-        to="/admin/orders"
-        className="back-to-orders-link"
-      >
-        ← Back to Orders
-      </Link>
-
-      {/* Page heading */}
-      <div className="admin-order-details-heading">
-        <p className="section-eyebrow">
-          ADMIN ORDER
-        </p>
-
-        <h1>Order Details</h1>
-
-        <p>{order._id}</p>
+    <main className="ms-order">
+      <Link to="/admin/orders">← Back to orders</Link>
+      <div className="od-heading">
+        <div>
+          <h1>Order {order.orderNumber ? `#${order.orderNumber}` : order._id}</h1>
+          <p>{date} · Qatar time</p>
+        </div>
+        <div className="od-tags">
+          <strong data-state={order.orderStatus}>{status}</strong>
+          <strong data-state={order.paymentStatus}>{order.paymentStatus}</strong>
+        </div>
       </div>
-
-      {/* Customer, delivery and order information */}
-      <div className="admin-order-details-grid">
-        <section className="admin-detail-card">
-          <h2>Customer</h2>
-
-          <p>
-            <strong>Name:</strong>{" "}
-            {order.customer.fullName}
-          </p>
-
-          <p>
-            <strong>Phone:</strong>{" "}
-            {order.customer.phone}
-          </p>
-
-          <p>
-            <strong>Email:</strong>{" "}
-            {order.customer.email ||
-              "Not provided"}
-          </p>
-        </section>
-
-        <section className="admin-detail-card">
-          <h2>Delivery</h2>
-
-          <p>
-            <strong>Area:</strong>{" "}
-            {order.delivery.area}
-          </p>
-
-          <p>
-            <strong>Address:</strong>{" "}
-            {order.delivery.address}
-          </p>
-
-          <p>
-            <strong>Notes:</strong>{" "}
-            {order.delivery.notes || "None"}
-          </p>
-        </section>
-
-        <section className="admin-detail-card">
-          <h2>Order</h2>
-
-          <p>
-            <strong>Status:</strong>{" "}
-            {order.orderStatus}
-          </p>
-
-          <p>
-            <strong>Payment:</strong>{" "}
-            {order.paymentMethod === "cod"
-              ? "Cash on Delivery"
-              : "Online Payment"}
-          </p>
-
-          <p>
-            <strong>Payment Status:</strong>{" "}
-            {order.paymentStatus}
-          </p>
-
-          <p>
-            <strong>Date:</strong>{" "}
-            {new Date(
-              order.createdAt
-            ).toLocaleString()}
-          </p>
-
-          {/* Show coupon information when applicable */}
-          {hasDiscount && (
-            <p>
-              <strong>Coupon:</strong>{" "}
-              {couponCode || "Applied"}
-            </p>
-          )}
-        </section>
-      </div>
-
-          {/* Recorded order status timeline */}
-<AdminOrderStatusHistory order={order} />
-
+      <OrderDocuments order={order} date={date} busy={busy} status={status} />
+      <div className="od-layout">
+        <div>
+          <section className="od-box">
+            <div className="od-heading">
+              <h2>Order items</h2>
+              <span>{order.paymentMethod === "cod" ? "Cash on delivery" : "Online payment"}</span>
+            </div>
+            <OrderLines order={order} kind="screen" />
+            <OrderTotals order={order} />
+          </section>
+          <div className="od-pair">
+            <section className="od-box">
+              <h2>Customer</h2>
+              <strong dir="auto">{order.customer?.fullName}</strong>
+              <p dir="ltr">{order.customer?.phone}</p>
+              <p>{order.customer?.email}</p>
+              {phone && <div className="od-links">
+                <a href={`tel:+${phone}`}>Call</a>
+                <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
+              </div>}
+            </section>
+            <section className="od-box">
+              <h2>Delivery</h2>
+              <strong dir="auto">{order.delivery?.area}</strong>
+              <p dir="auto">{order.delivery?.address}</p>
+              {order.delivery?.notes && <p dir="auto">{order.delivery.notes}</p>}
+            </section>
+          </div>
+          <AdminOrderStatusHistory order={order} />
+        </div>
+        <div>
       {/* Update order status */}
-      <section className="admin-detail-card admin-status-card">
-        <h2>Update Order Status</h2>
+      <section className="od-box">
+        <h2>Order status</h2>
 
         {order.orderStatus === "cancelled" ? (
           <p>
@@ -636,8 +478,8 @@ function AdminOrderDetailsPage() {
             has already been restored.
           </p>
         ) : (
-          <div className="admin-status-controls">
-            <select
+          <div className="od-controls">
+            <select aria-label="Order status"
               value={selectedStatus}
               onChange={(event) =>
                 setSelectedStatus(
@@ -694,11 +536,11 @@ function AdminOrderDetailsPage() {
       </section>
 
       {/* Update payment status */}
-      <section className="admin-detail-card admin-status-card">
-        <h2>Update Payment Status</h2>
+      <section className="od-box">
+        <h2>Payment status</h2>
 
-        <div className="admin-status-controls">
-          <select
+        <div className="od-controls">
+          <select aria-label="Payment status"
             value={selectedPaymentStatus}
             onChange={(event) =>
               setSelectedPaymentStatus(
@@ -750,7 +592,7 @@ function AdminOrderDetailsPage() {
       </section>
 
       {/* Cancel order */}
-      <section className="admin-detail-card admin-cancel-card">
+      <section className="od-box od-danger">
         <h2>Cancel Order</h2>
 
         {order.orderStatus === "cancelled" ? (
@@ -794,101 +636,8 @@ function AdminOrderDetailsPage() {
         )}
       </section>
 
-      {/* Order items and totals */}
-      <section className="admin-detail-card admin-order-items">
-        <h2>Items</h2>
-
-        {order.items.map((item, index) => (
-          <div
-            className="admin-order-item"
-            key={`${item.product}-${index}`}
-          >
-            <div>
-              <strong>{item.name}</strong>
-
-              <p>
-                Quantity: {item.quantity}
-              </p>
-            </div>
-
-            <span>
-              {formatPrice(
-                Number(item.price) *
-                  Number(item.quantity)
-              )}
-            </span>
-          </div>
-        ))}
-
-        {/* Product subtotal */}
-        <div className="summary-row">
-          <span>Subtotal</span>
-
-          <strong>
-            {formatPrice(order.subtotal)}
-          </strong>
         </div>
-
-        {/* Applied coupon and discount */}
-        {hasDiscount && (
-          <div className="summary-row">
-            <span>
-              🎟️ Discount
-              {couponCode
-                ? ` (${couponCode})`
-                : ""}
-            </span>
-
-            <strong
-              style={{
-                color: "#047857",
-              }}
-            >
-              −{formatPrice(discountAmount)}
-            </strong>
-          </div>
-        )}
-
-        {/* Delivery fee */}
-        <div className="summary-row">
-          <span>Delivery</span>
-
-          <strong>
-            {Number(order.deliveryFee) === 0
-              ? "Free (QAR 0.00)"
-              : formatPrice(order.deliveryFee)}
-          </strong>
-        </div>
-
-        {/* Final total from the backend */}
-        <div className="summary-total">
-          <span>
-            {order.paymentMethod === "cod" &&
-            order.paymentStatus !== "paid" &&
-            order.orderStatus !== "cancelled"
-              ? "Total / COD Amount"
-              : "Total"}
-          </span>
-
-          <strong>
-            {formatPrice(order.total)}
-          </strong>
-        </div>
-
-        {hasDiscount && (
-          <p
-            style={{
-              marginTop: "12px",
-              fontSize: "13px",
-              color: "#4b5563",
-            }}
-          >
-            The discount has already been
-            deducted from the final total.
-            Do not deduct it again.
-          </p>
-        )}
-      </section>
+      </div>
     </main>
   );
 }

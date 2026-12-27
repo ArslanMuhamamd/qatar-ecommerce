@@ -399,7 +399,8 @@ function normalizeDigits(value) {
 function SixDigitTracker({ isArabic, children }) {
   const text = (en, ar) => (isArabic ? ar : en);
 
-  const [number, setNumber] = useState("");
+  const { hash } = useLocation();
+  const [number, setNumber] = useState(() => /^#order=([1-9][0-9]{5})$/.exec(hash)?.[1] || "");
   const [trackedOrder, setTrackedOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

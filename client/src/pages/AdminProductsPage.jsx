@@ -5,6 +5,20 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import "./AdminInventory.css";
+
+const price = amount => `QAR ${Number(amount).toFixed(2)}`;
+const categoryLabel = value => String(value || "Uncategorized").replace(/[-_]/g, " ");
+const filters = [
+  ["", "All products", () => true],
+  ["active", "Active", product => product.isActive],
+  ["inactive", "Inactive", product => !product.isActive],
+  ["featured", "Featured", product => product.isFeatured],
+  // Match the dashboard's restock list, including sold-out items.
+  ["low-stock", "Restock (0–5)", product => product.isActive && Number(product.stock) <= 5],
+  ["out-of-stock", "Out of stock", product => product.isActive && Number(product.stock) <= 0],
+];
+
 // Use the API address from client/.env.local.
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -16,24 +30,25 @@ function AdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [searchParams] = useSearchParams();
-  const productFilter = searchParams.get("filter");
-
-  // Preserve the existing Admin Products filters.
-  const visibleProducts = products.filter((product) => {
-    if (productFilter === "active") {
-      return product.isActive;
-    }
-
-    if (productFilter === "low-stock") {
-      return (
-        product.isActive &&
-        Number(product.stock) <= 10
-      );
-    }
-
-    return true;
-  });
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") || "";
+  const category = params.get("category") || "";
+  const [scope, , matchesScope] = filters.find(([key]) => key === params.get("filter")) || filters[0];
+  const change = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const categories = [...new Set(products.map(item => item.category).filter(Boolean))].sort();
+  const term = query.trim().toLowerCase();
+  const matches = products.filter(item =>
+    (!category || item.category === category) &&
+    [item.name, item.nameAr, item.brand].some(value =>
+      String(value || "").toLowerCase().includes(term)
+    )
+  );
+  const visibleProducts = matches.filter(matchesScope);
 
   // Load all products, including inactive products,
   // using the protected Admin API.
@@ -123,127 +138,77 @@ function AdminProductsPage() {
     );
   }
 
-  const filterIsActive =
-    productFilter === "active" ||
-    productFilter === "low-stock";
-
   return (
-    <main className="admin-products-page">
-      {/* Page heading */}
-      <div className="admin-products-heading">
-        <div>
-          <p className="section-eyebrow">
-            ADMIN
-          </p>
-
-          <h1>Products</h1>
-
-          <p>
-            {products.length} product
-            {products.length === 1 ? "" : "s"} found
-          </p>
-        </div>
-
-        <Link
-          to="/admin/products/new"
-          className="admin-add-product-btn"
-        >
-          Add Product
-        </Link>
+    <main className="ms-inventory">
+      <div className="mi-heading">
+        <div><small>MARSA SELECT / ADMIN</small><h1>Products</h1></div>
+        <Link to="/admin/products/new">+ Add product</Link>
       </div>
 
-      {/* Active Products and Low Stock filters */}
-      {filterIsActive && (
-        <div className="admin-filter-bar">
-          <span>
-            Showing:{" "}
-            {productFilter === "active"
-              ? "Active Products"
-              : "Low Stock Products"}
-          </span>
-
-          <Link to="/admin/products">
-            Show All Products
-          </Link>
-        </div>
-      )}
-
-      {/* Empty product list */}
-      {visibleProducts.length === 0 ? (
-        <p>
-          {filterIsActive
-            ? "No products found for this filter."
-            : "No products found."}
-        </p>
-      ) : (
-        /* Product list */
-        <div className="admin-products-list">
-          {visibleProducts.map((product) => (
-            <Link
-              to={`/admin/products/${product._id}/edit`}
-              className="admin-product-card"
-              key={product._id}
-            >
-              {/* Product image */}
-              <img
-                src={
-                  product.images?.[0] ||
-                  "/placeholder.jpg"
-                }
-                alt={product.name}
-              />
-
-              {/* Product name */}
-              <div>
-                <span>Product</span>
-
-                <strong>
-                  {product.name}
-                </strong>
-              </div>
-
-              {/* Category */}
-              <div>
-                <span>Category</span>
-
-                <strong>
-                  {product.category}
-                </strong>
-              </div>
-
-              {/* Price */}
-              <div>
-                <span>Price</span>
-
-                <strong>
-                  QAR{" "}
-                  {Number(product.price).toFixed(2)}
-                </strong>
-              </div>
-
-              {/* Stock */}
-              <div>
-                <span>Stock</span>
-
-                <strong>
-                  {product.stock}
-                </strong>
-              </div>
-
-              {/* Active or inactive status */}
-              <div>
-                <span>Status</span>
-
-                <strong>
-                  {product.isActive
-                    ? "Active"
-                    : "Inactive"}
-                </strong>
-              </div>
-            </Link>
+      <div className="mi-tools">
+        <label>Find a product
+          <input type="search" value={query} placeholder="Product name or brand"
+            onChange={event => change("q", event.target.value)} />
+        </label>
+        <label>Category
+          <select value={category} onChange={event => change("category", event.target.value)}>
+            <option value="">All categories</option>
+            {categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}
+          </select>
+        </label>
+        <button type="button" disabled={!query && !category && !scope}
+          onClick={() => setParams({}, { replace: true })}>Reset</button>
+        <div role="group" aria-label="Product filters" className="mi-tabs">
+          {filters.map(([key, label, predicate]) => (
+            <button type="button" key={key} aria-pressed={scope === key}
+              onClick={() => change("filter", key)}>
+              {label} <span>{matches.filter(predicate).length}</span>
+            </button>
           ))}
         </div>
-      )}
+      </div>
+
+      <p role="status">{visibleProducts.length} of {products.length} products · Restock and out-of-stock filters include active products only.</p>
+      {!visibleProducts.length && <p className="mi-empty">
+        {products.length ? "No matches. Try another search or reset the filters." : "Add your first product to start the catalog."}
+      </p>}
+      {visibleProducts.map(product => {
+        const stock = Number(product.stock);
+        const soldOut = stock <= 0;
+        const sale = Number(product.compareAtPrice) > Number(product.price);
+        return (
+          <Link className="mi-row" key={product._id} to={`/admin/products/${product._id}/edit`}>
+            <div className="mi-product">
+              <div className="mi-thumb" aria-hidden="true">
+                <span>—</span>
+                {product.images?.[0] && <img src={product.images[0]} alt="" loading="lazy"
+                  onError={event => { event.currentTarget.hidden = true; }} />}
+              </div>
+              <div>
+                <small>{categoryLabel(product.category)}</small>
+                <strong dir="auto">{product.name}</strong>
+                {product.brand && <div className="mi-brand">{product.brand}</div>}
+              </div>
+            </div>
+            <div><small>Price</small>
+              <strong>{price(product.price)}</strong>
+              {sale && <del>{price(product.compareAtPrice)}</del>}
+            </div>
+            <div><small>Stock</small>
+              <span className="mi-badge" data-tone={soldOut ? "red" : stock <= 5 ? "gold" : "green"}>
+                {soldOut ? "Out of stock" : stock <= 5 ? `Low · ${stock} left` : `${stock} in stock`}
+              </span>
+            </div>
+            <div className="mi-visibility"><small>Status</small>
+              <span className="mi-badge" data-tone={product.isActive ? "green" : "gray"}>
+                {product.isActive ? "Active" : "Inactive"}
+              </span>
+              {product.isFeatured && <span className="mi-featured">Featured</span>}
+            </div>
+            <span className="mi-edit">Edit →</span>
+          </Link>
+        );
+      })}
     </main>
   );
 }

@@ -1,0 +1,56 @@
+.ms-coupons {
+  --wine: #761735;
+  --line: #e6ded9;
+  width: min(1232px, 100% - 32px);
+  padding: 0 10px;
+  margin: 38px auto 72px;
+  font: 14px/1.5 Arial,sans-serif;
+  color: #301e24;
+  overflow-wrap: anywhere;
+}
+.ms-coupons * { min-width: 0; box-sizing: border-box; }
+.ms-coupons small { font-size: 11px; letter-spacing: .12em; font-weight: 700; text-transform: uppercase; color: var(--wine); }
+.ms-coupons :is(h1,h2) { font: 400 27px/1.2 Georgia,serif; letter-spacing: -.035em; margin: 4px 0; }
+.ms-coupons h1 { font-size: clamp(36px,4vw,50px); }
+.ms-coupons p { color: #675a60; margin: 12px 0; }
+.ms-coupons [role=alert] { color: #a02335; }
+.ms-coupons .mc-success { padding: 12px; background: #e6f6ef; color: #12634c; border-radius: 8px; }
+.mcp-layout { display: grid; grid-template-columns: 1fr 1.25fr; align-items: start; gap: 22px; margin-top: 24px; }
+.mcp-layout :is(form,section) { border: 1px solid var(--line); padding: clamp(16px,2vw,26px); border-radius: 16px; background: white; }
+.mcp-layout fieldset, .mcp-search, .mcp-layout dl {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: none;
+}
+.mcp-wide { grid-column: 1/-1; }
+.ms-coupons label { font-weight: 600; }
+.ms-coupons :is(button,input,select) { padding: 10px 12px; border: 1px solid #d8cec9; border-radius: 8px; background: white; color: inherit; font: inherit; min-height: 44px; }
+.ms-coupons :is(input,select) { display: block; width: 100%; margin-top: 6px; font-weight: 400; }
+.ms-coupons button { color: var(--wine); font-weight: 600; cursor: pointer; }
+.ms-coupons .mcp-primary { background: var(--wine); color: white; border-color: var(--wine); }
+.ms-coupons button:disabled { opacity: .6; cursor: default; }
+.ms-coupons button:hover:enabled { border-color: var(--wine); filter: brightness(.95); }
+.ms-coupons :focus-visible { outline: 3px solid #98642a; outline-offset: 2px; }
+.mcp-enable, .mcp-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.mcp-line { justify-content: space-between; }
+.mcp-enable input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: var(--wine); margin: 0; }
+.mcp-preview, .mcp-empty { padding: 18px; border-radius: 12px; background: #fcf6ef; border: 1px dashed #c5aaa1; }
+.mcp-preview strong, .mcp-layout h3 { display: block; color: var(--wine); font-size: 21px; margin: 4px 0; }
+.mcp-layout article { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.mcp-layout dl { margin-bottom: 16px; }
+.mcp-layout dt { font-size: 13px; color: #685960; }
+.mcp-layout dd { margin: 4px 0 0; font-weight: 600; }
+.mcp-badge { padding: 5px 12px; background: #f4efed; color: #674f51; border-radius: 20px; font-weight: 600; font-size: 12px; }
+.mcp-badge[data-state=Active] { background: #e6f6ef; color: #12634c; }
+.mcp-badge[data-state=Scheduled] { background: #ffefce; color: #764807; }
+@media (max-width: 940px) {
+  .ms-coupons { margin-top: 24px; padding: 0; }
+  .mcp-layout { grid-template-columns: 1fr; }
+  .ms-coupons :is(input,select) { font-size: 16px; }
+}
+@media (max-width: 500px) {
+  .mcp-layout fieldset, .mcp-search, .mcp-layout dl { grid-template-columns: 1fr; }
+}

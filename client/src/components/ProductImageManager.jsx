@@ -50,7 +50,7 @@ function ProductImagePreview({ item, index }) {
         height: "180px",
         objectFit: "contain",
         borderRadius: "8px",
-        background: "#f9fafb",
+        background: "#fcf8f4",
       }}
     />
   );
@@ -215,7 +215,7 @@ function ProductImageManager({
         }}
       >
         <label htmlFor="productImages">
-          Choose Product Images
+          Choose product images
         </label>
 
         <input
@@ -265,7 +265,7 @@ function ProductImageManager({
           style={{
             display: "grid",
             gridTemplateColumns:
-              "repeat(auto-fit, minmax(180px, 1fr))",
+              "repeat(auto-fill, minmax(min(100%, 180px), 1fr))",
             gap: "16px",
             marginTop: "20px",
           }}
@@ -277,7 +277,7 @@ function ProductImageManager({
                 padding: "12px",
                 border:
                   index === 0
-                    ? "2px solid #0f766e"
+                    ? "2px solid var(--wine, #761735)"
                     : "1px solid #e5e7eb",
                 borderRadius: "12px",
                 minWidth: 0,
@@ -298,7 +298,7 @@ function ProductImageManager({
                 }}
               >
                 {index === 0
-                  ? "Main Image"
+                  ? "Main image"
                   : `Image ${index + 1}`}
               </p>
 

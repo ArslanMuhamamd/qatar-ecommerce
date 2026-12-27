@@ -1,0 +1,44 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #171317; font: 11pt/1.45 Arial,sans-serif; }
+.paper { margin: 0 auto; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; background: white; }
+.sheet { max-width: 180mm; }
+.brand { display: flex; align-items: center; gap: 3mm; font: 21pt Georgia,serif; letter-spacing: .08em; color: #761735; }
+.brand img { width: 14mm; height: 14mm; object-fit: contain; }
+.brand span { display: block; text-align: center; letter-spacing: .42em; font: bold 8pt Arial,sans-serif; }
+h1 { font: 26pt Georgia,serif; margin: 7mm 0 2mm; }
+h2 { margin: 3mm 0; }
+.facts { display: flex; justify-content: space-between; gap: 5mm; margin-top: 5mm; border-top: 1px solid; padding-top: 4mm; }
+.facts > div { max-width: 65%; white-space: pre-line; }
+.payment { text-transform: capitalize; }
+.od-lines { margin-top: 6mm; border-top: 1px solid; }
+.od-item, .od-totals > div { display: flex; gap: 4mm; align-items: baseline; justify-content: space-between; }
+.od-item { padding: 4mm 0; border-bottom: 1px solid #bbb; break-inside: avoid; }
+.od-description { flex: 1; min-width: 0; }
+.od-item > strong, .od-totals > div > :last-child { white-space: nowrap; }
+.od-check { width: 4mm; height: 4mm; border: 1px solid; }
+.od-totals { max-width: 90mm; margin: 5mm 0 0 auto; break-inside: avoid; }
+.od-totals > div { margin-bottom: 1.5mm; }
+.od-total { border-top: 1px solid; padding-top: 2mm; font-weight: bold; font-size: 14pt; }
+.end { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid; text-align: center; break-inside: avoid; }
+.qr { margin-bottom: 3mm; }
+.qr svg { display: block; width: 28mm; height: 28mm; margin: auto; }
+.roll { width: 70mm; max-width: 100%; padding: 3mm 0 6mm; color: black; font: 10pt/1.35 Arial,sans-serif; }
+.roll .brand { color: black; justify-content: center; font-size: 17pt; }
+.roll h1 { font: bold 13pt Arial,sans-serif; margin: 3mm 0 1mm; }
+.roll .facts, .roll .end { margin-top: 3mm; padding-top: 3mm; border-top: 1px dashed; }
+.roll .facts > div { max-width: 100%; }
+.roll .od-lines { margin-top: 3mm; }
+.roll .od-item { display: block; padding: 2mm 0; border-bottom: 1px dashed; }
+.roll .od-item > strong { display: block; text-align: right; }
+.roll .od-totals { margin-top: 3mm; }
+.roll .od-totals > div { gap: 1mm; flex-wrap: wrap; }
+.roll .od-total { font-size: 12pt; }
+@media screen {
+  body { padding: 12px; background: #eeeae6; }
+  .sheet { max-width: 210mm; padding: min(6%,15mm); }
+  .roll { width: 80mm; padding-inline: min(5mm,5%); }
+}
+@media print {
+  .paper { background: transparent; }
+  .od-lines { break-before: auto; }
+}
