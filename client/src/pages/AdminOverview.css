@@ -1,0 +1,108 @@
+.marsa-overview {
+  --wine: #761735;
+  --ink: #301e24;
+  --line: #e6ded9;
+  width: min(1232px, 100% - 32px);
+  margin: 38px auto 72px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.marsa-overview * { box-sizing: border-box; min-width: 0; }
+.marsa-overview :is(h1,h2) { margin: 0; font: 400 27px/1.2 Georgia, serif; letter-spacing: -.035em; }
+.marsa-overview h1 { font-size: clamp(36px,4vw,50px); margin-block: 4px; }
+.marsa-overview :is(p,small) { display: block; font-size: 13px; color: #695e61; margin: 6px 0; }
+.marsa-overview .mo-label { color: var(--wine); font-weight: 700; letter-spacing: .13em; font-size: 12px; text-transform: uppercase; }
+.marsa-overview a { color: var(--wine); text-decoration: none; font-weight: 600; }
+.marsa-overview a:hover { text-decoration: underline; }
+.marsa-overview :focus-visible { outline: 3px solid #997332; outline-offset: 2px; }
+.marsa-overview .mo-head, .marsa-overview .mo-links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.marsa-overview > .mo-head { margin-bottom: 32px; }
+.marsa-overview .mo-links { justify-content: flex-start; margin: 12px 0; }
+.marsa-overview button, .marsa-overview .mo-action {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--wine);
+  background: white;
+  cursor: pointer;
+}
+.marsa-overview .mo-filters { display: flex; gap: 4px; margin-inline-start: auto; }
+.marsa-overview button:hover { background: #fbf2ec; }
+.marsa-overview button[aria-pressed=true], .marsa-overview .mo-action {
+  background: var(--wine);
+  color: white;
+  border-color: var(--wine);
+}
+.marsa-overview .mo-box {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(16px,2vw,24px);
+  box-shadow: 0 4px 16px #4f263105;
+  background: white;
+}
+.marsa-overview .mo-attention { background: #fff9ef; margin-bottom: 24px; }
+.marsa-overview .mo-stats, .marsa-overview .mo-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  margin-block: 16px;
+}
+.marsa-overview .mo-grid { grid-template-columns: 1.3fr 1fr; margin-bottom: 34px; }
+.marsa-overview .mo-stats strong { display: block; margin-top: 12px; font-size: clamp(20px,2vw,30px); line-height: 1.2; }
+.marsa-overview .mo-stats > :first-child { color: white; background: linear-gradient(115deg,#571129,#821b3a); border-color: transparent; }
+.marsa-overview .mo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.marsa-overview .mo-head + .mo-row { margin-top: 16px; }
+.marsa-overview .mo-row:last-child { padding-bottom: 4px; }
+.marsa-overview .mo-row > div { flex: 1; }
+.marsa-overview .mo-row small { margin: 2px 0 0; }
+.marsa-overview .mo-badge, .marsa-overview .mo-rank {
+  background: #f7edf1;
+  color: var(--wine);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+.marsa-overview [data-state=delivered] { background: #e6f6ef; color: #12634c; }
+.marsa-overview [data-state=pending] { background: #ffefce; color: #764807; }
+.marsa-overview [role=alert], .marsa-overview [data-state=empty] { color: #a22132; }
+.marsa-overview .mo-bars { max-height: 304px; overflow: auto; padding-inline-end: 8px; }
+.marsa-overview .mo-track { height: 10px; margin: 8px 0 16px; background: #f6eee9; border-radius: 8px; }
+.marsa-overview .mo-track > div { height: 100%; background: var(--wine); border-radius: inherit; }
+@media (max-width: 900px) {
+  .marsa-overview .mo-grid { grid-template-columns: 1fr; }
+  .marsa-overview .mo-stats { grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .marsa-overview .mo-filters { order: 3; width: 100%; }
+  .marsa-overview .mo-filters button { flex: 1; padding: 6px 2px; font-size: 13px; }
+}
+@media (max-width: 540px) {
+  .marsa-overview { margin-top: 20px; }
+  .marsa-overview h2 { font-size: 23px; }
+  .marsa-overview .mo-stats strong { font-size: 18px; }
+  .marsa-overview .mo-row { flex-wrap: wrap; }
+  .marsa-overview .mo-row:has([data-state]):has(div) > div { flex-basis: 100%; }
+}
+.marsa-overview button:disabled { opacity: .55; cursor: default; }

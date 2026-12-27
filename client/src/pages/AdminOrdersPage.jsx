@@ -5,6 +5,19 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import "./AdminOrders.css";
+
+const stages = ["pending", "confirmed", "preparing", "out-for-delivery", "delivered", "cancelled"];
+const payments = ["pending", "paid", "failed", "refunded"];
+const label = value => value ? value[0].toUpperCase() + value.slice(1).replaceAll("-", " ") : "Unknown";
+const normalize = value => String(value ?? "").toLowerCase()
+  .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+  .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+  .trim();
+const qatarTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Qatar", dateStyle: "medium", timeStyle: "short",
+});
+
 // Use the API address from client/.env.local.
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -19,17 +32,26 @@ function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [searchParams] = useSearchParams();
-
-  const showPendingOnly =
-    searchParams.get("status") === "pending";
-
-  // Filter orders when the Pending Orders card is clicked.
-  const visibleOrders = showPendingOnly
-    ? orders.filter(
-        (order) => order.orderStatus === "pending"
-      )
-    : orders;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const stage = searchParams.get("status") || "";
+  const payment = searchParams.get("payment") || "";
+  const term = normalize(query).replace(/^#/, "");
+  const digits = term.replace(/[+()\s-]/g, "");
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+  const visibleOrders = orders.filter(order => {
+    if (stage && order.orderStatus !== stage) return false;
+    if (payment && order.paymentStatus !== payment) return false;
+    return !term || normalize(order.orderNumber ?? order._id).includes(term)
+      || normalize(order.customer?.fullName).includes(term)
+      || (/^\d+$/.test(digits) && normalize(order.customer?.phone).replace(/\D/g, "").includes(digits));
+  }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   // Load orders from the protected backend API.
   useEffect(() => {
@@ -99,199 +121,78 @@ function AdminOrdersPage() {
     return () => {
       controller.abort();
     };
-  }, []);
-
-  if (loading) {
-    return (
-      <main className="admin-orders-page">
-        <h1>Orders</h1>
-        <p>Loading orders...</p>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className="admin-orders-page">
-        <h1>Orders</h1>
-        <p role="alert">{error}</p>
-      </main>
-    );
-  }
+  }, [refresh]);
 
   return (
-    <main className="admin-orders-page">
-      {/* Page heading */}
-      <div className="admin-orders-heading">
-        <p className="section-eyebrow">
-          ADMIN
-        </p>
-
-        <h1>Orders</h1>
-
-        <p>
-          {visibleOrders.length} order
-          {visibleOrders.length === 1 ? "" : "s"}{" "}
-          found
-        </p>
+    <main className="ms-orders">
+      <div className="mao-title">
+        <div>
+          <small>MARSA SELECT / ADMIN</small>
+          <h1>Orders</h1>
+        </div>
+        <button type="button" disabled={loading} onClick={() => setRefresh(n => n + 1)}>
+          {loading ? "Loading…" : "Refresh orders"}
+        </button>
       </div>
-
-      {/* Pending Orders filter */}
-      {showPendingOnly && (
-        <div className="admin-filter-bar">
-          <span>
-            Showing: Pending Orders
-          </span>
-
-          <Link to="/admin/orders">
-            Show All Orders
-          </Link>
-        </div>
-      )}
-
-      {/* Empty orders message */}
-      {visibleOrders.length === 0 ? (
-        <p>
-          {showPendingOnly
-            ? "No pending orders found."
-            : "No orders found."}
-        </p>
-      ) : (
-        <div className="admin-orders-list">
-          {visibleOrders.map((order) => {
-            // Older orders may not have coupon fields.
-            const couponCode =
-              typeof order.couponCode === "string"
-                ? order.couponCode.trim()
-                : "";
-
-            const discountAmount =
-              Number(order.discountAmount) || 0;
-
-            const hasDiscount =
-              discountAmount > 0;
-
-            return (
-              <Link
-                to={`/admin/orders/${order._id}`}
-                className="admin-order-card"
-                key={order._id}
-              >
-                {/* Order ID */}
+      <div className="mao-tools">
+        <label>Find an order
+          <input type="search" autoComplete="off" value={query}
+            placeholder="Order number, name or phone"
+            onChange={event => setQuery(event.target.value)} />
+        </label>
+        <label>Order status
+          <select value={stage} onChange={event => updateFilter("status", event.target.value)}>
+            <option value="">All statuses</option>
+            {stages.map(value => <option key={value} value={value}>{label(value)}</option>)}
+          </select>
+        </label>
+        <label>Payment status
+          <select value={payment} onChange={event => updateFilter("payment", event.target.value)}>
+            <option value="">All payments</option>
+            {payments.map(value => <option key={value} value={value}>{label(value)}</option>)}
+          </select>
+        </label>
+        <button type="button" disabled={!stage && !payment && !query}
+          onClick={() => { setQuery(""); setSearchParams({}, { replace: true }); }}>
+          Reset
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {!loading && !error && <>
+        <p role="status">{visibleOrders.length} of {orders.length} orders · Newest first · Qatar time</p>
+        {!visibleOrders.length ? (
+          <p className="mao-empty">{orders.length ? "No matching orders. Try a different search or reset the filters." : "No orders yet."}</p>
+        ) : (
+          <div className="mao-list">
+            {visibleOrders.map(order => (
+              <Link key={order._id} className="mao-item" to={`/admin/orders/${order._id}`}>
                 <div>
-                  <span>Order ID</span>
-
-                  <strong>
-                    {order._id}
-                  </strong>
+                  <small>Order</small>
+                  <strong>{order.orderNumber ? `#${order.orderNumber}` : order._id}</strong>
+                  <span>{qatarTime.format(new Date(order.createdAt))}</span>
                 </div>
-
-                {/* Customer */}
-                <div>
-                  <span>Customer</span>
-
-                  <strong>
-                    {order.customer.fullName}
-                  </strong>
+                <div><small>Customer</small><strong>{order.customer?.fullName || "Customer"}</strong>
+                  <span>{order.delivery?.area}</span>
                 </div>
-
-                {/* Total and discount information */}
-                <div>
-                  <span>Total</span>
-
-                  <strong>
-                    {formatPrice(order.total)}
-                  </strong>
-
-                  {/* Only show coupon details when
-                      an order has a discount. */}
-                  {hasDiscount && (
-                    <div
-                      style={{
-                        marginTop: "10px",
-                        padding: "10px",
-                        backgroundColor: "#f0fdf4",
-                        border: "1px solid #bbf7d0",
-                        borderRadius: "8px",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "6px",
-                        fontSize: "12px",
-                        color: "#166534",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontWeight: 700,
-                        }}
-                      >
-                        🎟️ Discount Applied
-                      </span>
-
-                      {couponCode && (
-                        <span>
-                          Code:{" "}
-                          <strong>
-                            {couponCode}
-                          </strong>
-                        </span>
-                      )}
-
-                      <span>
-                        Subtotal:{" "}
-                        {formatPrice(order.subtotal)}
-                      </span>
-
-                      <span>
-                        Discount:{" "}
-                        <strong>
-                          −{formatPrice(discountAmount)}
-                        </strong>
-                      </span>
-
-                      <span>
-                        Delivery:{" "}
-                        {formatPrice(order.deliveryFee)}
-                      </span>
-                    </div>
-                  )}
+                <div><small>Order status</small><b data-state={order.orderStatus}>{label(order.orderStatus)}</b></div>
+                <div><small>Payment</small><b data-state={order.paymentStatus}>{label(order.paymentStatus)}</b>
+                  <span>{order.paymentMethod === "cod" ? "Cash on delivery" : "Online payment"}</span>
                 </div>
-
-                {/* Payment method */}
-                <div>
-                  <span>Payment</span>
-
-                  <strong>
-                    {order.paymentMethod === "cod"
-                      ? "Cash on Delivery"
-                      : "Online Payment"}
-                  </strong>
-                </div>
-
-                {/* Order status */}
-                <div>
-                  <span>Status</span>
-
-                  <strong>
-                    {order.orderStatus}
-                  </strong>
-                </div>
-
-                {/* Date */}
-                <div>
-                  <span>Date</span>
-
-                  <strong>
-                    {new Date(
-                      order.createdAt
-                    ).toLocaleString()}
-                  </strong>
-                </div>
+                <div><small>Total</small><strong>{formatPrice(order.total)}</strong></div>
+                <span className="mao-open" aria-hidden="true">→</span>
+                {Number(order.discountAmount) > 0 && (
+                  <div className="mao-discount">
+                    <strong>{order.couponCode || "Discount"}</strong>
+                    <span>Subtotal {formatPrice(order.subtotal)}</span>
+                    <span>Discount −{formatPrice(order.discountAmount)}</span>
+                    <span>Delivery {formatPrice(order.deliveryFee)}</span>
+                  </div>
+                )}
               </Link>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </>}
     </main>
   );
 }

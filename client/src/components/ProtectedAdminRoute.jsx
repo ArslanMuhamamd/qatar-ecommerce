@@ -2,9 +2,12 @@
 import { useEffect, useState } from "react";
 import {
   Link,
+  NavLink,
   Navigate,
   useNavigate,
 } from "react-router-dom";
+
+import "./AdminShell.css";
 
 // Use the API address from client/.env.local.
 const API_URL = (
@@ -16,6 +19,7 @@ const NOTIFICATION_REFRESH_INTERVAL = 30000;
 
 function ProtectedAdminRoute({ children }) {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
@@ -241,117 +245,51 @@ function ProtectedAdminRoute({ children }) {
   }
 
   return (
-    <>
-      {/* Admin navigation toolbar */}
-      <div className="admin-toolbar-inner">
-        <div className="admin-toolbar-left">
-          <strong>Admin Panel</strong>
-
-
-        <nav className="admin-toolbar-nav">
-          <Link to="/admin">
-            Dashboard
+    <div className="ms-admin-shell">
+      <aside className="ms-rail" aria-label="Store management">
+        <div className="ms-rail-top">
+          <Link to="/admin" className="ms-rail-brand" onClick={() => setMenuOpen(false)}>
+            MARSA <small>SELECT</small>
           </Link>
-
-          <Link to="/admin/orders">
-            Orders
+          <Link className="ms-rail-bell" to="/admin/orders?status=pending"
+            onClick={() => setMenuOpen(false)}
+            aria-label={pendingOrderCount === null ? "Checking pending orders" : `${pendingOrderCount} pending orders`}
+            title="Pending orders">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 10a7 7 0 0 1 14 0c0 4 2 6 2 7H3c0-1 2-3 2-7ZM10 20q2 3 4 0"/>
+            </svg>
+            {pendingOrderCount > 0 && <span>{pendingOrderCount > 99 ? "99+" : pendingOrderCount}</span>}
           </Link>
-
-          <Link to="/admin/reviews">
-            ⭐ Reviews
-          </Link>
-
-          <Link to="/admin/coupons">
-            🎟️ Coupons
-          </Link>
-
-          <Link to="/admin/products">
-            Products
-          </Link>
-        </nav>
-
-        </div>
-
-        {/* Notification bell and logout */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "16px",
-          }}
-        >
-          <Link
-            to="/admin/orders?status=pending"
-            aria-label={
-              pendingOrderCount === null
-                ? "Pending orders, checking"
-                : `${pendingOrderCount} pending ${
-                    pendingOrderCount === 1
-                      ? "order"
-                      : "orders"
-                  }`
-            }
-            title={
-              pendingOrderCount === null
-                ? "Checking pending orders..."
-                : `${pendingOrderCount} pending orders`
-            }
-            style={{
-              position: "relative",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "40px",
-              height: "40px",
-              borderRadius: "50%",
-              textDecoration: "none",
-              color: "inherit",
-              flexShrink: 0,
-              fontSize: "24px",
-            }}
-          >
-            <span aria-hidden="true">🔔</span>
-
-            {pendingOrderCount > 0 && (
-              <span
-                style={{
-                  position: "absolute",
-                  top: "-4px",
-                  right: "-6px",
-                  backgroundColor: "#dc2626",
-                  color: "#ffffff",
-                  borderRadius: "999px",
-                  minWidth: "20px",
-                  height: "20px",
-                  padding: "0 5px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "11px",
-                  fontWeight: "700",
-                  lineHeight: 1,
-                }}
-              >
-                {pendingOrderCount > 99
-                  ? "99+"
-                  : pendingOrderCount}
-              </span>
-            )}
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="admin-logout-btn"
-          >
-            Logout
+          <button type="button" className="ms-rail-toggle" aria-controls="ms-admin-menu"
+            aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+            {menuOpen ? "Close" : "Menu"}
           </button>
         </div>
-      </div>
-
-      {/* Display the protected Admin page */}
-      {children}
-    </>
+        <div id="ms-admin-menu" data-open={menuOpen}>
+          <nav aria-label="Admin">
+            {[
+              ["/admin", "Dashboard", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
+              ["/admin/orders", "Orders", "M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"],
+              ["/admin/customers", "Customers", "M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M17 4a4 4 0 0 1 0 8M19 14q3 1 3 6"],
+              ["/admin/products", "Products", "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"],
+              ["/admin/reviews", "Reviews", "M12 2l3 6.5 7 1-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-1z"],
+              ["/admin/campaigns", "Campaigns", "M3 9h5l12-5v16L8 15H3zM8 9v6M5 15l2 6h4l-2-5M22 10v4"],
+              ["/admin/coupons", "Coupons", "M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"],
+            ].map(([url, label, path]) => (
+              <NavLink key={url} to={url} end={url === "/admin"} onClick={() => setMenuOpen(false)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ms-rail-actions">
+            <Link to="/">View storefront ↗</Link>
+            <button type="button" onClick={handleLogout}>Log out</button>
+          </div>
+        </div>
+      </aside>
+      <div className="ms-admin-content">{children}</div>
+    </div>
   );
 }
 

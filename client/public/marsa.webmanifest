@@ -1,0 +1,9 @@
+{
+  "name":"MARSA SELECT", "short_name":"MARSA", "id":"/",
+  "display":"standalone", "scope":"/", "start_url":"/",
+  "theme_color":"#761735","background_color":"#ffffff",
+  "icons":[
+    {"src":"/alerts/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/alerts/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

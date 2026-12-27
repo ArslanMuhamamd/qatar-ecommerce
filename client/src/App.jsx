@@ -16,6 +16,7 @@ import { useCart } from "./context/CartContext.jsx";
 import { useWishlist } from "./context/WishlistContext.jsx";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import ProductRatingSummary from "./components/ProductRatingSummary.jsx";
+import { OfferInvite, OfferLink, OfferNotice } from "./components/OfferInvite";
 import FollowUs from "./components/FollowUs";
 
 // Load secondary storefront pages only when needed.
@@ -66,6 +67,14 @@ const AdminDashboardPage = lazy(() =>
 
 const AdminOrdersPage = lazy(() =>
   import("./pages/AdminOrdersPage")
+);
+
+const AdminCustomersPage = lazy(() =>
+  import("./pages/AdminCustomersPage")
+);
+
+const AdminCampaignsPage = lazy(() =>
+  import("./pages/AdminCampaignsPage")
 );
 
 const AdminOrderDetailsPage = lazy(() =>
@@ -301,6 +310,7 @@ function PrivacyPolicyPage() {
       title={t("policies.privacy.title")}
     >
       <p>{t("policies.privacy.intro")}</p>
+      <OfferNotice />
 
       <section style={policySectionStyle}>
         <h2>
@@ -578,6 +588,7 @@ function SiteFooter() {
             {t("footer.returnsRefunds")}
           </Link>
 
+          <OfferLink />
           <Link to="/privacy-policy">
             {t("footer.privacyPolicy")}
           </Link>
@@ -783,7 +794,7 @@ function App() {
 
   return (
     <>
-      <Header />
+      {(!isAdminRoute || location.pathname === "/admin/login") && <Header />}
 
       {/* Lazy-loaded routes with bilingual fallback. */}
       <Suspense
@@ -1033,6 +1044,7 @@ function App() {
                         })}
                     </div>
                   </section>
+                  <OfferInvite />
                   <FollowUs />
                 </main>
               </>
@@ -1119,6 +1131,24 @@ function App() {
             element={
               <ProtectedAdminRoute>
                 <AdminOrdersPage />
+              </ProtectedAdminRoute>
+            }
+          />
+
+          <Route
+            path="/admin/customers"
+            element={
+              <ProtectedAdminRoute>
+                <AdminCustomersPage />
+              </ProtectedAdminRoute>
+            }
+          />
+
+          <Route
+            path="/admin/campaigns"
+            element={
+              <ProtectedAdminRoute>
+                <AdminCampaignsPage />
               </ProtectedAdminRoute>
             }
           />

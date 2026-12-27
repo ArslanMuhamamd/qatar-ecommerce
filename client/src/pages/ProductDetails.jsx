@@ -1262,8 +1262,8 @@ useEffect(() => {
             }}
           >
             {text(
-              "Purchased this product? After delivery, use your private order reference and tracking code to leave a review.",
-              "هل اشتريت هذا المنتج؟ بعد التوصيل، استخدم مرجع الطلب الخاص ورمز التتبع لكتابة مراجعة."
+              "After delivery, enter your six-digit order number in the tab where you checked out.",
+              "بعد التوصيل، أدخل رقم طلبك المكوّن من ستة أرقام في علامة التبويب التي أتممت فيها الشراء."
             )}
           </p>
 

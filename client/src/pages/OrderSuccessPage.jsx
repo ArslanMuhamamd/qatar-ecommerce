@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { OfferInvite } from "../components/OfferInvite";
 import { useTranslation } from "react-i18next";
 
 // Use the API address from client/.env.local.
@@ -74,6 +75,14 @@ function OrderSuccessPage() {
         const data = await response.json();
 
         if (!controller.signal.aborted) {
+          // Index the existing tab-only credential without duplicating it.
+          if (/^[1-9][0-9]{5}$/.test(String(data.orderNumber))) {
+            try {
+              sessionStorage.setItem(`reviewOrder:${data.orderNumber}`, orderId);
+            } catch {
+              // Storage limits must never hide a successful checkout.
+            }
+          }
           setOrder(data);
           setTrackingCode(confirmationToken);
         }
@@ -407,8 +416,8 @@ function OrderSuccessPage() {
             >
 
             {text(
-              "Use your six-digit order number to track your order. Keep your private order reference and tracking code for verified product reviews.",
-              "استخدم رقم طلبك المكون من ستة أرقام لتتبع طلبك. احتفظ بمرجع الطلب الخاص ورمز التتبع لكتابة مراجعات المنتجات بعد التوصيل."
+              "Use your six-digit number to track your order or review delivered items in this tab. Save the private details below before closing this tab to review later.",
+              "استخدم رقم الطلب المكوّن من ستة أرقام للتتبع أو التقييم بعد التوصيل في علامة التبويب هذه. احفظ البيانات الخاصة أدناه قبل إغلاقها لتتمكن من التقييم لاحقاً."
             )}
 
             </p>
@@ -554,6 +563,7 @@ function OrderSuccessPage() {
           </section>
         )}
 
+        <OfferInvite />
         <p className="order-success-note">
           {t("orderSuccess.referenceNote")}
         </p>

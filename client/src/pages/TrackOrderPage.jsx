@@ -558,9 +558,17 @@ function SixDigitTracker({ isArabic, children }) {
             </p>
           )}
         </form>
-        {children}
+        {trackedOrder?.orderStatus !== "delivered" && children}
       </section>
 
+      {trackedOrder?.orderStatus === "delivered" && (
+        <Link className="mt-switch" to="/track-order#reviews"
+          state={{ reviewNumber: String(trackedOrder.orderNumber) }}>
+          <strong>{text("Write a verified review", "اكتب تقييماً موثّقاً")}</strong>
+          <span>{text("Review your delivered items", "قيّم المنتجات التي استلمتها")}</span>
+          <span aria-hidden="true">{isArabic ? "←" : "→"}</span>
+        </Link>
+      )}
       {trackedOrder && (
         <OrderTimeline
           order={trackedOrder}
@@ -572,8 +580,31 @@ function SixDigitTracker({ isArabic, children }) {
 }
 
 
+function savedPurchase(number) {
+  try {
+    let id = sessionStorage.getItem(`reviewOrder:${number}`);
+    if (!id) {
+      // Older checkout tabs have no index. Avoid probing multiple orders.
+      const keys = Object.keys(sessionStorage).filter(key =>
+        /^orderConfirmationToken:[a-f0-9]{24}$/i.test(key)
+      );
+      if (keys.length !== 1) return null;
+      id = keys[0].split(":")[1];
+    }
+    if (!/^[a-f0-9]{24}$/i.test(id)) return null;
+    const token = sessionStorage.getItem(`orderConfirmationToken:${id}`);
+    if (token && /^[a-f0-9]{64}$/i.test(token)) return { id, token };
+  } catch {
+    // Private browsing may block storage.
+  }
+  return null;
+}
+
 function PrivateTracker({ isArabic, children }) {
   const text = (en, ar) => isArabic ? ar : en;
+  const initial = useLocation().state?.reviewNumber;
+  const [number, setNumber] = useState(/^[1-9][0-9]{5}$/.test(initial) ? String(initial) : "");
+  const [manual, setManual] = useState(false);
   const [visible, setVisible] = useState(false);
 
   // Order tracking state.
@@ -645,16 +676,22 @@ function PrivateTracker({ isArabic, children }) {
   const handleTrackOrder = async (event) => {
     event.preventDefault();
 
-    requestController.current?.abort();
-
-    setOrder(null);
-    setError("");
-
-    resetReviewForm();
-
-    const cleanOrderId = orderId.trim();
-    const cleanTrackingCode =
-      trackingCode.trim();
+    clearVerifiedOrder();
+    if (!manual && !/^[1-9][0-9]{5}$/.test(number)) {
+      setError(text("Enter a six-digit order number.", "أدخل رقم طلب من ستة أرقام."));
+      return;
+    }
+    const saved = manual ? null : savedPurchase(number);
+    const missing = text(
+      "We couldn't verify this order here. Check the number, return to your checkout tab or use your private details below.",
+      "تعذّر التحقق هنا. راجع الرقم أو ارجع إلى علامة تبويب الشراء أو استخدم بياناتك الخاصة أدناه."
+    );
+    if (!manual && !saved) {
+      setError(missing);
+      return;
+    }
+    const cleanOrderId = saved?.id ?? orderId.trim();
+    const cleanTrackingCode = saved?.token ?? trackingCode.trim();
 
     if (
       !/^[0-9a-fA-F]{24}$/.test(cleanOrderId) ||
@@ -707,6 +744,14 @@ function PrivateTracker({ isArabic, children }) {
       const data = await response.json();
 
       if (!controller.signal.aborted) {
+        if (!manual) {
+          if (String(data.orderNumber) !== number || data._id !== cleanOrderId) {
+            setError(missing);
+            return;
+          }
+          setOrderId(cleanOrderId);
+          setTrackingCode(cleanTrackingCode);
+        }
         setOrder(data);
 
         // Reviews are available after delivery only.
@@ -723,7 +768,7 @@ function PrivateTracker({ isArabic, children }) {
       if (!controller.signal.aborted) {
         setError(
           requestError.message === "invalid"
-            ? text(
+            ? !manual ? missing : text(
                 "Order not found. Check your private order reference and tracking code.",
                 "لم يتم العثور على الطلب. تحقق من مرجع الطلب الخاص ورمز التتبع."
               )
@@ -936,12 +981,26 @@ function PrivateTracker({ isArabic, children }) {
     <>
       <section style={cardStyle}>
         <p className="mt-intro">
-          {text(
-            "Use the two private details from your confirmation to open an older order or review a delivered purchase.",
-            "أدخل بيانات التتبع الخاصة من تأكيد طلبك لعرض طلب سابق أو تقييم مشترياتك بعد استلامها."
-          )}
+          {manual ? text("Use the private details from your order confirmation.",
+            "استخدم البيانات الخاصة الواردة في تأكيد طلبك.")
+            : text("In the tab where you checked out, enter your six-digit order number to review delivered items.",
+              "في علامة التبويب التي أتممت فيها الشراء، أدخل رقم طلبك المكوّن من ستة أرقام لتقييم المنتجات المستلمة.")}
         </p>
         <form onSubmit={handleTrackOrder}>
+          {!manual ? (
+            <>
+              <label htmlFor="review-number" style={labelStyle}>{text("Order number", "رقم الطلب")}</label>
+              <input id="review-number" type="text" inputMode="numeric" required
+                dir="ltr" autoComplete="off" placeholder="······" value={number}
+                onChange={event => {
+                  clearVerifiedOrder();
+                  setNumber(normalizeDigits(event.target.value.trim()));
+                }}
+                style={{ ...fieldStyle, marginBottom: 18, fontSize: 20, letterSpacing: 3, textAlign: "center" }}
+              />
+            </>
+          ) : (
+          <>
           <label
             htmlFor="track-order-id"
             style={labelStyle}
@@ -1006,6 +1065,9 @@ function PrivateTracker({ isArabic, children }) {
               "احتفظ بهذا الرمز لنفسك ولا تشاركه في رسالة أو لقطة شاشة.")}
           </p>
 
+          </>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -1042,11 +1104,21 @@ function PrivateTracker({ isArabic, children }) {
             </p>
           )}
         </form>
+        <button className="mt-alternate" type="button" onClick={() => {
+          clearVerifiedOrder();
+          setVisible(false);
+          setOrderId("");
+          setTrackingCode("");
+          setManual(!manual);
+        }}>
+          {manual ? text("Use a six-digit order number", "استخدم رقم طلب من ستة أرقام")
+            : text("Older order or different device? Use private details", "طلب سابق أو جهاز آخر؟ استخدم بياناتك الخاصة")}
+        </button>
         {children}
       </section>
 
       {/* New order timeline */}
-      {order && (
+      {order && (manual || !isDelivered) && (
         <OrderTimeline
           order={order}
           isArabic={isArabic}
@@ -1385,18 +1457,18 @@ function TrackOrderPage() {
           </svg>
         </span>
         <h1 ref={heading} tabIndex={-1}>
-          {privateMode ? text("Verify your purchase", "التحقق من الشراء")
+          {privateMode ? text("Review your order", "قيّم طلبك")
             : text("Track your order", "تتبّع طلبك")}
         </h1>
       </header>
       <Tracker isArabic={isArabic}>
         <Link className="mt-switch" to={privateMode ? "/track-order" : "/track-order#reviews"}>
           <strong>{privateMode
-            ? text("Have a six-digit order number?", "لديك رقم طلب من ستة أرقام؟")
+            ? text("Looking for delivery updates?", "هل تريد متابعة التوصيل؟")
             : text("Older orders & verified reviews", "الطلبات السابقة والتقييمات الموثّقة")}</strong>
           <span>{privateMode
             ? text("Check order status", "تتبّع حالة الطلب")
-            : text("Use your private reference and code", "استخدم مرجع الطلب الخاص ورمز التتبع")}</span>
+            : text("Review a delivered purchase", "قيّم طلباً تم تسليمه")}</span>
           <span aria-hidden="true">{isArabic ? "←" : "→"}</span>
         </Link>
       </Tracker>

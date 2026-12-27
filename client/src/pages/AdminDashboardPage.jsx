@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import "./AdminOverview.css";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -599,651 +600,120 @@ function AdminDashboardPage() {
     },
   ];
 
-  return (
-    <main className="admin-dashboard-page">
-      {/* Dashboard heading */}
-      <div className="admin-dashboard-heading">
-        <p className="section-eyebrow">
-          ADMIN
-        </p>
-
-        <h1>Dashboard</h1>
-        <p>Overview of your store.</p>
+  const period = SALES_DATE_FILTERS.find(item => item.value === salesDateFilter)?.label;
+  const orderRow = order => (
+    <Link className="mo-row" key={order._id} to={`/admin/orders/${order._id}`}>
+      <div>
+        <strong>{order.customer?.fullName || "Customer"}</strong>
+        <small>
+          {order.orderNumber && `#${order.orderNumber} · `}
+          {new Date(order.createdAt).toLocaleString("en-GB", {
+            timeZone: "Asia/Qatar", dateStyle: "medium", timeStyle: "short"
+          })}
+        </small>
       </div>
+      <span className="mo-badge" data-state={order.orderStatus}>
+        {newArrivalIds.includes(String(order._id)) && order.orderStatus === "pending" && "New · "}
+        {String(order.orderStatus || "Unknown").replace(/[-_]/g, " ")}
+      </span>
+      <strong>{formatQAR(getOrderAmount(order))}</strong>
+    </Link>
+  );
 
-      {/* New order notifications */}
+  return (
+    <main className="marsa-overview">
+      <div className="mo-head">
+        <div>
+          <span className="mo-label">MARSA SELECT / ADMIN</span>
+          <h1>Store overview</h1>
+          <small>Qatar time · Refreshes every 30 seconds</small>
+        </div>
+        <Link className="mo-action" to="/admin/products/new">+ Add product</Link>
+      </div>
+      {refreshError && <p role="alert">Refresh failed. {refreshError}</p>}
       {pendingOrders > 0 && (
-        <section
-          aria-label="New order notifications"
-          className="admin-recent-orders"
-          style={{
-            marginBottom: "24px",
-            padding: "20px",
-            background: "#fffbeb",
-            border: "1px solid #fcd34d",
-            borderRadius: "12px",
-          }}
-        >
-          <div className="admin-recent-orders-heading">
-            <h2 style={{ color: "#92400e" }}>
-              🔔 New Orders ({pendingOrders})
-            </h2>
-
-            <Link to="/admin/orders?status=pending">
-              Review Orders →
-            </Link>
+        <section className="mo-box mo-attention">
+          <div className="mo-head">
+            <h2 role="status">{pendingOrders} awaiting confirmation{newPendingArrivals > 0 && ` · ${newPendingArrivals} new`}</h2>
+            <Link to="/admin/orders?status=pending">View pending orders →</Link>
           </div>
-
-          <p
-            role="status"
-            aria-live="polite"
-            style={{
-              color: "#92400e",
-              marginTop: "12px",
-              marginBottom: "16px",
-            }}
-          >
-            {newPendingArrivals > 0
-              ? `🔔 ${newPendingArrivals} new ${
-                  newPendingArrivals === 1
-                    ? "order has"
-                    : "orders have"
-                } arrived!`
-              : `You have ${pendingOrders} ${
-                  pendingOrders === 1
-                    ? "order"
-                    : "orders"
-                } awaiting confirmation.`}
-          </p>
-
-          <div className="admin-recent-orders-list">
-            {pendingOrderList.slice(0, 3).map(
-              (order) => {
-                const justArrived =
-                  newArrivalIds.includes(
-                    String(order._id)
-                  );
-
-                return (
-                  <Link
-                    key={order._id}
-                    to={`/admin/orders/${order._id}`}
-                    className="admin-recent-order"
-                  >
-                    <div>
-                      <strong>
-                        {justArrived
-                          ? "🔔 New order received!"
-                          : "Order awaiting confirmation"}
-                      </strong>
-
-                      <span>
-                        {order.customer?.fullName ||
-                          "Customer"}
-                      </span>
-
-                      <span>
-                        {new Date(
-                          order.createdAt
-                        ).toLocaleString("en-GB")}
-                      </span>
-                    </div>
-
-                    <div>
-                      <strong>
-                        {formatQAR(
-                          getOrderAmount(order)
-                        )}
-                      </strong>
-
-                      <span>
-                        Pending · View Order →
-                      </span>
-                    </div>
-                  </Link>
-                );
-              }
-            )}
-          </div>
-
-          {pendingOrders > 3 && (
-            <p style={{ marginTop: "12px" }}>
-              <Link to="/admin/orders?status=pending">
-                View all {pendingOrders} pending orders →
-              </Link>
-            </p>
-          )}
-
-          <p
-            style={{
-              fontSize: "13px",
-              color: "#92400e",
-              marginTop: "12px",
-            }}
-          >
-            Automatically checks for new orders
-            every 30 seconds.
-          </p>
+          {pendingOrderList.slice(0, 3).map(orderRow)}
         </section>
       )}
-
-      {refreshError && (
-        <p
-          role="alert"
-          style={{ color: "#b91c1c" }}
-        >
-          Unable to refresh dashboard data:{" "}
-          {refreshError}
-        </p>
-      )}
-
-      {/* Sales Overview */}
-      <section
-        aria-label="Sales Overview"
-        style={{ marginBottom: "28px" }}
-      >
-        <div
-          className="admin-recent-orders-heading"
-          style={{ marginBottom: "16px" }}
-        >
-          <h2>Sales Overview</h2>
-        </div>
-
-        {/* Sales date filters */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "10px",
-            marginBottom: "20px",
-          }}
-        >
-          {SALES_DATE_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              onClick={() =>
-                setSalesDateFilter(filter.value)
-              }
-              aria-pressed={
-                salesDateFilter === filter.value
-              }
-              style={{
-                padding: "10px 16px",
-                borderRadius: "8px",
-                border:
-                  salesDateFilter === filter.value
-                    ? "1px solid #0f766e"
-                    : "1px solid #d1d5db",
-                background:
-                  salesDateFilter === filter.value
-                    ? "#0f766e"
-                    : "#ffffff",
-                color:
-                  salesDateFilter === filter.value
-                    ? "#ffffff"
-                    : "#374151",
-                cursor: "pointer",
-                fontWeight: "600",
-                fontSize: "13px",
-              }}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Export Sales Report button */}
-        <div style={{ marginBottom: "20px" }}>
-          <button
-            type="button"
-            onClick={handleExportSalesReport}
-            disabled={salesFilteredOrders.length === 0}
-            style={{
-              padding: "11px 18px",
-              borderRadius: "8px",
-              border: "1px solid #0f766e",
-              background:
-                salesFilteredOrders.length === 0
-                  ? "#d1d5db"
-                  : "#0f766e",
-              color: "#ffffff",
-              fontWeight: "600",
-              cursor:
-                salesFilteredOrders.length === 0
-                  ? "not-allowed"
-                  : "pointer",
-            }}
-          >
-            ↓ Export Sales Report (CSV)
+      <section aria-label="Sales overview">
+        <div className="mo-head">
+          <h2>Sales overview</h2>
+          <div className="mo-filters" role="group" aria-label="Sales period">
+            {SALES_DATE_FILTERS.map(filter => (
+              <button type="button" key={filter.value} aria-pressed={filter.value === salesDateFilter}
+                onClick={() => setSalesDateFilter(filter.value)}>{filter.label}</button>
+            ))}
+          </div>
+          <button type="button" className="mo-export" disabled={!salesFilteredOrders.length} onClick={handleExportSalesReport}>
+            ↓ Export CSV
           </button>
-
-          <p
-            style={{
-              marginTop: "8px",
-              color: "#6b7280",
-              fontSize: "13px",
-            }}
-          >
-            {salesFilteredOrders.length} orders in
-            this date range. Includes all payment and
-            delivery statuses.
-          </p>
         </div>
-
-        {/* Sales statistics */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: "14px",
-          }}
-        >
-          {salesCards.map((card) => (
-            <div
-              key={card.label}
-              style={{
-                padding: "20px",
-                border: "1px solid #e5e7eb",
-                borderRadius: "12px",
-                background: "#ffffff",
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px",
-              }}
-            >
-              <span
-                style={{
-                  color: "#4b5563",
-                  fontSize: "14px",
-                }}
-              >
-                {card.label}
-              </span>
-
-              <strong
-                style={{
-                  color: "#111827",
-                  fontSize: "24px",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {card.value}
-              </strong>
+        <p>{salesFilteredOrders.length} {salesFilteredOrders.length === 1 ? "order" : "orders"} placed in this period across all statuses. Revenue includes delivery fees on paid orders.</p>
+        <div className="mo-stats">
+          {salesCards.map(card => (
+            <div className="mo-box" key={card.label}>
+              <span>{card.label}</span><strong>{card.value}</strong>
             </div>
           ))}
         </div>
-
-        {/* Sales chart */}
-        <div
-          style={{
-            marginTop: "18px",
-            padding: "20px",
-            border: "1px solid #e5e7eb",
-            borderRadius: "12px",
-            background: "#ffffff",
-          }}
-        >
-          <h3
-            style={{
-              color: "#111827",
-              marginTop: 0,
-              marginBottom: "6px",
-            }}
-          >
-            Paid Order Value —{" "}
-            {
-              SALES_DATE_FILTERS.find(
-                (filter) =>
-                  filter.value === salesDateFilter
-              )?.label
-            }
-          </h3>
-
-          <p
-            style={{
-              fontSize: "13px",
-              color: "#6b7280",
-              marginBottom: "20px",
-            }}
-          >
-            Based on order placement dates in
-            Qatar time.
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-            }}
-          >
-            {salesChartData.map((day) => (
-              <div
-                key={day.key}
-                aria-label={`${day.label}: ${formatQAR(
-                  day.total
-                )}`}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: "8px",
-                    marginBottom: "6px",
-                    fontSize: "13px",
-                  }}
-                >
-                  <span
-                    style={{ color: "#374151" }}
-                  >
-                    {day.label}
-                  </span>
-
-                  <strong
-                    style={{ color: "#111827" }}
-                  >
-                    {formatQAR(day.total)}
-                  </strong>
-                </div>
-
-                <div
-                  style={{
-                    width: "100%",
-                    height: "14px",
-                    background: "#e5e7eb",
-                    borderRadius: "999px",
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${
-                        (day.total / maximumDailySales) *
-                        100
-                      }%`,
-                      height: "100%",
-                      background: "#0f766e",
-                      borderRadius: "999px",
-                    }}
-                  />
-                </div>
+        <div className="mo-grid">
+          <section className="mo-box">
+            <h2>Paid order value</h2>
+            <small>{period} · By order date in Qatar</small>
+            {!paidOrders.length ? <p>No paid orders in this period.</p> : (
+              <div className="mo-bars" tabIndex={0} role="region" aria-label="Paid sales by date">
+                {salesChartData.map(day => (
+                  <div key={day.label}>
+                    <div className="mo-head"><span>{day.label}</span><strong>{formatQAR(day.total)}</strong></div>
+                    <div className="mo-track"><div style={{width: `${day.total / maximumDailySales * 100}%`}} /></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+          <section className="mo-box">
+            <h2>Best sellers</h2>
+            <small>{period} · Ranked by units sold on paid orders</small>
+            {!topSellingProducts.length && <p>No product sales in this period.</p>}
+            {topSellingProducts.map((item, index) => (
+              <div key={item.productId} className="mo-row">
+                <span className="mo-rank">{index + 1}</span>
+                <div><strong>{item.name}</strong><small>{formatQAR(item.revenue)}</small></div>
+                <strong>{item.unitsSold} {item.unitsSold === 1 ? "unit" : "units"}</strong>
               </div>
             ))}
-          </div>
-
-          <p
-            style={{
-              marginTop: "20px",
-              fontSize: "12px",
-              color: "#6b7280",
-            }}
-          >
-            Sales are grouped by the date the order
-            was placed, not the date payment was
-            collected.
-          </p>
+          </section>
         </div>
-
-        <p
-          style={{
-            marginTop: "12px",
-            fontSize: "13px",
-            color: "#6b7280",
-          }}
-        >
-          Collected revenue includes delivery fees
-          and only orders recorded as paid.
-          Cancelled, refunded, and unpaid orders
-          are not included.
-        </p>
       </section>
-          
-      {/* Top-Selling Products */}
-      <section
-        aria-label="Top-Selling Products"
-        style={{
-          marginBottom: "28px",
-          padding: "20px",
-          background: "#ffffff",
-          border: "1px solid #e5e7eb",
-          borderRadius: "12px",
-        }}
-      >
-        <h2
-          style={{
-            marginTop: 0,
-            marginBottom: "8px",
-            color: "#111827",
-          }}
-        >
-          🏆 Top-Selling Products
-        </h2>
-
-        <p
-          style={{
-            fontSize: "13px",
-            color: "#6b7280",
-            marginBottom: "20px",
-          }}
-        >
-          Top 5 products by units sold —{" "}
-          {
-            SALES_DATE_FILTERS.find(
-              (filter) =>
-                filter.value === salesDateFilter
-            )?.label
-          }
-        </p>
-
-        {topSellingProducts.length === 0 ? (
-          <p style={{ color: "#6b7280" }}>
-            No paid product sales for this period.
-          </p>
-        ) : (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-            }}
-          >
-            {topSellingProducts.map(
-              (product, index) => (
-                <div key={product.productId}>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: "10px",
-                      marginBottom: "8px",
-                    }}
-                  >
-                    <div>
-                      <strong
-                        style={{ color: "#111827" }}
-                      >
-                        {index + 1}. {product.name}
-                      </strong>
-
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          color: "#6b7280",
-                          marginTop: "4px",
-                        }}
-                      >
-                        {formatQAR(product.revenue)}{" "}
-                        product revenue
-                      </div>
-                    </div>
-
-                    <strong
-                      style={{
-                        color: "#0f766e",
-                        fontSize: "14px",
-                      }}
-                    >
-                      {product.unitsSold}{" "}
-                      {product.unitsSold === 1
-                        ? "unit"
-                        : "units"}{" "}
-                      sold
-                    </strong>
-                  </div>
-
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "10px",
-                      background: "#e5e7eb",
-                      borderRadius: "999px",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${
-                          (product.unitsSold /
-                            topSellingProducts[0]
-                              .unitsSold) *
-                          100
-                        }%`,
-                        height: "100%",
-                        background: "#0f766e",
-                        borderRadius: "999px",
-                      }}
-                    />
-                  </div>
-                </div>
-              )
-            )}
+      <span className="mo-label">Store activity · All dates</span>
+      <div className="mo-grid">
+        <section className="mo-box">
+          <div className="mo-head"><h2>Recent orders</h2><Link to="/admin/orders">All orders ({orders.length}) →</Link></div>
+          {!recentOrders.length && <p>No orders yet.</p>}
+          {recentOrders.map(orderRow)}
+        </section>
+        <section className="mo-box">
+          <div className="mo-head"><h2>Restock list</h2><Link to="/admin/products?filter=low-stock">Low stock ({lowStockProducts.length}) →</Link></div>
+          <div className="mo-links">
+            <Link to="/admin/products">{products.length} products</Link>
+            <Link to="/admin/products?filter=active">{activeProducts} active</Link>
           </div>
-        )}
-      </section>
-
-      {/* Existing dashboard statistics */}
-      <div className="admin-dashboard-grid">
-        <Link
-          to="/admin/orders"
-          className="admin-dashboard-card"
-        >
-          <span>Total Orders</span>
-          <strong>{orders.length}</strong>
-        </Link>
-
-        <Link
-          to="/admin/orders?status=pending"
-          className="admin-dashboard-card"
-        >
-          <span>Pending Orders</span>
-          <strong>{pendingOrders}</strong>
-        </Link>
-
-        <Link
-          to="/admin/products"
-          className="admin-dashboard-card"
-        >
-          <span>Total Products</span>
-          <strong>{products.length}</strong>
-        </Link>
-
-        <Link
-          to="/admin/products?filter=active"
-          className="admin-dashboard-card"
-        >
-          <span>Active Products</span>
-          <strong>{activeProducts}</strong>
-        </Link>
-
-        <Link
-          to="/admin/products?filter=low-stock"
-          className="admin-dashboard-card"
-        >
-          <span>Low Stock</span>
-          <strong>{lowStockProducts.length}</strong>
-        </Link>
+          {!lowStockProducts.length && <p>No active products need restocking.</p>}
+          {lowStockProducts.map(item => (
+            <Link className="mo-row" key={item._id} to={`/admin/products/${item._id}/edit`}>
+              <strong>{item.name}</strong>
+              <span className="mo-badge" data-state={Number(item.stock) <= 0 ? "empty" : "pending"}>
+                {Number(item.stock) <= 0 ? "Out of stock" : `${item.stock} left`}
+              </span>
+            </Link>
+          ))}
+        </section>
       </div>
-
-      {/* Recent Orders */}
-      <section className="admin-recent-orders">
-        <div className="admin-recent-orders-heading">
-          <h2>Recent Orders</h2>
-
-          <Link to="/admin/orders">
-            View All Orders
-          </Link>
-        </div>
-
-        {recentOrders.length === 0 ? (
-          <p>No orders yet.</p>
-        ) : (
-          <div className="admin-recent-orders-list">
-            {recentOrders.map((order) => (
-              <Link
-                key={order._id}
-                to={`/admin/orders/${order._id}`}
-                className="admin-recent-order"
-              >
-                <div>
-                  <strong>
-                    {order.customer.fullName}
-                  </strong>
-
-                  <span>
-                    {new Date(
-                      order.createdAt
-                    ).toLocaleDateString("en-GB")}
-                  </span>
-                </div>
-
-                <div>
-                  <strong>
-                    {formatQAR(
-                      getOrderAmount(order)
-                    )}
-                  </strong>
-
-                  <span>{order.orderStatus}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Low-stock products */}
-      <section className="admin-low-stock">
-        <h2>Products Needing Restock</h2>
-
-        {lowStockProducts.length === 0 ? (
-          <p>
-            All active products have sufficient stock.
-          </p>
-        ) : (
-          <div className="admin-low-stock-list">
-            {lowStockProducts.map((product) => (
-              <Link
-                key={product._id}
-                to={`/admin/products/${product._id}/edit`}
-                className="admin-low-stock-item"
-              >
-                <span>{product.name}</span>
-
-                <strong>
-                  {Number(product.stock) === 0
-                    ? "Out of stock"
-                    : `${product.stock} left`}
-                </strong>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
     </main>
   );
 }

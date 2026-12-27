@@ -1,0 +1,67 @@
+.ms-orders {
+  --wine: #761735;
+  --line: #e6ded9;
+  width: min(1232px, 100% - 32px);
+  margin: 38px auto 72px;
+  padding: 0 10px;
+  font: 14px/1.5 Arial, sans-serif;
+  color: #301e24;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ms-orders * { min-width: 0; box-sizing: border-box; }
+.ms-orders .mao-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ms-orders h1 { font: 400 clamp(36px,4vw,50px)/1.2 Georgia,serif; letter-spacing: -.035em; margin: 4px 0; }
+.ms-orders small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .09em; color: #726369; text-transform: uppercase; margin-bottom: 5px; }
+.ms-orders .mao-title small { color: var(--wine); letter-spacing: .13em; }
+.ms-orders :is(button,input,select) {
+  border: 1px solid #d8cec9;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  color: inherit;
+  background: white;
+  font: inherit;
+}
+.ms-orders :is(input,select) { width: 100%; display: block; margin-top: 6px; font-weight: 400; }
+.ms-orders button { color: var(--wine); cursor: pointer; font-weight: 600; }
+.ms-orders .mao-title button { background: var(--wine); color: white; border-color: var(--wine); }
+.ms-orders button:disabled { opacity: .6; cursor: default; }
+.ms-orders :focus-visible { outline: 3px solid #98642a; outline-offset: 2px; }
+.ms-orders :is(.mao-tools,.mao-item,.mao-empty) {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  gap: 16px;
+  padding: 20px;
+}
+.ms-orders .mao-tools { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; margin: 24px 0 18px; font-weight: 600; }
+.ms-orders p { margin-block: 16px; color: #675a60; }
+.ms-orders [role=alert] { color: #a72738; }
+.ms-orders .mao-list { display: grid; gap: 12px; }
+.ms-orders .mao-item {
+  grid-template-columns: 1.2fr 1.3fr 1fr 1fr 1fr auto;
+  color: inherit;
+  text-decoration: none;
+  align-items: start;
+}
+.ms-orders .mao-item:hover { border-color: var(--wine); }
+.ms-orders .mao-item span { display: block; margin-top: 5px; font-size: 13px; color: #675a60; }
+.ms-orders .mao-item > div:first-child strong { color: var(--wine); font-size: 17px; }
+.ms-orders .mao-item .mao-open { color: var(--wine); font-size: 22px; align-self: center; }
+.ms-orders b { display: inline-block; padding: 3px 10px; border-radius: 15px; font-size: 12px; color: #435676; background: #ebf1fa; }
+.ms-orders :is([data-state=paid],[data-state=delivered]) { background: #e6f6ef; color: #12634c; }
+.ms-orders [data-state=pending] { background: #ffefce; color: #764807; }
+.ms-orders :is([data-state=cancelled],[data-state=failed],[data-state=refunded]) { background: #f7edf1; color: var(--wine); }
+.ms-orders .mao-discount { grid-column: 1/-1; display: flex; gap: 8px 16px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; align-items: baseline; }
+@media (max-width: 900px) {
+  .ms-orders { padding: 0; margin-top: 24px; }
+  .ms-orders :is(.mao-tools,.mao-item) { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 16px; gap: 14px; }
+  .ms-orders .mao-tools > :first-child { grid-column: 1/-1; }
+  .ms-orders .mao-open { justify-self: end; }
+  .ms-orders :is(input,select) { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .ms-orders .mao-tools { grid-template-columns: 1fr; }
+}

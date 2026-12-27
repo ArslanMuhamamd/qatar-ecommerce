@@ -1,0 +1,19 @@
+*{box-sizing:border-box}
+body{margin:0;background:#fcf8f4;color:#341d20;font:16px/1.6 Arial,sans-serif}
+header{background:#761735;color:white;display:flex;align-items:center;justify-content:space-between;padding:14px 6vw}
+a{color:#761735;text-underline-offset:4px}
+header a{color:white;letter-spacing:.12em;font:20px Georgia,serif;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:12px 18px}
+header button{background:transparent;border:1px solid #ffffff80;color:white;padding:7px 14px}
+main{max-width:590px;width:calc(100% - 28px);margin:4vh auto;border:1px solid #ecded5;border-radius:20px;overflow:hidden;background:white}
+.art{background:#f8dfcc url('/collection/gifts.webp') right 53% / cover;height:clamp(145px,36vw,215px)}
+section{padding:clamp(20px,5vw,36px)}
+h1{font:400 clamp(32px,6vw,42px)/1.16 Georgia,serif;margin:0}
+:lang(ar) h1{font-family:Tahoma,Arial,sans-serif}
+#note,nav,#status,#preview{font-size:14px}
+#note{color:#685450}
+#action{width:100%;background:#761735;color:white;font-weight:bold}
+#action:disabled{background:#ede5df;color:#705954;cursor:default}
+#status{color:#761735;font-weight:600}
+nav{border-top:1px solid #ecded5;padding-top:15px;display:flex;gap:12px 20px;flex-wrap:wrap}
+#preview{background:#ffefd7;text-align:center;padding:9px}

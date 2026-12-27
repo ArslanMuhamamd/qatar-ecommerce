@@ -3,6 +3,7 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {connect} from 'node:net';
 import {setTimeout as pause} from 'node:timers/promises';
+const testOrders = process.argv.includes('--order-test');
 const api='http://127.0.0.1:5000';
 const vite='node_modules/vite/bin/vite.js';
 const children=new Set();
@@ -15,7 +16,7 @@ function finish(code) {
 }
 process.on('SIGINT',()=>finish(0));
 process.on('SIGTERM',()=>finish(0));
-function launch(cwd,args,env,onReady) {
+function launch(cwd,args,env,onReady,onIsolated) {
   const proc=spawn(process.execPath,args,{cwd,env:{...process.env,...env},stdio:cwd==='server'?['inherit','pipe','inherit']:'inherit'});
   children.add(proc);
   if(onReady){
@@ -23,6 +24,7 @@ function launch(cwd,args,env,onReady) {
     proc.stdout.on('data', chunk=>{
       process.stdout.write(chunk);
       tail=(tail+chunk.toString()).slice(-1024);
+      if(tail.includes('MARSA ORDER TEST ACTIVE'))onIsolated();
       if(tail.includes('LOCAL TEST ADMIN READY'))onReady();
     });
   }
@@ -64,7 +66,12 @@ async function start(){
   if(process.platform!=='win32')throw Error('Local demo requires Windows.');
   if(stopping)return;
   let ready=false;
-  launch('server',['server.js'],{PORT:'5000',NODE_ENV:'development',MARSA_CATALOG:'1',MARSA_DEMO:'0',LOCAL_TEST_DB:'true',RENDER:'false'},()=>{ready=true});
+  let isolated = !testOrders;
+  launch('server',['server.js'],{
+    PORT:'5000', NODE_ENV:'development', MARSA_CATALOG:'1', MARSA_DEMO:'0',
+    LOCAL_TEST_DB:'true', RENDER:'false', MARSA_ORDER_TEST:testOrders?'1':'0',
+    ...(testOrders ? {RESEND_API_KEY:''} : {})
+  },()=>{ready=true},()=>{isolated=true});
   let last='Waiting for database';
   for(let i=0;i<120&&!stopping;i++){
     await pause(500);
@@ -73,6 +80,7 @@ async function start(){
     try{counts=await products()}catch(e){last=e.message;continue}
     last=JSON.stringify(counts);
     if(!ready)continue;
+    if(!isolated)throw Error('Order test mode not confirmed. Check the local catalog patch.');
     console.log('Local API',counts);
     if(!stopping)launch('client',[vite,'--host','localhost','--port','5173','--strictPort'],{VITE_API_URL:api,NODE_ENV:'development'});
     return;

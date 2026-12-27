@@ -44,7 +44,22 @@
 .ms-tracking button:disabled { opacity: .68; }
 .ms-tracking [role="alert"], .ms-tracking [role="status"] { margin-top: 14px; line-height: 1.5; }
 .ms-tracking .mt-secret { display: flex; align-items: stretch; gap: 8px; }
+.ms-tracking .mt-secret input { flex: 1; min-width: 0; }
+.ms-tracking .mt-alternate {
+  display: block;
+  margin: 12px auto 0;
+  color: var(--wine);
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  line-height: 1.5;
+  min-height: 44px;
+  cursor: pointer;
+}
 .ms-tracking .mt-secret button {
+  flex: none;
+  white-space: nowrap;
   cursor: pointer;
   background: white;
   border: 1px solid var(--edge);

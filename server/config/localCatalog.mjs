@@ -41,6 +41,12 @@ export async function restoreLocal(Product, connection) {
   const rows = await loadCatalog();
   await mkdir(folder, {recursive:true});
   if (rows.length) await Product.insertMany(rows);
+  if (process.env.MARSA_ORDER_TEST === '1') {
+    // Both Resend paths read the key at send time, after dotenv has loaded.
+    process.env.RESEND_API_KEY = '';
+    console.log('MARSA ORDER TEST ACTIVE - Resend off, catalog writes off');
+    return;
+  }
   let previous;
   let busy = false;
   async function save() {
