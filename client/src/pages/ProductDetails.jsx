@@ -97,7 +97,7 @@ useEffect(() => {
     .trim()
     .slice(0, 160);
 
-  document.title = `${productName} | QatarStore`;
+  document.title = `${productName} | MARSA SELECT`;
 
   if (descriptionTag && seoDescription) {
     descriptionTag.setAttribute(

@@ -175,7 +175,9 @@ export default function FollowUs() {
                     href: profile.url,
                     target: "_blank",
                     rel: "noopener noreferrer",
-                    "aria-label": `Visit QatarStore on ${profile.name}`,
+                    "aria-label": isArabic
+                      ? `زيارة مرسى سيليكت على ${profile.name}`
+                      : `Visit MARSA SELECT on ${profile.name}`,
                   }
                 : {})}
               style={{

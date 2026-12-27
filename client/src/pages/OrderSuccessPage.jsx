@@ -120,7 +120,7 @@ function OrderSuccessPage() {
 
 
       const details = [
-        "QatarStore Order Details",
+        "MARSA SELECT Order Details",
         `Order Number: ${order.orderNumber ?? order._id}`,
         `Private Order Reference: ${order._id}`,
         `Private Tracking Code: ${trackingCode}`,

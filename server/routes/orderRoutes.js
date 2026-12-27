@@ -109,7 +109,7 @@ async function sendNewOrderEmail(order) {
 
     const sender =
       process.env.RESEND_FROM_EMAIL ||
-      "QatarStore <onboarding@resend.dev>";
+      "MARSA SELECT <onboarding@resend.dev>";
 
     const orderItems = order.items.map((item) => {
       const variant = [
@@ -139,7 +139,7 @@ async function sendNewOrderEmail(order) {
     ).replace(/\/+$/, "");
 
     const message = [
-      "New QatarStore order received!",
+      "New MARSA SELECT order received!",
       "",
       `Order ID: ${order._id}`,
       "",
@@ -191,7 +191,7 @@ async function sendNewOrderEmail(order) {
           from: sender,
           to: [recipient],
           subject:
-            `New QatarStore Order - ${order._id}`,
+            `New MARSA SELECT Order - ${order._id}`,
           text: message,
         }),
         signal: AbortSignal.timeout(5000),

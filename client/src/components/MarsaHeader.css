@@ -1,0 +1,92 @@
+.announcement-bar {
+  background: #64132d;
+  color: #fff7ef;
+  padding-block: 10px;
+  line-height: 1.4;
+}
+.main-header .header-container {
+  gap: 22px;
+  padding-block: 17px;
+  color: #341d20;
+}
+.marsa-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  color: #761735;
+  text-align: center;
+  font: 500 27px/1.12 Georgia, "Times New Roman", serif;
+  letter-spacing: .09em;
+}
+.marsa-brand small {
+  display: block;
+  padding-inline-start: .42em;
+  margin-top: 5px;
+  font: 600 10px/1.15 Arial, sans-serif;
+  letter-spacing: .42em;
+  color: #855c28;
+}
+.marsa-brand [lang="ar"], .marsa-brand [lang="ar"] small {
+  letter-spacing: normal;
+  font-family: Tahoma, Arial, sans-serif;
+  font-weight: bold;
+  line-height: 1.16;
+  padding: 0;
+}
+.marsa-brand [lang="ar"] small { font-size: 15px; margin-top: 2px; }
+.main-header .search-box { min-width: 0; max-width: none; }
+.main-header .search-box input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #dfd4ce;
+  border-inline-end: 0;
+  border-radius: 0;
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+  background: #fffcf9;
+  text-overflow: ellipsis;
+}
+.main-header .search-box > button[type="submit"] {
+  background: #761735;
+  border-radius: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+.main-header .search-box > button[type="submit"]:hover { background: #4b0e20; }
+.main-header :focus-visible, .main-nav a:focus-visible {
+  outline: 2px solid #761735;
+  outline-offset: 2px;
+}
+.main-header .search-box input:focus { outline: 2px solid #761735; outline-offset: -2px; }
+.main-header .header-actions {
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 480px;
+}
+.main-header .header-actions button, .main-nav .nav-container a { color: #49182a; }
+.main-nav .nav-container a:hover, .main-header .header-actions a:hover {
+  opacity: 1;
+  color: #761735;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 1040px) {
+  .main-header .header-container { flex-wrap: wrap; justify-content: space-between; gap: 15px; }
+  .main-header .search-box { order: 3; flex: 1 0 100%; }
+  .main-header .header-actions { margin: 0; }
+}
+@media (max-width: 745px) {
+  .main-header .header-container { justify-content: center; gap: 12px; }
+  .main-header .header-actions {
+    width: 100%;
+    max-width: none;
+    display: flex;
+    gap: 4px 14px;
+    font-size: 13px;
+  }
+  .main-header .header-actions a { padding-block: 9px; }
+  .marsa-brand img { width: 46px; height: 46px; }
+  .marsa-brand { font-size: 24px; }
+}

@@ -1114,8 +1114,8 @@ function TrackOrderPage() {
                 }}
               >
                 {text(
-                  "Thank you for shopping with QatarStore! Share your experience with a product you purchased.",
-                  "شكراً لتسوقك من قطر ستور! شاركنا تجربتك مع أحد المنتجات التي اشتريتها."
+                  "Thank you for shopping with MARSA SELECT! Share your experience with a product you purchased.",
+                  "شكراً لتسوقك من مرسى سيليكت! شاركنا تجربتك مع أحد المنتجات التي اشتريتها."
                 )}
               </p>
 

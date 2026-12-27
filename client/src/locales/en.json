@@ -311,7 +311,7 @@
 
   "delivery": {
     "title": "Delivery Policy",
-    "intro": "QatarStore currently provides delivery across Qatar. Available delivery charges are shown during checkout before an order is placed.",
+    "intro": "MARSA SELECT currently provides delivery across Qatar. Available delivery charges are shown during checkout before an order is placed.",
     "timeTitle": "Delivery time",
     "timeText": "Orders are normally delivered within 1–2 days. Delivery times may vary depending on product availability, delivery location and other operational circumstances.",
     "chargesTitle": "Delivery charges",
@@ -325,7 +325,7 @@
 
   "returns": {
     "title": "Returns & Refunds Policy",
-    "intro": "We want every QatarStore order to arrive correctly and in good condition. The following policy applies in addition to any rights available to customers under applicable consumer-protection laws in Qatar.",
+    "intro": "We want every MARSA SELECT order to arrive correctly and in good condition. The following policy applies in addition to any rights available to customers under applicable consumer-protection laws in Qatar.",
     "periodTitle": "7-day return period",
     "periodText": "For eligible non-perishable products, customers may request a return within 7 days of delivery.",
     "conditionText": "To qualify for a change-of-mind return, the product must be unused, unopened, in its original condition and, where applicable, in its original packaging.",
@@ -343,14 +343,14 @@
     "refundsTitle": "Refunds",
     "refundsText": "Once a return or refund request has been reviewed and approved, we will agree the appropriate refund method with the customer. For Cash on Delivery orders, the refund may be arranged by an appropriate cash or electronic transfer method.",
     "requestTitle": "How to request a return",
-    "requestText": "Contact QatarStore using the email or WhatsApp details shown on our Contact page. Please provide your order number and a brief explanation of the reason for the return.",
+    "requestText": "Contact MARSA SELECT using the email or WhatsApp details shown on our Contact page. Please provide your order number and a brief explanation of the reason for the return.",
     "rightsTitle": "Consumer rights",
     "rightsText": "Nothing in this policy is intended to exclude or limit any rights or remedies available to consumers under the laws and regulations of Qatar."
   },
 
   "privacy": {
     "title": "Privacy Policy",
-    "intro": "This Privacy Policy explains how QatarStore collects, uses and protects information when customers browse our website, contact us or place an order.",
+    "intro": "This Privacy Policy explains how MARSA SELECT collects, uses and protects information when customers browse our website, contact us or place an order.",
     "collectTitle": "Information we collect",
     "collectText1": "When you place an order, we may collect information including your name, phone number, delivery address, delivery area, order details and any delivery notes you choose to provide.",
     "collectText2": "If you contact us by email, WhatsApp or another support channel, we may also receive the information you provide as part of that communication.",
@@ -364,7 +364,7 @@
     "use6": "Maintain the security and proper operation of the website.",
     "use7": "Meet applicable legal or regulatory obligations.",
     "paymentTitle": "Payment information",
-    "paymentText": "QatarStore currently offers Cash on Delivery. Online card payments are not currently enabled, and we do not ask customers to enter card details through the website.",
+    "paymentText": "MARSA SELECT currently offers Cash on Delivery. Online card payments are not currently enabled, and we do not ask customers to enter card details through the website.",
     "sharingTitle": "Sharing of information",
     "sharingText1": "We do not sell customer personal information.",
     "sharingText2": "We may share information where reasonably necessary with service providers involved in operating the website, storing information, processing orders, providing technical services or completing deliveries.",
@@ -376,16 +376,16 @@
     "yourInfoTitle": "Your information",
     "yourInfoText": "If you believe information you provided to us is incorrect, or if you have a question or request concerning your personal information, please contact us using the details on our Contact page.",
     "thirdPartyTitle": "Third-party services",
-    "thirdPartyText": "QatarStore uses third-party technology and hosting services to operate the website and store business data. Those services may process information as necessary to provide their services to us.",
+    "thirdPartyText": "MARSA SELECT uses third-party technology and hosting services to operate the website and store business data. Those services may process information as necessary to provide their services to us.",
     "changesTitle": "Changes to this policy",
     "changesText": "We may update this Privacy Policy when our services, technology or legal requirements change. The latest version will be published on this page.",
     "contactTitle": "Contact us",
-    "contactText": "For privacy-related questions, contact QatarStore through the email or WhatsApp details shown on our Contact page."
+    "contactText": "For privacy-related questions, contact MARSA SELECT through the email or WhatsApp details shown on our Contact page."
   },
 
   "terms": {
     "title": "Terms & Conditions",
-    "intro": "These Terms & Conditions apply to the use of QatarStore and to orders placed through our website. By using the website or placing an order, you agree to these terms.",
+    "intro": "These Terms & Conditions apply to the use of MARSA SELECT and to orders placed through our website. By using the website or placing an order, you agree to these terms.",
     "productsTitle": "Products and information",
     "productsText1": "We aim to provide accurate product descriptions, images, prices and stock information. Product colours and appearance may vary slightly depending on the device or screen used to view the website.",
     "productsText2": "We may correct an obvious error in a product description, price or other information when necessary.",
@@ -394,46 +394,46 @@
     "availabilityText2": "If an ordered product is unavailable, we may contact the customer to discuss an alternative or cancel the affected item or order.",
     "placingTitle": "Placing an order",
     "placingText1": "Customers must provide accurate and complete information when placing an order, including their name, phone number, delivery area and delivery address.",
-    "placingText2": "After an order is submitted, QatarStore may contact the customer when necessary to confirm the order, delivery details or other relevant information.",
+    "placingText2": "After an order is submitted, MARSA SELECT may contact the customer when necessary to confirm the order, delivery details or other relevant information.",
     "pricesTitle": "Prices",
     "pricesText1": "Product prices are displayed in Qatari Riyals (QAR). Any applicable delivery fee is shown during checkout before the customer confirms the order.",
     "pricesText2": "Prices and delivery charges may be updated from time to time. The amounts displayed at checkout when the order is placed will apply to that order, subject to the correction of any obvious pricing error.",
     "paymentTitle": "Payment",
-    "paymentText1": "QatarStore currently accepts Cash on Delivery where available.",
+    "paymentText1": "MARSA SELECT currently accepts Cash on Delivery where available.",
     "paymentText2": "Online card payments are not currently enabled. Customers should not provide payment-card details by email, WhatsApp, delivery notes or other website fields.",
     "deliveryTitle": "Delivery",
-    "deliveryText1": "QatarStore provides delivery across Qatar. Delivery times and charges are described in our Delivery Policy and are subject to the delivery information provided by the customer.",
+    "deliveryText1": "MARSA SELECT provides delivery across Qatar. Delivery times and charges are described in our Delivery Policy and are subject to the delivery information provided by the customer.",
     "deliveryText2": "Customers are responsible for ensuring that someone can receive the order at the provided delivery address.",
     "cancellationTitle": "Order cancellation",
     "cancellationText1": "If you need to cancel an order, please contact us as soon as possible. We will try to accommodate the request, but cancellation may not always be possible once an order has been prepared or dispatched.",
-    "cancellationText2": "QatarStore may also cancel an order where reasonably necessary because of stock availability, incorrect information, suspected fraudulent activity, operational difficulties or an obvious pricing or product-information error.",
+    "cancellationText2": "MARSA SELECT may also cancel an order where reasonably necessary because of stock availability, incorrect information, suspected fraudulent activity, operational difficulties or an obvious pricing or product-information error.",
     "returnsTitle": "Returns and refunds",
     "returnsText": "Returns and refunds are handled according to our Returns & Refunds Policy. Some products, including certain opened, perishable or customized items, may have different return conditions because of their nature.",
     "useTitle": "Website use",
     "useText": "You must not misuse the website, attempt unauthorized access, interfere with its operation, submit fraudulent orders or use the website for unlawful purposes.",
     "availabilitySiteTitle": "Website availability",
-    "availabilitySiteText": "We aim to keep QatarStore available and functioning correctly, but we cannot guarantee that the website will always operate without interruption or technical problems.",
+    "availabilitySiteText": "We aim to keep MARSA SELECT available and functioning correctly, but we cannot guarantee that the website will always operate without interruption or technical problems.",
     "changesTitle": "Changes to these terms",
     "changesText": "We may update these Terms & Conditions when our products, services, policies or operating requirements change. The latest version will be published on this page.",
     "lawTitle": "Applicable law",
     "lawText": "These Terms & Conditions are intended to operate in accordance with the applicable laws and regulations of the State of Qatar. Nothing in these terms is intended to limit rights provided to consumers under applicable law.",
     "contactTitle": "Contact us",
-    "contactText": "If you have questions about these terms or an order, contact QatarStore using the email or WhatsApp details available on our Contact page."
+    "contactText": "If you have questions about these terms or an order, contact MARSA SELECT using the email or WhatsApp details available on our Contact page."
   }
 },
 
 "contactPage": {
   "title": "Contact Us",
-  "intro": "Need help with an order, delivery or product? You can contact QatarStore by email or WhatsApp using the details below.",
+  "intro": "Need help with an order, delivery or product? You can contact MARSA SELECT by email or WhatsApp using the details below.",
   "email": "Email",
   "emailNote": "Please include your order number when contacting us about an existing order.",
   "whatsappPhone": "WhatsApp / Phone",
-  "whatsappNote": "Click the number above to start a WhatsApp conversation with QatarStore.",
+  "whatsappNote": "Click the number above to start a WhatsApp conversation with MARSA SELECT.",
   "orderSupport": "Order support",
   "orderSupportText": "When contacting us about an existing order, please have your order number available so we can assist you more efficiently.",
   "responseTimes": "Response times",
   "responseText": "We aim to respond to customer-support messages as soon as reasonably possible. Response times may vary during busy periods.",
-  "whatsappMessage": "Hello QatarStore, I need help with my order."
+  "whatsappMessage": "Hello MARSA SELECT, I need help with my order."
 },
 
 "footer": {
@@ -442,7 +442,7 @@
   "privacyPolicy": "Privacy Policy",
   "terms": "Terms & Conditions",
   "contact": "Contact Us",
-  "copyright": "© {{year}} QatarStore. All rights reserved."
+  "copyright": "© {{year}} MARSA SELECT. All rights reserved."
 },
 
 "notFound": {

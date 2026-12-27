@@ -1,69 +1,19 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import "./Collection.css";
 
 function Hero() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-
   return (
-    <section className="hero">
-      <div className="hero-content">
-        <p className="hero-eyebrow">
-          {t("hero.eyebrow")}
-        </p>
-
-        <h1>
-          {t("hero.titleMain")}
-          <span>{t("hero.titleAccent")}</span>
-        </h1>
-
-        <p className="hero-description">
-          {t("hero.description")}
-        </p>
-
-        <div className="hero-buttons">
-          <button
-            type="button"
-            className="hero-primary"
-            onClick={() => navigate("/products")}
-          >
-            {t("hero.shopNow")}
-          </button>
-
-          <button
-            type="button"
-            className="hero-secondary"
-            onClick={() =>
-              navigate("/category/gifts")
-            }
-          >
-            {t("hero.exploreGifts")}
-          </button>
-        </div>
-      </div>
-
-      <div className="hero-feature">
-        <div className="hero-feature-content">
-          <span>
-            {t("hero.featureLabel")}
-          </span>
-
-          <h2>
-            {t("hero.featureTitle")}
-          </h2>
-
-          <p>
-            {t("hero.featureDescription")}
-          </p>
-
-          <button
-            type="button"
-            onClick={() =>
-              navigate("/category/gifts")
-            }
-          >
-            {t("hero.shopGifts")}
-          </button>
+    <section className="qs-banner">
+      <div className="qs-photo" aria-hidden="true" />
+      <div className="qs-copy">
+        <p className="qs-label">{t("hero.eyebrow")}</p>
+        <h1>{t("hero.titleMain")}<span>{t("hero.titleAccent")}</span></h1>
+        <p className="qs-summary">{t("hero.description")}</p>
+        <div className="qs-links">
+          <Link to="/products">{t("hero.shopNow")}</Link>
+          <Link to="/category/gifts">{t("hero.exploreGifts")}</Link>
         </div>
       </div>
     </section>

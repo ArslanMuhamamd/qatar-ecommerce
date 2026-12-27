@@ -58,11 +58,11 @@ export async function onRequestGet(context) {
       return context.next();
     }
 
-    const title = `${product.name} | QatarStore`;
+    const title = `${product.name} | MARSA SELECT`;
 
     const description = String(
       product.description ||
-        `Shop ${product.name} online in Qatar at QatarStore.`
+        `Shop ${product.name} online in Qatar at MARSA SELECT.`
     )
       .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")
@@ -84,7 +84,7 @@ export async function onRequestGet(context) {
     const tags = [
       `<meta name="description" content="${escapeHtml(description)}">`,
       `<meta property="og:type" content="product">`,
-      `<meta property="og:site_name" content="QatarStore">`,
+      `<meta property="og:site_name" content="MARSA SELECT">`,
       `<meta property="og:title" content="${escapeHtml(title)}">`,
       `<meta property="og:description" content="${escapeHtml(description)}">`,
       `<meta property="og:url" content="${escapeHtml(productUrl.href)}">`,

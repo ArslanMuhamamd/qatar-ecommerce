@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import "./MarsaHeader.css";
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 
@@ -511,8 +512,6 @@ function Header() {
     }
   };
 
-  const logoImage = null;
-
   return (
     <>
       <div className="announcement-bar">
@@ -521,16 +520,12 @@ function Header() {
 
       <header className="main-header">
         <div className="header-container">
-          <Link to="/" className="logo">
-            {logoImage ? (
-              <img
-                src={logoImage}
-                alt="QatarStore"
-                className="logo-image"
-              />
-            ) : (
-              <span>QatarStore</span>
-            )}
+          <Link to="/" className="marsa-brand">
+            <img src="/marsa.webp" alt="" width="52" height="52" />
+            <span lang={isArabic ? "ar" : "en"}>
+              {isArabic ? "مرسى" : "MARSA"}
+              <small>{isArabic ? "سيليكت" : "SELECT"}</small>
+            </span>
           </Link>
 
           {/* Smart search with live suggestions */}
@@ -645,7 +640,7 @@ function Header() {
                           "1px solid #f3f4f6",
                         borderRadius: 0,
                         backgroundColor: selected
-                          ? "#f0fdfa"
+                          ? "#fff2e4"
                           : "#ffffff",
                         color: "#111827",
                         textAlign: isArabic
@@ -718,7 +713,7 @@ function Header() {
             <button
               type="button"
               onClick={handleLanguageChange}
-              aria-label="Change language"
+              aria-label={isArabic ? "Switch to English" : "التبديل إلى العربية"}
               style={{
                 background: "transparent",
                 border: "1px solid #d6d6d6",
@@ -745,7 +740,6 @@ function Header() {
                   : "Track Order"
               }
             >
-              📦{" "}
               {isArabic
                 ? "تتبع الطلب"
                 : "Track Order"}

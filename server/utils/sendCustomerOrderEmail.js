@@ -107,8 +107,8 @@ export async function sendCustomerOrderEmail(order) {
         : "";
 
     const plainText = [
-      "QatarStore | Order Confirmation",
-      "تأكيد طلبك من قطر ستور",
+      "MARSA SELECT | Order Confirmation",
+      "تأكيد طلبك من مرسى سيليكت",
       "",
       `Hello ${name},`,
       "Thank you! Your order has been received successfully.",
@@ -133,7 +133,7 @@ export async function sendCustomerOrderEmail(order) {
       "------------------------------",
       "",
       `مرحباً ${name}،`,
-      "شكراً لتسوقك من قطر ستور. تم استلام طلبك بنجاح.",
+      "شكراً لتسوقك من مرسى سيليكت. تم استلام طلبك بنجاح.",
       `رقم الطلب: ${orderNumber}`,
       "المنتجات:",
       ...itemText,
@@ -153,7 +153,7 @@ export async function sendCustomerOrderEmail(order) {
       "احتفظ برمز التتبع الخاص الظاهر في صفحة تأكيد الطلب للاطلاع على تفاصيل الطلب.",
       "",
       "Thank you / شكراً لكم",
-      "QatarStore",
+      "MARSA SELECT",
     ].join("\n");
 
     const itemRows = items
@@ -193,11 +193,11 @@ export async function sendCustomerOrderEmail(order) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QatarStore Order Confirmation</title>
+  <title>MARSA SELECT Order Confirmation</title>
 </head>
 <body style="margin:0;background:#f4f7f6;color:#1f2937;font-family:Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-    Your QatarStore order #${escapeHtml(orderNumber)} is confirmed. / تم استلام طلبك.
+    Your MARSA SELECT order #${escapeHtml(orderNumber)} is confirmed. / تم استلام طلبك.
   </div>
 
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
@@ -209,7 +209,7 @@ export async function sendCustomerOrderEmail(order) {
 
           <tr>
             <td style="background:#0f766e;color:#ffffff;padding:28px 26px;text-align:center;">
-              <div style="font-size:26px;font-weight:bold;">QatarStore</div>
+              <div style="font-size:26px;font-weight:bold;">MARSA SELECT</div>
               <div style="font-size:14px;margin-top:8px;">
                 Order received · تم استلام طلبك
               </div>
@@ -303,7 +303,7 @@ export async function sendCustomerOrderEmail(order) {
               <div dir="rtl" lang="ar"
                 style="border-top:1px solid #e5e7eb;padding-top:20px;margin-top:22px;text-align:right;line-height:1.9;">
                 <h2 style="font-size:19px;margin:0 0 8px;">
-                  شكراً لطلبك من قطر ستور!
+                  شكراً لطلبك من مرسى سيليكت!
                 </h2>
 
                 <p style="margin:0 0 10px;">
@@ -332,7 +332,7 @@ export async function sendCustomerOrderEmail(order) {
 
           <tr>
             <td style="background:#f1f5f9;padding:18px;text-align:center;font-size:12px;color:#64748b;">
-              QatarStore · Qatar
+              MARSA SELECT · Qatar
             </td>
           </tr>
         </table>
@@ -352,7 +352,7 @@ export async function sendCustomerOrderEmail(order) {
       body: JSON.stringify({
         from: sender,
         to: [recipient],
-        subject: `QatarStore Order #${orderNumber} | تأكيد الطلب`,
+        subject: `MARSA SELECT Order #${orderNumber} | تأكيد الطلب`,
         html,
         text: plainText,
       }),
