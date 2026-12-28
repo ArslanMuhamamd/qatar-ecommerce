@@ -86,6 +86,7 @@ const AdminOrderDetailsPage = lazy(() =>
   import("./pages/AdminOrderDetailsPage")
 );
 
+const AdminSocialPage = lazy(() => import("./pages/AdminSocialPage.jsx"));
 const AdminOccasionsPage = lazy(() => import("./pages/AdminOccasionsPage.jsx"));
 const AdminProductsPage = lazy(() =>
   import("./pages/AdminProductsPage")
@@ -564,28 +565,11 @@ function ContactPage() {
 function SiteFooter() {
   const { t } = useTranslation();
 
-  const footerStyle = {
-    borderTop: "1px solid #e5e5e5",
-    padding: "32px 20px",
-    marginTop: "40px",
-  };
-
-  const footerInnerStyle = {
-    maxWidth: "1100px",
-    margin: "0 auto",
-  };
-
-  const footerLinksStyle = {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "12px 22px",
-    marginBottom: "18px",
-  };
-
   return (
-    <footer style={footerStyle}>
-      <div style={footerInnerStyle}>
-        <div style={footerLinksStyle}>
+    <footer className="ms-end">
+      <div>
+        <FollowUs />
+        <div className="ms-policies">
           <Link to="/delivery-policy">
             {t("footer.deliveryPolicy")}
           </Link>
@@ -818,7 +802,7 @@ function App() {
                 <Hero />
                 <Categories />
 
-                <main>
+                <main className="ms-home-content">
                   {!loading && !error && <OccasionShelf products={products} arabic={isArabic} />}
                   <section className="products-section ms-featured">
                     <div className="section-heading">
@@ -1052,7 +1036,6 @@ function App() {
                     </div>
                   </section>
                   <OfferInvite />
-                  <FollowUs />
                 </main>
               </>
             }
@@ -1188,6 +1171,7 @@ function App() {
             }
           />
 
+          <Route path="/admin/social" element={<ProtectedAdminRoute><AdminSocialPage /></ProtectedAdminRoute>} />
           <Route path="/admin/occasions" element={
             <ProtectedAdminRoute><AdminOccasionsPage /></ProtectedAdminRoute>
           } />

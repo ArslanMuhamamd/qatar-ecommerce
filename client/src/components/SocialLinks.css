@@ -1,0 +1,46 @@
+.ms-end { background:#fcf8f3; color:#46252e; margin-top:38px; border-top:1px solid #eaded7; }
+.ms-end > div { width:min(1232px,92%); margin:auto; padding:6px 0 26px; }
+.ms-connect { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; padding:30px 0; border-bottom:1px solid #e9dcd3; }
+.ms-connect small { color:#865727; font:bold 11px Arial,sans-serif; letter-spacing:.2em; }
+.ms-connect h2,.ms-settings h1 { margin:7px 0 0; color:#421a28; font:400 clamp(24px,3vw,34px)/1.25 Georgia,serif; }
+.ms-connect:dir(rtl) h2 { font-family:Tahoma,Arial,sans-serif; }
+.ms-networks,.ms-policies { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.ms-networks a { display:inline-flex; align-items:center; justify-content:center; gap:10px; border-radius:50%; min-width:46px; min-height:46px; background:white; border:1px solid #e4d5cd; color:#761735; }
+.ms-networks a:only-child[data-platform=whatsapp] { background:#761735; color:white; padding:0 20px; border:0; border-radius:24px; font:bold 15px Arial,sans-serif; }
+.ms-networks svg { height:23px; width:23px; }
+.ms-networks a:hover { color:white; background:#561027; }
+.ms-networks a[data-platform=whatsapp]:hover { background:#186349; }
+.ms-networks a[data-platform=instagram]:hover { background:#a32362; }
+.ms-networks a[data-platform=facebook]:hover { background:#1454a7; }
+.ms-networks a[data-platform=tiktok]:hover { background:#111; }
+.ms-networks a[data-platform=snapchat]:hover { background:#ffed52; color:#151515; }
+.ms-policies { gap:0 24px; margin:14px 0; font-size:14px; }
+.ms-policies a { display:flex; align-items:center; min-height:44px; }
+.ms-policies a:hover { text-decoration:underline; }
+.ms-end p { color:#705b56; font-size:13px; }
+.ms-settings { max-width:960px; margin:24px auto; padding-inline:12px; color:#341d20; }
+.ms-settings p { margin:18px 0; line-height:1.55; }
+.ms-settings fieldset { min-width:0; border:0; }
+.ms-settings fieldset div { display:grid; grid-template-columns:140px minmax(0,1fr) 44px 44px; align-items:center; gap:8px; padding-block:14px; border-bottom:1px solid #eee3dc; }
+.ms-settings input[type=url],.ms-settings button { min-width:0; min-height:44px; border-radius:8px; padding:9px; background:white; color:#661735; font-size:16px; border:1px solid #dfd3ce; }
+.ms-settings label { display:flex; gap:8px; align-items:center; font-weight:bold; min-height:44px; }
+.ms-settings input[type=checkbox] { width:18px; height:18px; accent-color:#761735; }
+.ms-settings button:disabled { opacity:.4; }
+.ms-settings button[type=submit] { background:#761735; color:white; margin-block:16px; padding-inline:20px; }
+.ms-settings [role=alert] { color:#961435; }
+@media(max-width:745px) {
+  .ms-settings fieldset div { grid-template-columns:1fr 44px 44px; }
+  .ms-settings input[type=url] { grid-row:2; grid-column:1/-1; }
+  .ms-policies { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .ms-invite { margin-block:12px; padding:18px; gap:12px; }
+  .ms-invite p { font-size:14px; }
+  .ms-invite a { text-align:center; width:100%; }
+  .ms-end { margin-top:24px; }
+  .ms-networks { gap:8px; }
+}
+
+@media (max-width:745px) {
+  .ms-home-content .ms-invite { margin-block:12px 0; }
+  .ms-end .ms-networks:has(> a:only-child[data-platform=whatsapp]),
+  .ms-end .ms-networks a:only-child[data-platform=whatsapp] { width:100%; }
+}

@@ -1,3 +1,4 @@
+import socialRoutes from "./routes/socialRoutes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -42,6 +43,7 @@ app.use(
 );
 
 app.use(express.json());
+app.use("/api/social", socialRoutes);
 
 // API routes
 app.use("/api/admin/auth", adminAuthRoutes);

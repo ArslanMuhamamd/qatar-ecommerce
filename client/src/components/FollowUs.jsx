@@ -1,33 +1,24 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import "./SocialLinks.css";
 
-// Add your official social profile URLs here later.
-const socialProfiles = [
-  {
-    name: "Instagram",
-    platform: "instagram",
-    url: "",
-  },
-  {
-    name: "Facebook",
-    platform: "facebook",
-    url: "",
-  },
-  {
-    name: "TikTok",
-    platform: "tiktok",
-    url: "",
-  },
-  {
-    name: "Snapchat",
-    platform: "snapchat",
-    url: "",
-  },
-  {
-    name: "WhatsApp",
-    platform: "whatsapp",
-    url: "https://wa.me/97471437270",
-  },
-];
+export const names = {whatsapp:"WhatsApp", instagram:"Instagram", facebook:"Facebook", tiktok:"TikTok", snapchat:"Snapchat"};
+const api = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/social";
+export async function socialRequest(admin, signal, data) {
+  const headers = {};
+  if (admin) {
+    const token = localStorage.getItem("adminToken");
+    if (!token) throw Error("Please sign in again.");
+    headers.Authorization = "Bearer " + token;
+  }
+  if (data) headers["Content-Type"] = "application/json";
+  const response = await fetch(api + (admin ? "/admin" : ""), {
+    headers, signal, cache:"no-store", method:data ? "PUT" : "GET", body:JSON.stringify(data)
+  });
+  const result = await response.json().catch(()=>null);
+  if (!response.ok || !result) throw Error(result?.message || "Could not load social settings. Check the API.");
+  return result;
+}
 
 function SocialIcon({ platform }) {
   if (platform === "instagram") {
@@ -113,108 +104,43 @@ function SocialIcon({ platform }) {
   );
 }
 
+export function SocialPreview({rows,ar}) {
+  const links = rows.filter(row=>row.enabled && row.url.trim());
+  if (!links.length) return null;
+  const chat = links.length === 1 && links[0].platform === "whatsapp";
+  return <section className="ms-connect" dir={ar?"rtl":"ltr"}>
+    <div>
+      <small>MARSA SELECT</small>
+      <h2>{chat ? (ar?"هل تحتاج مساعدة في اختيار هدية؟":"Need help choosing a gift?")
+        : (ar?"تواصل معنا":"Stay connected")}</h2>
+    </div>
+    <div className="ms-networks">
+      {links.map(({platform,url}) => <a key={platform} data-platform={platform}
+        href={url.trim().startsWith("https://") ? url.trim() : undefined} target="_blank" rel="noopener noreferrer"
+        aria-label={names[platform]} title={names[platform]}>
+        <SocialIcon platform={platform}/>
+        {chat && <span>{ar?"راسلنا عبر واتساب":"Chat on WhatsApp"}</span>}
+      </a>)}
+    </div>
+  </section>;
+}
+
 export default function FollowUs() {
-  const { i18n } = useTranslation();
-
-  const isArabic = i18n.language?.startsWith("ar");
-
-  return (
-    <section
-      aria-labelledby="follow-us-heading"
-      style={{
-        width: "calc(100% - 32px)",
-        maxWidth: "1100px",
-        margin: "40px auto 56px",
-        padding: "36px 20px",
-        background: "#f8fafc",
-        border: "1px solid #e5e7eb",
-        borderRadius: "18px",
-        textAlign: "center",
-        boxSizing: "border-box",
-      }}
-    >
-      <h2
-        id="follow-us-heading"
-        style={{
-          fontSize: "clamp(24px, 4vw, 32px)",
-          margin: "0 0 10px",
-          color: "#111827",
-        }}
-      >
-        {isArabic ? "تابعونا على مواقع التواصل" : "Follow Us"}
-      </h2>
-
-      <p
-        style={{
-          color: "#6b7280",
-          margin: "0 0 28px",
-          lineHeight: 1.6,
-        }}
-      >
-        {isArabic
-          ? "تابعوا آخر المنتجات والعروض والتحديثات."
-          : "Stay connected for new arrivals, offers, and updates."}
-      </p>
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        {socialProfiles.map((profile) => {
-          const Element = profile.url ? "a" : "div";
-
-          return (
-            <Element
-              key={profile.platform}
-              {...(profile.url
-                ? {
-                    href: profile.url,
-                    target: "_blank",
-                    rel: "noopener noreferrer",
-                    "aria-label": isArabic
-                      ? `زيارة مرسى سيليكت على ${profile.name}`
-                      : `Visit MARSA SELECT on ${profile.name}`,
-                  }
-                : {})}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "10px",
-                width: "150px",
-                minHeight: "115px",
-                padding: "18px",
-                background: "#ffffff",
-                border: "1px solid #e5e7eb",
-                borderRadius: "14px",
-                color: "#111827",
-                textDecoration: "none",
-                boxSizing: "border-box",
-              }}
-            >
-              <SocialIcon platform={profile.platform} />
-
-              <strong>{profile.name}</strong>
-
-              {!profile.url && (
-                <span
-                  style={{
-                    fontSize: "12px",
-                    color: "#6b7280",
-                  }}
-                >
-                  {isArabic ? "قريباً" : "Coming soon"}
-                </span>
-              )}
-            </Element>
-          );
-        })}
-      </div>
-    </section>
-  );
+  const {i18n} = useTranslation();
+  const [rows,setRows] = useState([]);
+  useEffect(()=>{
+    let controller;
+    function load() {
+      controller?.abort();
+      controller = new AbortController();
+      const {signal} = controller;
+      socialRequest(false,signal).then(data=>{
+        if (!signal.aborted && Array.isArray(data)) setRows(data);
+      }).catch(()=>{ /* Keep the last successful list on connection loss. */ });
+    }
+    load();
+    window.addEventListener("focus",load);
+    return ()=>{controller.abort();window.removeEventListener("focus",load);};
+  },[]);
+  return <SocialPreview rows={rows} ar={i18n.language?.startsWith("ar")}/>;
 }

@@ -20,3 +20,7 @@
 .ms-occasions .mo-grid a[data-color="sage"] { background:#f2f6f1; color:#315946; }
 .ms-occasions .mo-grid a[data-color="gold"] { background:#fff3d4; color:#79500e; }
 .ms-occasions .mo-grid a[data-color="plum"] { background:#f5eff9; color:#583466; }
+@media(max-width:600px) {
+  .ms-occasions .mo-grid a { flex-direction:row; gap:7px; padding:9px 7px; min-height:54px; font-size:13px; text-align:start; overflow-wrap:anywhere; }
+  .ms-occasions .mo-grid svg { width:23px; height:23px; }
+}

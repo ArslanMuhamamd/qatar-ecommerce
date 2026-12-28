@@ -63,3 +63,12 @@
   .mc-pages { gap: 10px; }
   .mc-list .product-price { overflow-wrap: anywhere; }
 }
+
+/* Keep a one-result collection balanced in the two-column mobile grid. */
+@media (max-width:745px) {
+  .mc-list .product-grid > .product-card:only-child {
+    grid-column:1 / -1;
+    width:min(100%,280px);
+    justify-self:center;
+  }
+}

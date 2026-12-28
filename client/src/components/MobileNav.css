@@ -1,0 +1,49 @@
+.mar-dock,.mar-open { display:none; }
+.mar-menu { margin:auto; color:#49182a; border:0; border-radius:18px; width:min(92vw,410px); padding:16px 22px; max-height:85dvh; }
+.mar-menu::backdrop { background:#29111a70; }
+.mar-menu a,.mar-menu button { min-height:46px; display:flex; align-items:center; color:inherit; font:600 16px Arial,sans-serif; }
+.mar-menu a { border-bottom:1px solid #f0e6df; }
+.mar-menu button { margin-inline-start:auto; background:transparent; border:0; padding:8px; }
+@media(max-width:745px) {
+  .main-header .header-container { display:grid; grid-template-columns:60px minmax(0,1fr) 60px; gap:10px 3px; padding:10px 12px; }
+  .main-header .header-actions { width:auto; justify-self:end; }
+  .main-header .header-actions > button { min-height:44px; min-width:44px; }
+  .main-header .header-actions > a,.main-header .header-actions > span:not(.header-cart-notice),.main-nav { display:none; }
+  .main-header .header-cart-notice { position:fixed; inset:auto 12px 85px; max-width:calc(100vw - 24px); width:auto; z-index:102; background:#501429; color:white; padding:12px; border-radius:10px; pointer-events:none; }
+  .main-header .search-box { grid-column:1/-1; }
+  .main-header .search-box input { min-height:44px; font-size:16px; }
+  .main-header .marsa-brand { justify-self:center; gap:5px; font-size:clamp(17px,5vw,23px); }
+  .main-header .marsa-brand img { width:38px; height:38px; }
+  .mar-open { display:grid; place-items:center; min-height:44px; width:44px; border:0; background:transparent; color:#761735; }
+  .mar-dock { position:fixed; bottom:0; inset-inline:0; z-index:90; background:white; border-top:1px solid #e8deda; box-shadow:0 -5px 20px #4a121509; display:grid; grid-template-columns:repeat(5,1fr); padding-bottom:env(safe-area-inset-bottom); }
+  .mar-dock a { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:64px; color:#695657; font:600 12px Arial,sans-serif; position:relative; }
+  .mar-dock a[aria-current] { color:#761735; background:#fff6f6; box-shadow:inset 0 2px #761735; }
+  .mar-dock b { position:absolute; inset-inline-start:55%; top:3px; background:#761735; color:white; font-size:10px; padding:3px 5px; border-radius:12px; }
+  body:has(.mar-dock) { padding-bottom:calc(74px + env(safe-area-inset-bottom)); }
+  html:has(.mar-dock) { scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width:745px) {
+  main.ms-home-content { padding-block:0; }
+  .ms-home-content .ms-occasions.products-section { margin-block:18px 28px; }
+  .ms-home-content .products-section.ms-featured { padding-bottom:14px; }
+  .ms-home-content .ms-featured .view-all-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:44px; padding-inline:10px;
+  }
+  .ms-home-content .ms-featured .section-heading { flex-wrap:wrap; margin-bottom:18px; }
+  .mar-dock a:focus-visible { outline:2px solid #761735; outline-offset:-3px; }
+  .qs-copy:dir(rtl) .qs-summary,
+  .qs-copy:dir(rtl) .qs-links a,
+  .qs-departments:dir(rtl) .qs-tile,
+  .ms-home-content:dir(rtl) .mo-grid a,
+  .mar-dock:dir(rtl) a {
+    font-family:Tahoma,Arial,sans-serif; letter-spacing:normal;
+  }
+  .qs-copy:dir(rtl) .qs-summary { font-size:16px; line-height:1.8; }
+  .qs-copy:dir(rtl) .qs-links { flex-wrap:wrap; }
+  .qs-copy:dir(rtl) .qs-links a,
+  .qs-departments:dir(rtl) .qs-tile { font-size:15px; line-height:1.55; }
+  .ms-home-content:dir(rtl) .mo-grid a { font-size:15px; line-height:1.5; }
+  .mar-dock:dir(rtl) a { font-size:13px; }
+}

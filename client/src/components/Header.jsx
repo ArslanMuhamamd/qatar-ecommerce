@@ -1,9 +1,10 @@
 
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useRef, useEffect, useMemo, useState } from "react";
+import { useLocation, NavLink, Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import "./MarsaHeader.css";
+import "./MobileNav.css";
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 
@@ -204,6 +205,11 @@ function getMatchScore(searchText, candidates) {
 }
 
 function Header() {
+  const menu = useRef(null);
+  const {pathname} = useLocation();
+  const dock = !/^\/(admin|checkout|order-success|products\/)/.test(pathname);
+  useEffect(()=>{ menu.current?.close(); },[pathname]);
+
   const { t, i18n } = useTranslation();
 
   const { cartCount, cartNotice } = useCart();
@@ -512,6 +518,35 @@ function Header() {
     }
   };
 
+  const categories = <>
+          <Link to="/">
+            {t("header.home")}
+          </Link>
+
+          <Link to="/category/perfumes">
+            {t("header.perfumes")}
+          </Link>
+
+          <Link to="/category/flowers">
+            {t("header.flowers")}
+          </Link>
+
+          <Link to="/category/beauty">
+            {t("header.beauty")}
+          </Link>
+
+          <Link to="/category/gifts">
+            {t("header.gifts")}
+          </Link>
+
+          <Link to="/category/toys">
+            {t("header.toys")}
+          </Link>
+
+          <Link to="/category/mobile-accessories">
+            {t("header.mobileAccessories")}
+          </Link>
+  </>;
   return (
     <>
       <div className="announcement-bar">
@@ -520,6 +555,10 @@ function Header() {
 
       <header className="main-header">
         <div className="header-container">
+          <button className="mar-open" type="button" aria-haspopup="dialog"
+            aria-label={isArabic?"القائمة":"Menu"} onClick={()=>menu.current.showModal()}>
+            <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+          </button>
           <Link to="/" className="marsa-brand">
             <img src="/marsa.webp" alt="" width="52" height="52" />
             <span lang={isArabic ? "ar" : "en"}>
@@ -769,38 +808,30 @@ function Header() {
         </div>
       </header>
 
-      {/* Category navigation */}
-      <nav className="main-nav">
-        <div className="nav-container">
-          <Link to="/">
-            {t("header.home")}
-          </Link>
-
-          <Link to="/category/perfumes">
-            {t("header.perfumes")}
-          </Link>
-
-          <Link to="/category/flowers">
-            {t("header.flowers")}
-          </Link>
-
-          <Link to="/category/beauty">
-            {t("header.beauty")}
-          </Link>
-
-          <Link to="/category/gifts">
-            {t("header.gifts")}
-          </Link>
-
-          <Link to="/category/toys">
-            {t("header.toys")}
-          </Link>
-
-          <Link to="/category/mobile-accessories">
-            {t("header.mobileAccessories")}
-          </Link>
-        </div>
-      </nav>
+      <nav className="main-nav"><div className="nav-container">{categories}</div></nav>
+      <dialog className="mar-menu" ref={menu} aria-label={isArabic?"القائمة":"Menu"}>
+        <button type="button" onClick={()=>menu.current.close()}>{isArabic?"إغلاق":"Close"} ×</button>
+        <nav onClick={e=>{if(e.target.closest("a")) menu.current.close();}}>
+          {categories}
+          <Link to="/products">{isArabic?"جميع المنتجات":"All products"}</Link>
+          <Link to="/track-order">{isArabic?"تتبع الطلب":"Track order"}</Link>
+          <Link to="/wishlist">{t("header.wishlist")} ({wishlistCount})</Link>
+          <Link to="/cart">{t("header.cart")} ({cartCount})</Link>
+          <Link to="/contact">{t("footer.contact")}</Link>
+        </nav>
+      </dialog>
+      {dock && <nav className="mar-dock" aria-label={isArabic?"التسوق":"Shopping"}>
+        {[
+          ["/",t("header.home"),"M3 10L12 3l9 7v11h-6v-7H9v7H3Z"],
+          ["/products",isArabic?"تسوق":"Shop","M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
+          ["/wishlist",isArabic?"المفضلة":"Wishlist","M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z",wishlistCount],
+          ["/cart",t("header.cart"),"M2 3h3l3 12h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M20 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0",cartCount],
+          ["/track-order",isArabic?"تتبع":"Track","M3 5h12v12H8m-4 0H3V5m12 4h4l3 4v4h-2M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"]
+        ].map(([url,label,path,count])=><NavLink key={url} to={url} end>
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={path}/></svg>
+          {label}{count>0 && <b>{count>99?"99+":count}</b>}
+        </NavLink>)}
+      </nav>}
     </>
   );
 }
