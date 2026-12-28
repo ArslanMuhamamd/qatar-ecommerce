@@ -76,6 +76,8 @@ function DocumentBody({ order, kind, date, status }) {
         <div className="facts">
           {kind === "invoice" || packing ? (
             <div>
+              {packing && order.delivery?.requestedWindow &&
+                <p><strong>Requested delivery · {order.delivery.requestedWindow} (Qatar)</strong></p>}
               {packing && order.paymentMethod === "bank_transfer" && <p><strong>
                 {order.orderStatus === "cancelled" || order.paymentStatus !== "paid"
                   ? "HOLD · Do not dispatch or collect cash"

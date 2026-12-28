@@ -270,6 +270,7 @@ function ProtectedAdminRoute({ children }) {
             {[
               ["/admin", "Dashboard", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
               ["/admin/orders", "Orders", "M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"],
+              ["/admin/deliveries", "Deliveries", "M2 17V5h12v12H8m6-9h4l4 5v4h-2m-6 0h2M4 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0m12 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0"],
               ["/admin/customers", "Customers", "M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M17 4a4 4 0 0 1 0 8M19 14q3 1 3 6"],
               ["/admin/products", "Products", "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"],
               ["/admin/reviews", "Reviews", "M12 2l3 6.5 7 1-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-1z"],

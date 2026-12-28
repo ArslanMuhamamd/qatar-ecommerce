@@ -105,6 +105,7 @@ const orderSchema = new mongoose.Schema(
     },
 
     delivery: {
+      requestedWindow: String,
       area: {
         type: String,
         required: true,

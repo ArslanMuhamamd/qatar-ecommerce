@@ -207,6 +207,10 @@ function OrderSuccessPage() {
               <div><dt>{t("orderSuccess.orderStatus")}</dt><dd className="cf-status">{status}</dd></div>
               <div><dt>{text("Customer", "العميل")}</dt><dd dir="auto">{order.customer?.fullName}</dd></div>
               <div><dt>{t("orderSuccess.deliveryArea")}</dt><dd dir="auto">{order.delivery?.area}</dd></div>
+              {order.delivery?.requestedWindow && <div>
+                <dt>{text("Requested delivery (Qatar)", "موعد التوصيل المطلوب بتوقيت قطر")}</dt>
+                <dd dir="ltr">{order.delivery.requestedWindow}</dd>
+              </div>}
               <div><dt>{t("orderSuccess.paymentMethod")}</dt><dd>{order.paymentMethod === "cod"
                 ? t("orderSuccess.cashOnDelivery") : order.paymentMethod === "bank_transfer"
                   ? text("Bank transfer", "تحويل بنكي") : t("orderSuccess.onlinePayment")}</dd></div>

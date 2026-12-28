@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import "./CheckoutPage.css";
 import GiftFields from "./GiftFields";
+import DeliveryProgress from "../components/DeliveryProgress";
 import { useCart } from "../context/CartContext.jsx";
 
 const API_URL = (
@@ -201,6 +202,9 @@ async function fetchDeliveryQuote(area, signal) {
   return {
     area,
     deliveryFee: fee,
+    minimum: data.minimum || 0,
+    freeAt: data.freeAt || 0,
+    days: Array.isArray(data.days) ? data.days : [],
     supportsGifts: data.supportsGifts === true,
     supportsGiftTransfer: data.supportsGiftTransfer === true,
   };
@@ -353,6 +357,8 @@ function CheckoutPage() {
     useState("");
 
   const [gift, setGift] = useState(null);
+  const [day, setDay] = useState("");
+  const [slot, setSlot] = useState("");
   const couponRequestRef = useRef(null);
   const cartSignatureRef = useRef("");
 
@@ -629,8 +635,12 @@ function CheckoutPage() {
     deliveryQuote !== null &&
     deliveryQuote.area === formData.area;
 
+  const netCents = currentSubtotalCents - discountCents;
+  const feeFor = quote => quote.freeAt > 0 && netCents >= Math.round(quote.freeAt * 100)
+    ? 0 : quote.deliveryFee;
+  const belowMinimum = quoteReady && netCents < Math.round(deliveryQuote.minimum * 100);
   const deliveryFee = quoteReady
-    ? deliveryQuote.deliveryFee
+    ? feeFor(deliveryQuote)
     : null;
 
   const currentTotal =
@@ -642,12 +652,19 @@ function CheckoutPage() {
           Math.round(deliveryFee * 100)
         ) / 100;
 
+  const days = deliveryQuote?.days || [];
+  const slots = days.find(item => item.date === day)?.slots || [];
+  const requested = day && slots.includes(slot) ? day + " " + slot : "";
+  const expired = text("That delivery time is no longer available. Please choose again.",
+    "لم يعد موعد التوصيل متاحاً. يرجى اختيار موعد آخر.");
   const transfer = gift?.transfer === true;
   const canPlaceOrder =
     productsVerified &&
     allProductsAvailable &&
     cartQuantitiesValid &&
     quoteReady &&
+    !belowMinimum &&
+    (!day || Boolean(requested)) &&
     (!gift || deliveryQuote.supportsGifts) &&
     (!transfer || (deliveryQuote.supportsGiftTransfer && currentTotal > 0)) &&
     !couponLoading &&
@@ -921,6 +938,12 @@ function CheckoutPage() {
         );
 
       setDeliveryQuote(latestQuote);
+      if (netCents < Math.round(latestQuote.minimum * 100)) return;
+      if (day && !latestQuote.days.some(item => item.date === day && item.slots.includes(slot))) {
+        setSlot("");
+        setSubmitError("server:" + expired);
+        return;
+      }
       if (gift && !latestQuote.supportsGifts) return;
       if (transfer && !latestQuote.supportsGiftTransfer) {
         setSubmitError(text("Bank transfer is unavailable. Refresh checkout.", "التحويل غير متاح. حدّث الصفحة."));
@@ -929,7 +952,7 @@ function CheckoutPage() {
 
       if (
         Math.round(
-          latestQuote.deliveryFee * 100
+          feeFor(latestQuote) * 100
         ) !==
         Math.round(deliveryFee * 100)
       ) {
@@ -999,6 +1022,8 @@ function CheckoutPage() {
           email: formData.email.trim(),
         },
         delivery: {
+          expectedFee: deliveryFee,
+          ...(requested ? { requestedWindow: requested } : {}),
           area: formData.area,
           address: formData.address.trim(),
           notes: formData.notes.trim(),
@@ -1031,6 +1056,20 @@ function CheckoutPage() {
         .catch(() => null);
 
       if (!response.ok) {
+        if (data?.code === "DELIVERY_CHANGED") {
+          const updated = await fetchDeliveryQuote(formData.area);
+          setDeliveryQuote(updated);
+          if (day && !updated.days.some(item => item.date === day && item.slots.includes(slot))) setSlot("");
+          setSubmitError("server:" + text("Delivery options changed. Review the fee and time before placing your order.",
+            "تغيّرت خيارات التوصيل. راجع الرسوم والموعد قبل تأكيد الطلب."));
+          return;
+        }
+        if (data?.code === "WINDOW_UNAVAILABLE") {
+          setSlot("");
+          setSubmitError("server:" + expired);
+          setDeliveryQuote(await fetchDeliveryQuote(formData.area));
+          return;
+        }
         if (
           validAppliedCoupon &&
           response.status === 400 &&
@@ -1385,6 +1424,42 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                   )}
                 />
               </div>
+
+              {quoteReady && (days.length > 0 || day) && (
+                <fieldset className="form-group-full ms-window" disabled={submitting}>
+                  <legend>{text("Preferred delivery", "موعد التوصيل المفضل")}</legend>
+                  <label htmlFor="deliveryDay">{text("Date · Qatar time", "التاريخ · بتوقيت قطر")}</label>
+                  <select id="deliveryDay" value={day} onChange={event => {
+                    setDay(event.target.value);
+                    setSlot("");
+                    setSubmitError("");
+                  }}>
+                    <option value="">{text("Standard delivery · No preference", "توصيل عادي · بدون موعد محدد")}</option>
+                    {day && !days.some(item => item.date === day) &&
+                      <option value={day} disabled>{text("Choose another date", "اختر تاريخاً آخر")}</option>}
+                    {days.map(({ date, slots: times }, index) => {
+                      const label = new Date(date + "T12:00:00Z").toLocaleDateString(isArabic ? "ar-QA" : "en-GB",
+                        { timeZone: "Asia/Qatar", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+                      const prefix = index === 0 ? text("Today · ", "اليوم · ") :
+                        index === 1 ? text("Tomorrow · ", "غداً · ") : "";
+                      return <option key={date} value={date} disabled={!times.length}>
+                        {prefix + label + (times.length ? "" : text(" · Closed", " · غير متاح"))}
+                      </option>;
+                    })}
+                  </select>
+                  {day && <>
+                    <p>{slots.length ? text("Choose a time window", "اختر فترة التوصيل") : expired}</p>
+                    <div className="ms-slots">
+                      {slots.map(time => <label key={time}>
+                        <input type="radio" name="deliveryWindow" required checked={slot === time}
+                          onChange={() => { setSlot(time); setSubmitError(""); }} />
+                        <bdi dir="ltr">{time}</bdi>
+                      </label>)}
+                    </div>
+                    <p>{text("We’ll confirm your requested time separately.", "سنؤكد الموعد المطلوب معك لاحقاً.")}</p>
+                  </>}
+                </fieldset>
+              )}
 
               <div className="form-group form-group-full">
                 <label htmlFor="notes">
@@ -1831,6 +1906,11 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
             </span>
           </div>
 
+          {quoteReady && productsVerified && allProductsAvailable && cartQuantitiesValid &&
+            !couponLoading && !needsCouponApply && (
+              <DeliveryProgress quote={deliveryQuote} cents={netCents} arabic={isArabic} />
+            )}
+
           {/* Final Total */}
           <div className="summary-total" aria-live="polite" aria-atomic="true">
             <span>
@@ -1847,9 +1927,16 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
             </strong>
           </div>
 
+          {requested && quoteReady && <p className="gift-summary">
+            {text("Requested delivery (Qatar)", "موعد التوصيل المطلوب بتوقيت قطر")} · <bdi dir="ltr">{requested}</bdi>
+          </p>}
           {gift && <p className="gift-summary">{transfer ? text("Bank transfer · No payment from the recipient", "تحويل بنكي · لا يدفع المستلم شيئاً") : text("Gift receipt without prices · Cash due at delivery",
             "إيصال هدية بدون أسعار · الدفع عند التوصيل")}</p>}
 
+          {belowMinimum && <p role="alert">
+            {text("Minimum order after discounts: ", "الحد الأدنى للطلب بعد الخصومات: ")}
+            {formatPrice(deliveryQuote.minimum)}
+          </p>}
           {/* Order Error */}
           {submitError && (
             <p

@@ -173,6 +173,7 @@ function AdminOrdersPage() {
                 </div>
                 <div><small>Customer</small><strong>{order.customer?.fullName || "Customer"}</strong>
                   <span>{order.delivery?.area}{order.gift && " · Gift"}</span>
+                  {order.delivery?.requestedWindow && <strong>Requested · {order.delivery.requestedWindow}</strong>}
                 </div>
                 <div><small>Order status</small><b data-state={order.orderStatus}>{label(order.orderStatus)}</b></div>
                 <div><small>Payment</small><b data-state={order.paymentStatus}>{label(order.paymentStatus)}</b>

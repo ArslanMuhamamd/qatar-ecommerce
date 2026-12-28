@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import "./CartPage.css";
+import DeliveryProgress from "../components/DeliveryProgress";
 import { useCart } from "../context/CartContext.jsx";
 
 // Use the API address from client/.env.local.
@@ -48,6 +49,8 @@ function CartPage() {
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const [goal, setGoal] = useState(null);
+
   // Refresh product prices and stock when the cart
   // opens, when Refresh Cart is clicked, and when
   // the customer returns to this browser tab.
@@ -62,6 +65,17 @@ function CartPage() {
       const currentController = controller;
 
       setLoading(true);
+      setGoal(null);
+      // Quotes require an area. Only read the store-wide thresholds here.
+      // Never apply the sample area's delivery fee to this customer's cart.
+      fetch(`${API_URL}/api/orders/delivery-quote?area=Doha`, {
+        cache: "no-store", signal: currentController.signal,
+      }).then(response => response.ok ? response.json() : null)
+        .then(data => {
+          if (!currentController.signal.aborted && data?.currency === "QAR")
+            setGoal({freeAt: data.freeAt, minimum: data.minimum});
+        })
+        .catch(() => {}); // A missing promotion must never block checkout.
       setError("");
 
       try {
@@ -763,6 +777,9 @@ function CartPage() {
                 : "—"}
             </strong>
           </div>
+
+          {canCheckout && goal && <DeliveryProgress cart quote={goal}
+            cents={Math.round(currentSubtotal * 100)} arabic={isArabic} />}
 
           {/* Checkout warning */}
           {!canCheckout && verified && (

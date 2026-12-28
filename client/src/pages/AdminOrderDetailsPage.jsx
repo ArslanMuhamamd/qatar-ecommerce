@@ -488,6 +488,7 @@ function AdminOrderDetailsPage() {
             </section>
             <section className="od-box">
               <h2>Delivery</h2>
+              {order.delivery?.requestedWindow && <p><strong>Requested · {order.delivery.requestedWindow} (Qatar)</strong></p>}
               <strong dir="auto">{order.delivery?.area}</strong>
               <p dir="auto">{order.delivery?.address}</p>
               {order.delivery?.notes && <p dir="auto">{order.delivery.notes}</p>}

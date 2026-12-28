@@ -1,0 +1,42 @@
+.md-board .md-groups { display:flex; flex-wrap:wrap; gap:8px; }
+.md-board .md-groups button { display:flex; gap:10px; align-items:center; }
+.md-board .md-groups strong { border-radius:20px; padding:0 7px; background:#7617350d; }
+.md-board .md-calendar { background:white; border:1px solid var(--line); padding:16px; margin:22px 0; border-radius:14px; }
+.md-board .md-head { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:12px; }
+.md-board .md-head strong { font: 22px Georgia,serif; text-align:center; }
+.md-board .md-head button { width:44px; font-size:18px; padding:4px; }
+.md-board .md-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.md-board .md-days button { padding:10px 0; border-color:transparent; background:#fbf7f4; }
+.md-board .md-days strong { display:block; font:26px Georgia,serif; margin:4px 0; }
+.md-board .md-days span { font-size:12px; font-weight:400; }
+.md-board .md-days [aria-current=date],.md-board button:hover { border-color:var(--wine); }
+.md-board button[aria-pressed=true] { background:var(--wine); color:white; }
+.md-board .md-groups [aria-pressed=true] strong { background:#ffffff23; }
+.md-board .md-search { display:flex; align-items:end; gap:10px; font-weight:600; }
+.md-board .md-search label { flex:1; }
+.md-board .mao-item b { margin-top:4px; }
+@media(min-width:901px) {
+  .md-board .mao-item { grid-template-columns:1fr 1.2fr 1fr 1fr auto; }
+}
+@media(max-width:650px) {
+  .md-board .md-calendar { padding:8px; }
+  .md-board .md-days { gap:2px; }
+  .md-board .md-days button { font-size:12px; }
+  .md-board .md-days strong { font-size:20px; }
+  .md-board .md-word { display:none; }
+  .md-board .md-head strong { font-size:16px; }
+  .md-board .md-groups button { padding:8px; font-size:13px; }
+}
+
+.md-settings { margin-top: 18px; }
+.md-settings fieldset {
+  margin:24px 0; padding:20px; background:white;
+  border:1px solid var(--line); border-radius:14px;
+}
+.md-settings :is(legend,h2) { font: 24px Georgia,serif; color:#341d20; }
+.md-settings h2 { margin:24px 0 0; }
+.md-settings legend { padding-inline:8px; }
+.md-settings .md-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:16px; }
+.md-settings label { font-weight:600; }
+.md-settings .md-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:14px; }
+.md-settings button[type=submit] { background:var(--wine); color:white; }

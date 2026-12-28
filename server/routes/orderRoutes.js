@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 import { rateLimit } from "express-rate-limit";
 
+import { deliveryDays, requestedWindow } from "../utils/deliveryWindows.js";
 import { parseGift } from "../utils/parseGift.js";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
@@ -19,10 +20,14 @@ import {
   reserveCouponUsage,
 } from "../utils/couponUsage.js";
 import adminAuth from "../middleware/adminAuth.js";
+import { validatePolicy } from "../utils/deliveryPolicy.js";
+import { readSettings, saveSettings, quoteDays, reserveDelivery } from "../utils/deliveryStore.js";
 import { getDeliveryFee } from "../config/deliveryFees.js";
 import { sendCustomerOrderEmail } from "../utils/sendCustomerOrderEmail.js";
 
 const router = express.Router();
+const settingsEnabled = () => process.env.MARSA_DELIVERY_SETTINGS === "1";
+const schedule = () => settingsEnabled() || process.env.MARSA_SCHEDULE === "1" ? deliveryDays() : [];
 
 function badRequest(message) {
   const error = new Error(message);
@@ -151,6 +156,7 @@ async function sendNewOrderEmail(order) {
       }`,
       "",
       ...(order.gift ? ["GIFT — see admin for recipient and price-free receipt."] : []),
+      ...(order.delivery.requestedWindow ? [`Requested (Qatar): ${order.delivery.requestedWindow}`] : []),
       `Delivery Area: ${order.delivery.area}`,
       `Address: ${order.delivery.address}`,
       `Notes: ${
@@ -219,7 +225,26 @@ async function sendNewOrderEmail(order) {
 }
 
 // PUBLIC: Delivery fee quote.
-router.get("/delivery-quote", (req, res) => {
+router.get("/delivery-settings", adminAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!settingsEnabled()) return res.status(404).json({message:"Delivery settings are disabled on this server."});
+  return res.json(await readSettings());
+});
+
+router.patch("/delivery-settings", adminAuth, async (req, res) => {
+  if (!settingsEnabled()) return res.sendStatus(404);
+  const version = req.body?.version;
+  if (!Number.isSafeInteger(version) || version < 0) return res.sendStatus(400);
+  let policy;
+  try { policy = validatePolicy(req.body.policy); }
+  catch (error) { return res.status(400).json({message:error.message}); }
+  if (!await saveSettings(policy, version)) return res.status(409).json({
+    message:"Settings changed in another tab. Reload before editing.",
+  });
+  return res.json({policy, version:version+1});
+});
+
+router.get("/delivery-quote", async (req, res) => {
   const { area } = req.query;
 
   const deliveryFee = getDeliveryFee(area);
@@ -231,9 +256,14 @@ router.get("/delivery-quote", (req, res) => {
     });
   }
 
+  res.set("Cache-Control", "no-store");
+  const policy = settingsEnabled() ? (await readSettings()).policy : null;
   return res.json({
+    days: policy ? await quoteDays(policy) : schedule(),
     area,
-    deliveryFee,
+    deliveryFee: policy ? policy.fees[area] : deliveryFee,
+    minimum: policy?.minimum || 0,
+    freeAt: policy?.freeAt || 0,
     currency: "QAR",
     supportsGifts: true,
     supportsGiftTransfer: process.env.MARSA_GIFT_TRANSFER === "1",
@@ -380,11 +410,11 @@ router.post(["/", "/gift"], createOrderLimiter, async (req, res) => {
     });
   }
 
-  const deliveryFee = getDeliveryFee(
+  const baseFee = getDeliveryFee(
     req.body?.delivery?.area
   );
 
-  if (deliveryFee === null) {
+  if (baseFee === null) {
     return res.status(400).json({
       message:
         "Please select a valid delivery area.",
@@ -423,6 +453,13 @@ router.post(["/", "/gift"], createOrderLimiter, async (req, res) => {
       message:
         "Delivery area and address are required",
     });
+  }
+
+  let requested;
+  try {
+    requested = requestedWindow(delivery.requestedWindow, schedule());
+  } catch (error) {
+    return res.status(400).json({ code: "WINDOW_UNAVAILABLE", message: error.message });
   }
 
   let gift;
@@ -694,6 +731,9 @@ router.post(["/", "/gift"], createOrderLimiter, async (req, res) => {
                 couponResult.discountAmount;
             }
 
+            const deliveryFee = settingsEnabled()
+              ? await reserveDelivery(session, delivery, subtotalCents - Math.round(discountAmount * 100))
+              : baseFee;
             const totalCents =
               subtotalCents -
               Math.round(
@@ -726,6 +766,7 @@ router.post(["/", "/gift"], createOrderLimiter, async (req, res) => {
                     },
 
                     delivery: {
+                      requestedWindow: requested,
                       area:
                         delivery.area,
                       address:
@@ -877,6 +918,7 @@ await Promise.allSettled([
     return res
       .status(statusCode)
       .json({
+        ...(error.deliveryChanged ? {code:"DELIVERY_CHANGED"} : {}),
         message:
           statusCode === 500
             ? "Failed to create order"
@@ -986,6 +1028,7 @@ router.post(
         } } : {}),
 
         delivery: {
+          requestedWindow: order.delivery.requestedWindow,
           area:
             order.delivery.area,
         },

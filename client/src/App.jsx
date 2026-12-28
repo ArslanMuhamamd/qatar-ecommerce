@@ -69,6 +69,10 @@ const AdminOrdersPage = lazy(() =>
   import("./pages/AdminOrdersPage")
 );
 
+const AdminDeliveriesPage = lazy(() =>
+  import("./pages/AdminDeliveriesPage")
+);
+
 const AdminCustomersPage = lazy(() =>
   import("./pages/AdminCustomersPage")
 );
@@ -1131,6 +1135,15 @@ function App() {
             element={
               <ProtectedAdminRoute>
                 <AdminOrdersPage />
+              </ProtectedAdminRoute>
+            }
+          />
+
+          <Route
+            path="/admin/deliveries"
+            element={
+              <ProtectedAdminRoute>
+                <AdminDeliveriesPage />
               </ProtectedAdminRoute>
             }
           />

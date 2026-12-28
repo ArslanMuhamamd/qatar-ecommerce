@@ -70,6 +70,7 @@ export async function sendCustomerOrderEmail(order) {
         : orderId;
 
     const name = safeText(order.customer?.fullName) || "Customer";
+    const requested = safeText(order.delivery?.requestedWindow);
     const area = safeText(order.delivery?.area);
     const address = safeText(order.delivery?.address);
     const notes = safeText(order.delivery?.notes);
@@ -124,6 +125,7 @@ export async function sendCustomerOrderEmail(order) {
       `Delivery fee: ${formatPrice(order.deliveryFee)}`,
       `Total: ${formatPrice(order.total)}`,
       `Payment method: ${paymentMethod}`,
+      ...(requested ? [`Requested delivery / موعد التوصيل المطلوب (Qatar): ${requested}`] : []),
       `Delivery area: ${area}`,
       `Delivery address: ${address}`,
       ...(notes ? [`Delivery notes: ${notes}`] : []),
@@ -279,6 +281,7 @@ export async function sendCustomerOrderEmail(order) {
               </h2>
 
               <p style="line-height:1.7;margin:0;">
+                ${requested ? `Requested delivery / موعد التوصيل المطلوب (Qatar): <bdi>${escapeHtml(requested)}</bdi><br>` : ""}
                 ${escapeHtml(area)}
                 <br>
                 ${escapeHtml(address)}
