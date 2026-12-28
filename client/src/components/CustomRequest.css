@@ -1,0 +1,71 @@
+.mq-box {
+  margin-top: 32px;
+  border: 1px solid #e7d8ce;
+  border-radius: 16px;
+  background: linear-gradient(110deg,#fcf6ef,#fdf4f5);
+  color: #341d20;
+}
+.mq-box summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 18px;
+  cursor: pointer;
+  padding: clamp(18px,3vw,32px);
+  border-radius: inherit;
+}
+.mq-box summary::-webkit-details-marker { display:none; }
+.mq-box summary > span:first-child { flex: 1 1 420px; }
+.mq-box strong { display:block; font: 400 clamp(23px,2vw,30px)/1.25 Georgia,serif; margin-bottom:6px; }
+.mq-box:dir(rtl) strong { font-family:Tahoma,Arial,sans-serif; }
+.mq-box summary span span, .mq-box p { font-size:14px; line-height:1.55; color:#624b45; }
+.mq-box .mq-action, .mq-box button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  background: var(--wine,#761735);
+  color:white;
+  border:0;
+  padding:12px 20px;
+  font-weight:700;
+  font-size:14px;
+  border-radius:8px;
+}
+.mq-action::after { content:"+"; font-size:18px; }
+.mq-box[open] .mq-action::after { content:"−"; }
+.mq-box summary:hover .mq-action, .mq-box button:hover { background:#51102a; }
+.mq-box form {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:clamp(18px,3vw,32px);
+  gap:18px;
+  border-top:1px solid #eadfd9;
+  background:white;
+  border-radius:0 0 16px 16px;
+}
+.mq-wide { grid-column:1/-1; }
+.mq-box label { font:600 14px/1.5 Arial,sans-serif; min-width:0; }
+.mq-box :is(input,textarea) {
+  display:block;
+  padding:11px;
+  margin-top:6px;
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  font:400 16px/1.5 Arial,sans-serif;
+  border:1px solid #d9ceca;
+  border-radius:8px;
+  background:white;
+  color:inherit;
+  resize:vertical;
+}
+.mq-box p[role=alert] { color:#90102d; font-weight:bold; }
+.mq-box button { margin-top:14px; }
+@media (max-width:620px) {
+  .mq-box form { grid-template-columns:minmax(0,1fr); }
+  .mq-box .mq-action, .mq-box button { width:100%; }
+}
