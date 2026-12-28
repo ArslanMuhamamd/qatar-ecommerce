@@ -1,4 +1,3 @@
-import { occasionIds, validOccasions } from "../utils/occasions.js";
 import mongoose from "mongoose";
 
 
@@ -69,9 +68,9 @@ const productSchema = new mongoose.Schema(
     },
 
     occasions: {
-      type: [{ type: String, enum: occasionIds }],
+      type: [{ type: String, maxlength: 50, match: /^[a-z0-9]+(-[a-z0-9]+)*$/ }],
       default: [],
-      validate: { validator: validOccasions, message: "Invalid gift occasions." },
+      validate: { validator: ids => Array.isArray(ids) && new Set(ids).size === ids.length, message: "Invalid gift occasions." },
     },
 
     category: {

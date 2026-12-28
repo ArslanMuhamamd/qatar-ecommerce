@@ -7,7 +7,8 @@ import {
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { belongs, occasions } from "../occasions.mjs";
+import { useOccasions } from "../useOccasions.js";
+import { belongs } from "../occasions.mjs";
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 import ProductRatingSummary from "../components/ProductRatingSummary.jsx";
@@ -20,6 +21,7 @@ const API_URL = (
 
 function CategoryPage() {
   const { category, occasion } = useParams();
+  const occasions = useOccasions(false, Boolean(occasion));
   const group = occasions.find(([id]) => id === occasion);
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
@@ -35,7 +37,8 @@ function CategoryPage() {
     isInWishlist,
   } = useWishlist();
 
-  const [products, setProducts] = useState([]);
+  const [items, setItems] = useState([]);
+  const products = occasion && !group ? [] : items;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -127,7 +130,7 @@ function CategoryPage() {
         );
 
         if (!controller.signal.aborted) {
-          setProducts(filteredProducts);
+          setItems(filteredProducts);
         }
       } catch (fetchError) {
         if (
@@ -135,7 +138,7 @@ function CategoryPage() {
           fetchError.name !== "AbortError"
         ) {
           setError("load-error");
-          setProducts([]);
+          setItems([]);
         }
       } finally {
         if (!controller.signal.aborted) {

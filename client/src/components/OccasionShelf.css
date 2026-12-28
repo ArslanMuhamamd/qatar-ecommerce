@@ -15,3 +15,8 @@
   .ms-occasions .mo-grid { gap:8px; }
   .ms-occasions .mo-grid a { flex-basis:calc(50% - 4px); flex-direction:column; text-align:center; font-size:14px; gap:8px; padding:14px 4px; }
 }
+.ms-occasions .mo-grid a[data-color="cream"] { background:#fcf6ee; color:#68132e; }
+.ms-occasions .mo-grid a[data-color="rose"] { background:#fbf0f3; color:#68132e; }
+.ms-occasions .mo-grid a[data-color="sage"] { background:#f2f6f1; color:#315946; }
+.ms-occasions .mo-grid a[data-color="gold"] { background:#fff3d4; color:#79500e; }
+.ms-occasions .mo-grid a[data-color="plum"] { background:#f5eff9; color:#583466; }

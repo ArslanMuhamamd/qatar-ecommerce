@@ -1,4 +1,5 @@
 
+import occasionRoutes, { catalog } from "./occasionRoutes.js";
 import { validOccasions } from "../utils/occasions.js";
 import express from "express";
 import mongoose from "mongoose";
@@ -8,6 +9,7 @@ import Order from "../models/Order.js";
 import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
+router.use("/occasions", occasionRoutes);
 
 function httpError(statusCode, message) {
   const error = new Error(message);
@@ -17,7 +19,7 @@ function httpError(statusCode, message) {
 
 // Never trust the browser's total stock
 // when a product has size/color variants.
-function prepareProductInventory(body) {
+async function prepareProductInventory(body) {
   if (
     !body ||
     typeof body !== "object" ||
@@ -29,7 +31,7 @@ function prepareProductInventory(body) {
     );
   }
 
-  if (Object.hasOwn(body, "occasions") && !validOccasions(body.occasions)) {
+  if (Object.hasOwn(body, "occasions") && !validOccasions(body.occasions, (await catalog()).rows.map(row => row.id))) {
     throw httpError(400, "Choose each supported occasion only once.");
   }
 
@@ -200,7 +202,7 @@ router.post(
   async (req, res) => {
     try {
       const productData =
-        prepareProductInventory(req.body);
+        await prepareProductInventory(req.body);
 
       const product = await Product.create(
         productData
@@ -260,7 +262,7 @@ router.put(
 
     try {
       const changes =
-        prepareProductInventory(req.body);
+        await prepareProductInventory(req.body);
 
       const includesVariants =
         Object.prototype.hasOwnProperty.call(

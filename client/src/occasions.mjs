@@ -17,6 +17,6 @@ export function belongs(product, id) {
     product.occasions.includes(id);
 }
 
-export function collections(products) {
-  return occasions.filter(([id]) => products.some(product => belongs(product, id)));
+export function collections(products, catalog = occasions) {
+  return catalog.filter(([id]) => products.some(product => belongs(product, id)));
 }

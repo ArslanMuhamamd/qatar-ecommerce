@@ -3,9 +3,9 @@ export const occasionIds = [
   "love","congratulations","ramadan-eid","christmas","diwali","just-because",
 ];
 
-export function validOccasions(ids) {
-  return Array.isArray(ids) && ids.length <= occasionIds.length &&
-    ids.every(id => occasionIds.includes(id)) && new Set(ids).size === ids.length;
+export function validOccasions(ids, allowed = occasionIds) {
+  return Array.isArray(ids) && ids.length <= allowed.length &&
+    ids.every(id => allowed.includes(id)) && new Set(ids).size === ids.length;
 }
 
 // Used only when booting the isolated occasion test database.

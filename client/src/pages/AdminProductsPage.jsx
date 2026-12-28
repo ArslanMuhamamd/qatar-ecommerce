@@ -1,5 +1,5 @@
 
-import { occasions } from "../occasions.mjs";
+import { useOccasions } from "../useOccasions.js";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -27,6 +27,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function AdminProductsPage() {
+  const occasions = useOccasions(true);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

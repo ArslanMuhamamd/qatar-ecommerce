@@ -1,6 +1,7 @@
-import { occasions } from "../occasions.mjs";
+import { useOccasions } from "../useOccasions.js";
 
 export default function OccasionPicker({ value, onChange, disabled }) {
+  const occasions = useOccasions(true);
   return <fieldset className="me-occasions" disabled={disabled}>
     <legend>Gift occasions</legend>
     <p>Select any that fit. Leave all unchecked to keep this product out of occasion collections.</p>
