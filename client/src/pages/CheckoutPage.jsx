@@ -949,7 +949,7 @@ function CheckoutPage() {
       }
       if (gift && !latestQuote.supportsGifts) return;
       if (transfer && !latestQuote.supportsGiftTransfer) {
-        setSubmitError(text("Bank transfer is unavailable. Refresh checkout.", "التحويل غير متاح. حدّث الصفحة."));
+        setSubmitError("server:" + text("Bank transfer is unavailable. Refresh checkout.", "التحويل غير متاح. حدّث الصفحة."));
         return;
       }
 
@@ -1533,28 +1533,6 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                   "أفهم أن المستلم قد يحتاج إلى معرفة المبلغ ودفعه عند التوصيل.")}
               </label>
             )}
-            <label className="payment-option payment-option-disabled">
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="online"
-                disabled
-              />
-
-              <div>
-                <strong>
-                  {t(
-                    "checkout.onlinePaymentComingSoon"
-                  )}
-                </strong>
-
-                <p>
-                  {t(
-                    "checkout.onlinePaymentUnavailable"
-                  )}
-                </p>
-              </div>
-            </label>
           </section>
         </div>
 

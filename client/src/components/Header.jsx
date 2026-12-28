@@ -207,7 +207,7 @@ function getMatchScore(searchText, candidates) {
 function Header() {
   const menu = useRef(null);
   const {pathname} = useLocation();
-  const dock = !/^\/(admin|checkout|order-success|products\/)/.test(pathname);
+  const dock = !/^\/(admin|checkout|order-success)(?:\/|$)/i.test(pathname);
   useEffect(()=>{ menu.current?.close(); },[pathname]);
 
   const { t, i18n } = useTranslation();
@@ -518,6 +518,31 @@ function Header() {
     }
   };
 
+  const brand = (
+    <Link to="/" className="marsa-brand">
+      <img src="/marsa.webp" alt="" width="52" height="52" />
+      <span lang={isArabic ? "ar" : "en"}>
+        {isArabic ? "مرسى" : "MARSA"}
+        <small>{isArabic ? "سيليكت" : "SELECT"}</small>
+      </span>
+    </Link>
+  );
+
+  if (/^\/checkout\/*$/i.test(pathname)) {
+    return <header className="main-header ms-checkout-top">
+      <div>
+        <Link className="ms-return" to="/cart" aria-label={t("checkout.backToCart")}>
+          <span aria-hidden="true">{isArabic ? "→" : "←"}</span>
+          {isArabic ? "السلة" : "Cart"}
+        </Link>
+        {brand}
+        <button type="button" onClick={handleLanguageChange} lang={isArabic ? "en" : "ar"}>
+          {t("header.switchLanguage")}
+        </button>
+      </div>
+    </header>;
+  }
+
   const categories = <>
           <Link to="/">
             {t("header.home")}
@@ -559,13 +584,7 @@ function Header() {
             aria-label={isArabic?"القائمة":"Menu"} onClick={()=>menu.current.showModal()}>
             <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
           </button>
-          <Link to="/" className="marsa-brand">
-            <img src="/marsa.webp" alt="" width="52" height="52" />
-            <span lang={isArabic ? "ar" : "en"}>
-              {isArabic ? "مرسى" : "MARSA"}
-              <small>{isArabic ? "سيليكت" : "SELECT"}</small>
-            </span>
-          </Link>
+          {brand}
 
           {/* Smart search with live suggestions */}
           <form

@@ -59,7 +59,6 @@ function ProductDetails({ products = [] }) {
   const [selectedVariantId, setSelectedVariantId] =
     useState("");
 
-  const [addedToCart, setAddedToCart] = useState(false);
 
   // Approved product reviews.
   const [reviews, setReviews] = useState([]);
@@ -76,7 +75,8 @@ function ProductDetails({ products = [] }) {
     const actions = actionsRef.current;
     if (!actions || loading || error) return;
     const update = () => {
-      setShowBar(actions.getBoundingClientRect().top >= window.innerHeight);
+      const dockHeight = document.querySelector(".mar-dock")?.offsetHeight || 0;
+      setShowBar(actions.getBoundingClientRect().top >= window.innerHeight - dockHeight);
     };
     update();
     window.addEventListener("resize", update);
@@ -161,7 +161,6 @@ useEffect(() => {
 
       setQuantity(1);
       setSelectedVariantId("");
-      setAddedToCart(false);
       setActiveImageIndex(0);
       setCopyState("");
 
@@ -460,12 +459,6 @@ useEffect(() => {
       return;
     }
     showCartNotice(t("common.addedToCart"));
-
-    setAddedToCart(true);
-
-    window.setTimeout(() => {
-      setAddedToCart(false);
-    }, 2000);
   };
 
   const getCategoryLabel = (category) =>
@@ -955,9 +948,7 @@ useEffect(() => {
                   "Please Select Size & Color",
                   "يرجى اختيار المقاس واللون"
                 )
-              : addedToCart
-                ? t("common.addedToCart")
-                : availableStock <= 0
+              : availableStock <= 0
                   ? t("common.outOfStock")
                   : remainingStock <= 0
                     ? t("common.maxInCart")
@@ -973,21 +964,6 @@ useEffect(() => {
             <p className="ms-cart-note">
               {text("Checkout includes your current cart.", "يشمل الدفع محتويات سلتك الحالية.")}{" "}
               <Link to="/cart">{t("header.cart")}</Link>
-            </p>
-          )}
-
-          {addedToCart && (
-            <p
-              role="status"
-              aria-live="polite"
-              style={{
-                margin: "10px 0 0",
-                textAlign: "center",
-                fontWeight: 600,
-                color: "#159447",
-              }}
-            >
-              {t("common.addedToCart")}
             </p>
           )}
 
@@ -1050,7 +1026,7 @@ useEffect(() => {
               <Link to="/cart">{text("View cart", "عرض السلة")}</Link>
             ) : (
               <button type="button" onClick={() => handleAddToCart()}>
-                {addedToCart ? t("common.addedToCart") : t("common.addToCart")}
+                {t("common.addToCart")}
                 {selectedQuantity > 1 && ` × ${selectedQuantity}`}
               </button>
             )}

@@ -160,12 +160,12 @@
   .ms-detail .product-brand { margin-bottom: 8px; }
   .ms-mobile-buy {
     position: fixed;
-    inset: auto 0 0;
+    inset: auto 0 calc(64px + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: center;
     gap: 10px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 16px;
     border-top: 1px solid var(--line);
     background: white;
     color: var(--wine);

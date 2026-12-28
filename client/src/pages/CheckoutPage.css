@@ -63,7 +63,6 @@
 .ms-pay .payment-option:has(input:checked) { border-color: var(--wine); background: #fdf5f3; }
 .ms-pay .payment-option input { accent-color: var(--wine); }
 .ms-pay .payment-option p, .ms-pay .checkout-product p:not(.checkout-error) { color: #65534e; line-height: 1.5; }
-.ms-pay .payment-option-disabled { opacity: .8; margin: 0; }
 .ms-pay .checkout-summary, .ms-pay .empty-cart { background: #fdf8f2; }
 .ms-pay .checkout-summary { top: 14px; }
 .ms-pay .checkout-summary h2 { margin-bottom: 12px; }

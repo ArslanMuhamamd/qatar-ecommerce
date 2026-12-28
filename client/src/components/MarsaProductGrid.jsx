@@ -1,5 +1,5 @@
 import CustomRequest from "./CustomRequest.jsx";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useCart } from "../context/CartContext.jsx";
@@ -14,9 +14,6 @@ function Card({product, isArabic}) {
   const navigate = useNavigate();
   const {cartItems, addToCart, showCartNotice} = useCart();
   const {toggleWishlist, isInWishlist} = useWishlist();
-  const [added,setAdded] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
   const productName = nameOf(product,isArabic);
   const stock = Number(product.stock);
   const hasVariants = Boolean(product.variants?.length);
@@ -27,11 +24,8 @@ function Card({product, isArabic}) {
   function add() {
     if (outOfStock || maxInCart) return;
     if (hasVariants) return navigate("/products/" + product.slug);
-    addToCart(product);
+    if (addToCart(product) === false) return;
     showCartNotice(t("common.addedToCart"));
-    setAdded(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAdded(false), 1600);
   }
 
   const onSale = Number(product.compareAtPrice) > Number(product.price);
@@ -163,7 +157,7 @@ function Card({product, isArabic}) {
                 ? t(
                     "common.maxInCart"
                   )
-                : t(added ? "common.addedToCart" : "common.addToCart")}
+                : t("common.addToCart")}
         </button>
 
       </div>
