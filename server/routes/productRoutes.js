@@ -1,4 +1,5 @@
 
+import { validOccasions } from "../utils/occasions.js";
 import express from "express";
 import mongoose from "mongoose";
 
@@ -26,6 +27,10 @@ function prepareProductInventory(body) {
       400,
       "Invalid product information."
     );
+  }
+
+  if (Object.hasOwn(body, "occasions") && !validOccasions(body.occasions)) {
+    throw httpError(400, "Choose each supported occasion only once.");
   }
 
   const hasVariantsField =

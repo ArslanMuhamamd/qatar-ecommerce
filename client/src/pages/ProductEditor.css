@@ -71,3 +71,11 @@
 .ms-editor .admin-product-form section button { min-height: 44px; }
 .ms-editor section button[aria-label^="Move image"] { min-width: 44px; color: var(--wine); }
 .ms-editor section button:disabled { opacity: .5; }
+
+.ms-editor .me-occasions { grid-column:1/-1; margin:0; border:1px solid var(--line); padding:16px; border-radius:12px; }
+.ms-editor .me-occasions legend { font-weight:bold; padding-inline:6px; color:var(--wine); }
+.ms-editor .me-occasions p { margin:0 0 12px; }
+.ms-editor .me-occasions > div { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); }
+.ms-editor .me-occasions label { display:flex; align-items:center; gap:8px; cursor:pointer; padding:8px; min-height:44px; border-radius:8px; border:1px solid var(--line); }
+.ms-editor .me-occasions label:has(:checked) { background:#fbf1f3; border-color:var(--wine); color:var(--wine); }
+.ms-editor .me-occasions input[type=checkbox] { margin:0; width:18px; height:18px; min-height:0; accent-color:var(--wine); }

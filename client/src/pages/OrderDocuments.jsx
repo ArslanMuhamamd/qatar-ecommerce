@@ -8,9 +8,29 @@ const formats = {
   thermal: "80 mm receipt",
   packing: "Packing slip",
   gift: "Gift receipt",
+  greeting: "Greeting card · A4",
+  mini: "Greeting card · 80 mm",
 };
 const money = value => `QAR ${Number(value ?? 0).toFixed(2)}`;
-const priced = kind => kind !== "packing" && kind !== "gift";
+const isCard = kind => kind === "greeting" || kind === "mini";
+const priced = kind => ["invoice","thermal","screen"].includes(kind);
+
+function GreetingCard({ recipient, message, mini }) {
+  const arabic = /[ء-ي]/.test(message || recipient);
+  return <div className={mini ? "paper roll keepsake" : "paper keepsake"} lang={arabic ? "ar" : "en"}>
+    <div className="keepsake-border">
+      <svg width="118" height="38" viewBox="0 0 118 38" aria-hidden="true" fill="none"
+        stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+        <path d="M2 26h32Q53 26 59 9Q65 26 84 26h32M56 20Q29 -3 34 13Q37 22 56 20ZM62 20Q89 -3 84 13Q81 22 62 20ZM59 21Q56 27 48 34M59 21Q62 27 70 34"/>
+        <circle cx="59" cy="20" r="3"/>
+      </svg>
+      <h1 dir="auto">{recipient}</h1>
+      <div className="keepsake-message">{(message || (arabic ? "هدية لك" : "A gift for you")).split(/\r?\n/).map((line,i) =>
+        <div key={i} dir="auto">{line || "\u00a0"}</div>)}</div>
+      <div className="keepsake-mark">MARSA <span>SELECT</span></div>
+    </div>
+  </div>;
+}
 
 export function OrderLines({ order, kind }) {
   return (
@@ -52,6 +72,8 @@ export function OrderTotals({ order }) {
 }
 
 function DocumentBody({ order, kind, date, status }) {
+  if (isCard(kind)) return order.gift ? <GreetingCard recipient={order.gift.recipient}
+    message={order.gift.message} mini={kind === "mini"} /> : null;
   const number = String(order.orderNumber ?? "");
   const publicNumber = /^[1-9][0-9]{5}$/.test(number);
   const units = order.items.reduce((sum, item) => sum + Number(item.quantity), 0);
@@ -128,7 +150,7 @@ function Preview({ kind, onClose, ...props }) {
   const frame = useRef(null);
   const [body, setBody] = useState(null);
   const [error, setError] = useState("");
-  const thermal = kind === "thermal" || kind === "gift";
+  const thermal = kind === "thermal" || kind === "gift" || kind === "mini";
   useEffect(() => {
     const dialog = modal.current;
     dialog.showModal();
@@ -159,6 +181,7 @@ function Preview({ kind, onClose, ...props }) {
         </div>
       </div>
       <p>{thermal ? "Select 80 mm roll paper in the printer driver, no margins and 100% scale."
+        : kind === "greeting" ? "Choose A4 portrait at 100% scale. Trim along the outer border."
         : "Choose A4 portrait and your printer or Save as PDF."} Turn off browser headers and footers.</p>
       {error && <p role="alert">{error}</p>}
       <iframe ref={frame} title={formats[kind]} srcDoc={source}
@@ -172,7 +195,7 @@ export default function OrderDocuments({ busy, ...props }) {
   const [kind, setKind] = useState("");
   return (
     <div className="od-actions" role="group" aria-label="Order documents">
-      {Object.entries(formats).map(([key, label]) => (
+      {Object.entries(formats).filter(([key]) => !isCard(key) || (props.order.gift && props.order.orderStatus !== "cancelled")).map(([key, label]) => (
         <button type="button" key={key} disabled={busy}
           onClick={() => setKind(key)}>{props.order.gift && priced(key) ? label + " · Buyer" : label}</button>
       ))}

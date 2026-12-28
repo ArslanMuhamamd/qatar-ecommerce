@@ -1,0 +1,29 @@
+.ms-order .ms-message { margin-bottom: 18px; scroll-margin-top: 18px; }
+.ms-message .wm-fields { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 12px; margin-bottom: 14px; }
+.ms-message label { font-weight: 600; }
+.ms-message select { display: block; margin-top: 5px; width: 100%; }
+.ms-message textarea {
+  display: block; width: 100%; resize: vertical; padding: 14px; min-height: 112px;
+  color: inherit; font: inherit; font-size: 16px; text-align: start;
+  border: 1px solid var(--line); border-radius: 10px; background: #fdf8f2;
+}
+.ms-order .ms-message .od-links a { background: var(--wine); color: white; border-color: var(--wine); }
+@media (max-width: 700px) {
+  .ms-message .wm-fields { grid-template-columns: 1fr; }
+  .ms-order .ms-message select { font-size: 16px; }
+}
+.ms-message summary {
+  cursor: pointer;
+  color: var(--wine);
+  font: 24px/1.4 Georgia, serif;
+}
+.ms-message summary span {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #faf0f2;
+  font: 600 13px/1.5 Arial, sans-serif;
+  vertical-align: middle;
+}
+.ms-message[open] summary { margin-bottom: 16px; }

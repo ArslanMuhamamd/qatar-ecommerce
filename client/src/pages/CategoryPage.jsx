@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import { belongs, occasions } from "../occasions.mjs";
 import { useCart } from "../context/CartContext.jsx";
 import { useWishlist } from "../context/WishlistContext.jsx";
 import ProductRatingSummary from "../components/ProductRatingSummary.jsx";
@@ -18,7 +19,8 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function CategoryPage() {
-  const { category } = useParams();
+  const { category, occasion } = useParams();
+  const group = occasions.find(([id]) => id === occasion);
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
@@ -121,7 +123,7 @@ function CategoryPage() {
 
         const filteredProducts = data.filter(
           (product) =>
-            product.category === category
+            occasion ? belongs(product, occasion) : product.category === category
         );
 
         if (!controller.signal.aborted) {
@@ -147,9 +149,11 @@ function CategoryPage() {
     return () => {
       controller.abort();
     };
-  }, [category]);
+  }, [category, occasion]);
 
-  const categoryTitle = t(
+  const categoryTitle = occasion
+    ? (group?.[isArabic ? 2 : 1] || (isArabic ? "مناسبة غير متاحة" : "Occasion unavailable"))
+    : t(
     `categoryNames.${category}`,
     {
       defaultValue: category || "",
@@ -163,11 +167,12 @@ function CategoryPage() {
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">
-              {t("categoryPage.eyebrow")}
+              {occasion ? (isArabic ? "تسوّق حسب المناسبة" : "Shop by Occasion") : t("categoryPage.eyebrow")}
             </p>
 
             <h1>{categoryTitle}</h1>
           </div>
+          {occasion && <Link className="view-all-btn" to="/products">{isArabic ? "جميع المنتجات" : "All products"}</Link>}
         </div>
 
         {/* Loading */}

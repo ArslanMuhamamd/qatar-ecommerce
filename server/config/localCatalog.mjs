@@ -1,5 +1,6 @@
 // Windows-only local catalog. The original PowerShell export is never overwritten.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import { sampleOccasions } from "../utils/occasions.js";
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +41,8 @@ export async function restoreLocal(Product, connection) {
   if (await Product.countDocuments()) throw Error('Local database must be empty before restore.');
   const rows = await loadCatalog();
   await mkdir(folder, {recursive:true});
-  if (rows.length) await Product.insertMany(rows);
+  const preview = process.env.MARSA_OCCASIONS === "1" && process.env.MARSA_ORDER_TEST === "1";
+  if (rows.length) await Product.insertMany(preview ? rows.map(sampleOccasions) : rows);
   if (process.env.MARSA_ORDER_TEST === '1') {
     // Both Resend paths read the key at send time, after dotenv has loaded.
     process.env.RESEND_API_KEY = '';

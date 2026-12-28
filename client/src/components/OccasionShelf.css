@@ -1,0 +1,17 @@
+.ms-occasions.products-section { margin-block: 36px 24px; padding-block: 0; }
+.ms-occasions h2 { margin: 6px 0 20px; font: 400 clamp(28px,3vw,40px)/1.25 Georgia,serif; color: #301e24; }
+.ms-occasions .section-eyebrow { color: #761735; font: 700 12px Arial,sans-serif; text-transform: uppercase; }
+.ms-occasions .mo-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.ms-occasions .mo-grid a {
+  box-sizing: border-box; flex: 1 1 286px; min-width: 0; display: flex; align-items: center; gap: 14px; text-decoration: none;
+  color: #68132e; padding: 18px 14px; border-radius: 12px;
+  background: #fcf6ee; border: 1px solid #eadfd4; font: 600 15px/1.4 Arial,sans-serif;
+}
+.ms-occasions .mo-grid a:nth-child(3n+2) { background: #fbf0f3; }
+.ms-occasions .mo-grid a:nth-child(3n) { background: #f2f6f1; color: #315946; }
+.ms-occasions .mo-grid a:is(:hover,:focus-visible) { border-color: currentColor; box-shadow: 0 4px 14px #65153010; }
+.ms-occasions svg { flex-shrink:0; }
+@media(max-width:600px) {
+  .ms-occasions .mo-grid { gap:8px; }
+  .ms-occasions .mo-grid a { flex-basis:calc(50% - 4px); flex-direction:column; text-align:center; font-size:14px; gap:8px; padding:14px 4px; }
+}

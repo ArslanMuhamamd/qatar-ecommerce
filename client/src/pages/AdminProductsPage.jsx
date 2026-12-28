@@ -1,4 +1,5 @@
 
+import { occasions } from "../occasions.mjs";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -44,7 +45,8 @@ function AdminProductsPage() {
   const term = query.trim().toLowerCase();
   const matches = products.filter(item =>
     (!category || item.category === category) &&
-    [item.name, item.nameAr, item.brand].some(value =>
+    [item.name, item.nameAr, item.brand,
+      ...occasions.filter(([id]) => item.occasions?.includes(id)).flatMap(([,en,ar]) => [en,ar])].some(value =>
       String(value || "").toLowerCase().includes(term)
     )
   );
@@ -147,7 +149,7 @@ function AdminProductsPage() {
 
       <div className="mi-tools">
         <label>Find a product
-          <input type="search" value={query} placeholder="Product name or brand"
+          <input type="search" value={query} placeholder="Name, brand or occasion"
             onChange={event => change("q", event.target.value)} />
         </label>
         <label>Category

@@ -7,6 +7,7 @@ import {
 
 import ProductPreview from "./ProductPreview.jsx";
 import "./ProductEditor.css";
+import OccasionPicker from "../components/OccasionPicker.jsx";
 import ProductImageManager from "../components/ProductImageManager.jsx";
 
 import {
@@ -33,6 +34,7 @@ function AdminEditProductPage() {
     descriptionAr: "",
     brand: "",
     category: "",
+    occasions: [],
     price: "",
     compareAtPrice: "",
     stock: "",
@@ -115,6 +117,7 @@ function AdminEditProductPage() {
           descriptionAr: data.descriptionAr || "",
           brand: data.brand || "",
           category: data.category || "",
+          occasions: Array.isArray(data.occasions) ? data.occasions : [],
           price: data.price ?? "",
           compareAtPrice: data.compareAtPrice ?? "",
           stock: data.stock ?? "",
@@ -349,6 +352,7 @@ function AdminEditProductPage() {
 
         brand: formData.brand.trim(),
         category: formData.category,
+        occasions: formData.occasions,
 
         price: Number(formData.price),
 
@@ -400,6 +404,9 @@ function AdminEditProductPage() {
         );
       }
 
+      if (formData.occasions.length && !formData.occasions.every(id => data?.occasions?.includes(id))) {
+        throw new Error("Product saved without all occasions. Check the API version and edit the existing product.");
+      }
       navigate("/admin/products");
     } catch (submitError) {
       setError(
@@ -615,6 +622,9 @@ function AdminEditProductPage() {
             </option>
           </select>
         </div>
+
+        <OccasionPicker value={formData.occasions} disabled={submitting}
+          onChange={occasions => setFormData(previous => ({ ...previous, occasions }))} />
 
         <h2 className="me-step"><span>02</span>Pricing &amp; inventory</h2>
         <div className="form-group">

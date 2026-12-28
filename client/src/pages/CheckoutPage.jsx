@@ -657,12 +657,15 @@ function CheckoutPage() {
   const requested = day && slots.includes(slot) ? day + " " + slot : "";
   const expired = text("That delivery time is no longer available. Please choose again.",
     "لم يعد موعد التوصيل متاحاً. يرجى اختيار موعد آخر.");
+  const signature = gift?.signature?.trim();
+  const cardMessage = [gift?.message?.trim(), signature && "— " + signature].filter(Boolean).join("\n\n");
   const transfer = gift?.transfer === true;
   const canPlaceOrder =
     productsVerified &&
     allProductsAvailable &&
     cartQuantitiesValid &&
     quoteReady &&
+    cardMessage.length <= 250 &&
     !belowMinimum &&
     (!day || Boolean(requested)) &&
     (!gift || deliveryQuote.supportsGifts) &&
@@ -1015,7 +1018,7 @@ function CheckoutPage() {
       // Each variant product sends its selected ID.
       const orderData = {
         checkoutToken: getOrCreatePendingOrderToken(),
-        ...(gift ? { gift } : {}),
+        ...(gift ? { gift: { ...gift, message: cardMessage, signature: undefined } } : {}),
         customer: {
           fullName: formData.fullName.trim(),
           phone: formData.phone.trim(),
@@ -1400,7 +1403,7 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
               </div>
 
               {(gift || (quoteReady && deliveryQuote.supportsGifts)) && (
-                <GiftFields gift={gift} setGift={setGift} text={text} disabled={submitting} />
+                <GiftFields cardMessage={cardMessage} gift={gift} setGift={setGift} text={text} disabled={submitting} />
               )}
               {gift && quoteReady && !deliveryQuote.supportsGifts && (
                 <p role="alert">{text("Gifts are unavailable. Clear the gift option to place a regular order.",

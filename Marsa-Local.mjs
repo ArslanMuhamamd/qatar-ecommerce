@@ -3,13 +3,15 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {connect} from 'node:net';
 import {setTimeout as pause} from 'node:timers/promises';
-const settingsTest = process.argv.includes('--settings-test');
+const festivalTest = process.argv.includes('--festival-test');
+const occasionTest = festivalTest || process.argv.includes('--occasion-test');
+const settingsTest = occasionTest || process.argv.includes('--settings-test');
 const scheduleTest = settingsTest || process.argv.includes('--schedule-test');
 const transferTest = scheduleTest || process.argv.includes('--transfer-test');
 const giftTest = transferTest || process.argv.includes('--gift-test');
 const testOrders = giftTest || process.argv.includes('--order-test');
-const serverPort = settingsTest ? 5004 : scheduleTest ? 5003 : transferTest ? 5002 : giftTest ? 5001 : 5000;
-const clientPort = settingsTest ? 5177 : scheduleTest ? 5176 : transferTest ? 5175 : giftTest ? 5174 : 5173;
+const serverPort = festivalTest ? 5006 : occasionTest ? 5005 : settingsTest ? 5004 : scheduleTest ? 5003 : transferTest ? 5002 : giftTest ? 5001 : 5000;
+const clientPort = festivalTest ? 5179 : occasionTest ? 5178 : settingsTest ? 5177 : scheduleTest ? 5176 : transferTest ? 5175 : giftTest ? 5174 : 5173;
 const api='http://127.0.0.1:'+serverPort;
 const vite='node_modules/vite/bin/vite.js';
 const children=new Set();
@@ -74,6 +76,7 @@ async function start(){
   let ready=false;
   let isolated = !testOrders;
   launch('server',['server.js'],{
+    MARSA_OCCASIONS:occasionTest?'1':'0',
     MARSA_DELIVERY_SETTINGS:settingsTest?'1':'0',
     MARSA_SCHEDULE:scheduleTest?'1':'0',
     PORT:String(serverPort), MARSA_GIFT_TRANSFER:transferTest?'1':'0',

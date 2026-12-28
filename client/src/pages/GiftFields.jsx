@@ -1,4 +1,4 @@
-export default function GiftFields({ gift, setGift, text, disabled }) {
+export default function GiftFields({ gift, setGift, text, disabled, cardMessage = gift?.message || "" }) {
   function field(key, value) {
     setGift(previous => ({ ...previous, [key]: value }));
   }
@@ -29,15 +29,23 @@ export default function GiftFields({ gift, setGift, text, disabled }) {
           <div className="form-group form-group-full">
             <label htmlFor="gift-card">{text("Gift message (optional)", "رسالة الهدية (اختياري)")}</label>
             <textarea id="gift-card" rows={3} maxLength={250} dir="auto" value={gift.message}
-              placeholder={text("Add a message and sign your name if you wish.", "أضف رسالتك ووقّع باسمك إذا رغبت.")}
+              placeholder={text("Write a personal message.", "اكتب رسالتك هنا.")}
               onChange={event => field("message", event.target.value)} />
-            <small>{gift.message.length} / 250</small>
+          </div>
+          <div className="form-group form-group-full">
+            <label htmlFor="gift-signature">{text("Sign the card (optional)", "توقيع البطاقة (اختياري)")}</label>
+            <input id="gift-signature" autoComplete="off" maxLength={60} dir="auto"
+              placeholder={text("Leave blank for no signature", "اتركه فارغاً لبطاقة بدون توقيع")}
+              value={gift.signature || ""} onChange={event => field("signature", event.target.value)} />
+            <small>{text("Message and signature", "الرسالة والتوقيع")} · {cardMessage.length} / 250</small>
+            {cardMessage.length > 250 && <p role="alert">{text("Shorten the message or signature to place your order.",
+              "يرجى تقصير الرسالة أو التوقيع لإتمام الطلب.")}</p>}
           </div>
         </div>
         <div className="gift-paper">
-          <strong>{text("Gift receipt · No prices", "إيصال الهدية · بدون أسعار")}</strong>
+          <strong>{text("Gift card · No prices", "بطاقة الهدية · بدون أسعار")}</strong>
           <p dir="auto">{gift.recipient.trim()}</p>
-          <p dir="auto">{gift.message.trim() || text("A gift for you", "هدية لك")}</p>
+          <p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{cardMessage || text("A gift for you", "هدية لك")}</p>
         </div>
       </>}
     </fieldset>

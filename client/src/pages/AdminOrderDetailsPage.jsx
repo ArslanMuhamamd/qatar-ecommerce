@@ -4,6 +4,8 @@ import { Link, useParams } from "react-router-dom";
 
 import OrderDocuments, { OrderLines, OrderTotals } from "./OrderDocuments.jsx";
 import "./AdminOrder.css";
+import OrderMessages from "./OrderMessages.jsx";
+import { contactNumber } from "./orderMessages.mjs";
 
 // Use the API address from client/.env.local.
 const API_URL = (
@@ -89,13 +91,6 @@ function orderDate(value) {
   return new Date(value).toLocaleString("en-GB", {
     timeZone: "Asia/Qatar", dateStyle: "medium", timeStyle: "short",
   });
-}
-
-function contactNumber(value) {
-  const digits = String(value || "").replace(/[٠-٩]/g, n => n.charCodeAt(0) - 1632)
-    .replace(/[+()\s-]/g, "").replace(/^00974/, "974");
-  if (/^\d{8}$/.test(digits)) return "974" + digits;
-  return /^974\d{8}$/.test(digits) ? digits : "";
 }
 
 function AdminOrderDetailsPage() {
@@ -465,6 +460,8 @@ function AdminOrderDetailsPage() {
         </div>}
       </section>}
       <OrderDocuments order={order} date={date} busy={busy} status={status} />
+      <OrderMessages order={order} busy={busy}
+        key={[order._id, order.orderStatus, order.paymentStatus, phone, order.gift?.phone].join(":")} />
       <div className="od-layout">
         <div>
           <section className="od-box">
@@ -483,7 +480,10 @@ function AdminOrderDetailsPage() {
               <p>{order.customer?.email}</p>
               {phone && <div className="od-links">
                 <a href={`tel:+${phone}`}>Call</a>
-                <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
+                <a href="#order-messages" onClick={() => {
+                  const panel = document.getElementById("order-messages");
+                  if (panel) panel.open = true;
+                }}>View drafts ↑</a>
               </div>}
             </section>
             <section className="od-box">

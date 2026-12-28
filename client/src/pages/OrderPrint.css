@@ -43,3 +43,18 @@ h2 { margin: 3mm 0; }
   .od-lines { break-before: auto; }
 }
 .gift-note { margin: 4mm 0; padding: 3mm; border: 1px solid; text-align: center; white-space: pre-wrap; break-inside: avoid; }
+
+.keepsake { text-align: center; color: #641731; font: 14pt/1.5 Georgia, "Times New Roman", serif; }
+.keepsake:not(.roll) { width: min(148mm,100%); padding: 3mm; border: .35mm solid #ad8552; }
+.keepsake-border { padding: 9mm; border: .2mm solid #ad8552; min-height: 98mm; }
+.keepsake svg { color: #936632; }
+.keepsake h1 { font: 24pt/1.25 Georgia,serif; margin: 2mm 0 5mm; }
+.keepsake-message { color: #38252a; white-space: pre-wrap; }
+.keepsake-mark { font: 13pt Georgia,serif; letter-spacing: .15em; margin-top: 9mm; }
+.keepsake-mark span { display: block; font: bold 7pt Arial,sans-serif; letter-spacing: .42em; margin-top: 1mm; }
+.keepsake.roll { color: black; font: 12pt/1.45 Arial,sans-serif; }
+.keepsake.roll .keepsake-border { padding: 4mm 2mm; border: .35mm solid black; min-height: 0; }
+.keepsake.roll h1 { font: bold 16pt Arial,sans-serif; }
+.keepsake.roll :is(svg,.keepsake-message) { color: black; }
+.keepsake.roll .keepsake-mark { margin-top: 5mm; }
+@media print { .keepsake { break-inside: avoid; } }

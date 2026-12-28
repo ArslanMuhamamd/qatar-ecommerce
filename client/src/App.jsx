@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import "./Featured.css";
+import OccasionShelf from "./components/OccasionShelf.jsx";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
@@ -817,6 +818,7 @@ function App() {
                 <Categories />
 
                 <main>
+                  {!loading && !error && <OccasionShelf products={products} arabic={isArabic} />}
                   <section className="products-section ms-featured">
                     <div className="section-heading">
                       <div>
@@ -1060,6 +1062,7 @@ function App() {
             element={<ProductDetails products={products} />}
           />
 
+          <Route path="/occasion/:occasion" element={<CategoryPage />} />
           <Route
             path="/category/:category"
             element={<CategoryPage />}
