@@ -81,7 +81,7 @@ async function start(){
     MARSA_OCCASIONS:occasionTest?'1':'0',
     MARSA_DELIVERY_SETTINGS:settingsTest?'1':'0',
     MARSA_SCHEDULE:scheduleTest?'1':'0',
-    PORT:String(serverPort), MARSA_GIFT_TRANSFER:transferTest?'1':'0',
+    PORT:String(serverPort), MARSA_BANK_TRANSFER:transferTest?'1':'0',
     ...(giftTest ? {CLIENT_URL:'http://localhost:'+clientPort} : {}), NODE_ENV:'development', MARSA_CATALOG:'1', MARSA_DEMO:'0',
     LOCAL_TEST_DB:'true', RENDER:'false', MARSA_ORDER_TEST:testOrders?'1':'0',
     ...(testOrders ? {RESEND_API_KEY:''} : {})

@@ -81,7 +81,7 @@ export async function sendCustomerOrderEmail(order) {
       order.paymentMethod === "cod"
         ? "Cash on Delivery"
         : order.paymentMethod === "bank_transfer"
-          ? "Bank transfer pending. We will contact you with account details. Please use your order number as reference. We prepare the gift after payment is verified. The recipient pays nothing. / بانتظار التحويل البنكي. سنرسل لك بيانات الحساب. استخدم رقم الطلب كمرجع. نجهّز الهدية بعد تأكيد الدفع ولن يدفع المستلم شيئاً."
+          ? "Bank transfer pending. Request bank details via WhatsApp at +974 7143 7270. Use your order number as reference. We prepare your order after verifying payment. / بانتظار التحويل البنكي. اطلب بيانات الحساب عبر واتساب على الرقم 97471437270 واستخدم رقم الطلب كمرجع. سنجهز طلبك بعد تأكيد الدفع."
           : "Online Payment";
 
     const storeUrl = (

@@ -83,8 +83,8 @@ export function templates(order, recipient, arabic, reviewLink = "") {
   if (hold) {
     if (stage === "pending" && amount && ref && ["pending","failed"].includes(order.paymentStatus))
       add("transfer", "Bank transfer instructions", heading + t(
-        "Please transfer QAR " + amount + " using " + order.orderNumber + " as the reference. We’ll prepare your gift once we verify receipt. The recipient pays nothing.",
-        "يرجى تحويل " + amount + " ر.ق وكتابة " + order.orderNumber + " في خانة مرجع التحويل. سنجهز هديتك بعد تأكيد استلام المبلغ. لن يدفع المستلم شيئاً.") + summary);
+        "Please transfer QAR " + amount + " using " + order.orderNumber + " as the reference. We’ll prepare your order once we verify receipt.",
+        "يرجى تحويل " + amount + " ر.ق وكتابة " + order.orderNumber + " في خانة مرجع التحويل. سنجهز طلبك بعد تأكيد استلام المبلغ.") + summary);
     return result;
   }
   if (stage === "pending") add("received", "Order received", heading + t(

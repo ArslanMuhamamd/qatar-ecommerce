@@ -206,6 +206,7 @@ async function fetchDeliveryQuote(area, signal) {
     freeAt: data.freeAt || 0,
     days: Array.isArray(data.days) ? data.days : [],
     supportsGifts: data.supportsGifts === true,
+    supportsBankTransfer: data.supportsBankTransfer === true,
     supportsGiftTransfer: data.supportsGiftTransfer === true,
   };
 }
@@ -659,7 +660,12 @@ function CheckoutPage() {
     "لم يعد موعد التوصيل متاحاً. يرجى اختيار موعد آخر.");
   const signature = gift?.signature?.trim();
   const cardMessage = [gift?.message?.trim(), signature && "— " + signature].filter(Boolean).join("\n\n");
-  const transfer = gift?.transfer === true;
+  const transfer = formData.paymentMethod === "bank_transfer";
+  const allowsTransfer = quote => gift ? quote?.supportsGiftTransfer : quote?.supportsBankTransfer;
+  const selectPayment = paymentMethod => {
+    setFormData(prev => ({ ...prev, paymentMethod }));
+    setGift(prev => prev ? { ...prev, acceptCOD: false } : null);
+  };
   const canPlaceOrder =
     productsVerified &&
     allProductsAvailable &&
@@ -669,7 +675,7 @@ function CheckoutPage() {
     !belowMinimum &&
     (!day || Boolean(requested)) &&
     (!gift || deliveryQuote.supportsGifts) &&
-    (!transfer || (deliveryQuote.supportsGiftTransfer && currentTotal > 0)) &&
+    (!transfer || (allowsTransfer(deliveryQuote) && currentTotal > 0)) &&
     !couponLoading &&
     !needsCouponApply;
 
@@ -948,7 +954,7 @@ function CheckoutPage() {
         return;
       }
       if (gift && !latestQuote.supportsGifts) return;
-      if (transfer && !latestQuote.supportsGiftTransfer) {
+      if (transfer && !allowsTransfer(latestQuote)) {
         setSubmitError("server:" + text("Bank transfer is unavailable. Refresh checkout.", "التحويل غير متاح. حدّث الصفحة."));
         return;
       }
@@ -1489,16 +1495,16 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
               {t("checkout.paymentMethod")}
             </h2>
 
-            {transfer && quoteReady && (!deliveryQuote.supportsGiftTransfer || currentTotal === 0) &&
+            {transfer && quoteReady && (!allowsTransfer(deliveryQuote) || currentTotal === 0) &&
               <p role="alert">{text("Transfer unavailable for this order. Choose cash on delivery.", "التحويل غير متاح لهذا الطلب. اختر الدفع عند التوصيل.")}</p>}
-            {gift && (transfer || (deliveryQuote?.supportsGiftTransfer && currentTotal > 0)) && (
+            {(transfer || (allowsTransfer(deliveryQuote) && currentTotal > 0)) && (
               <label className="payment-option">
                 <input type="radio" name="paymentMethod" checked={transfer} disabled={submitting}
-                  onChange={() => setGift(prev => ({ ...prev, transfer: true, acceptCOD: false }))} />
+                  onChange={() => selectPayment("bank_transfer")} />
                 <div>
-                  <strong>{text("Bank transfer before delivery", "تحويل بنكي قبل التوصيل")}</strong>
-                  <p>{text("We’ll contact you privately with bank details. We prepare the gift after confirming full payment. The recipient pays nothing.",
-                    "سنتواصل معك لإرسال بيانات الحساب. نجهز الهدية بعد تأكيد استلام المبلغ كاملاً. لن يدفع المستلم شيئاً.")}</p>
+                  <strong>{text("Bank transfer · Request details on WhatsApp", "تحويل بنكي · اطلب التفاصيل عبر واتساب")}</strong>
+                  <p>{text("After placing your order, tap WhatsApp to request bank details. We’ll prepare your order once we verify full payment.",
+                    "بعد إرسال الطلب، اضغط على واتساب لطلب بيانات الحساب. سنجهز طلبك بعد تأكيد استلام المبلغ كاملاً.")}</p>
                 </div>
               </label>
             )}
@@ -1509,7 +1515,7 @@ sessionStorage.removeItem(PENDING_ORDER_TOKEN_KEY);
                 value="cod"
                 checked={!transfer}
                 disabled={submitting}
-                onChange={() => gift && setGift(prev => ({ ...prev, transfer: false, acceptCOD: false }))}
+                onChange={() => selectPayment("cod")}
               />
 
               <div>

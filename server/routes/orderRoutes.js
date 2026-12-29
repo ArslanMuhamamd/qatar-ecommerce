@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { rateLimit } from "express-rate-limit";
 
 import { deliveryDays, requestedWindow } from "../utils/deliveryWindows.js";
+import { transferOptions } from "../utils/transferOptions.mjs";
 import { parseGift } from "../utils/parseGift.js";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
@@ -266,7 +267,7 @@ router.get("/delivery-quote", async (req, res) => {
     freeAt: policy?.freeAt || 0,
     currency: "QAR",
     supportsGifts: true,
-    supportsGiftTransfer: process.env.MARSA_GIFT_TRANSFER === "1",
+    ...transferOptions(process.env),
   });
 });
 
@@ -402,8 +403,9 @@ router.post(["/", "/gift"], createOrderLimiter, async (req, res) => {
     });
   }
   const transfer = req.body?.paymentMethod === "bank_transfer";
-  if (req.body?.paymentMethod !== "cod" &&
-      !(transfer && req.path === "/gift" && process.env.MARSA_GIFT_TRANSFER === "1")) {
+  const options = transferOptions(process.env);
+  const allowed = req.path === "/gift" ? options.supportsGiftTransfer : options.supportsBankTransfer;
+  if (req.body?.paymentMethod !== "cod" && !(transfer && allowed)) {
     return res.status(400).json({
       message:
         "This payment option is unavailable. Please refresh checkout.",

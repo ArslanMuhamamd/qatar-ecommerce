@@ -1,13 +1,13 @@
 
 export const DELIVERY_FEES_QAR = Object.freeze({
-  Doha: 0,
-  "Al Rayyan": 0,
-  Lusail: 0,
-  "Al Wakrah": 0,
-  "Al Khor": 0,
-  "The Pearl": 0,
-  "West Bay": 0,
-  Other: 0,
+  Doha: 10,
+  "Al Rayyan": 15,
+  Lusail: 15,
+  "Al Wakrah": 20,
+  "Al Khor": 30,
+  "The Pearl": 15,
+  "West Bay": 10,
+  Other: 30,
 });
 
 export function getDeliveryFee(area) {

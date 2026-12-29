@@ -1,4 +1,4 @@
-
+import { transferRequest } from "./transferRequest.mjs";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { OfferInvite } from "../components/OfferInvite";
@@ -142,6 +142,7 @@ function OrderSuccessPage() {
     );
   }
 
+  const transferUrl = transferRequest(order, isArabic);
   const number = /^[1-9][0-9]{5}$/.test(String(order.orderNumber)) ? String(order.orderNumber) : "";
   const delivered = order.orderStatus === "delivered";
   const cancelled = order.orderStatus === "cancelled";
@@ -216,12 +217,19 @@ function OrderSuccessPage() {
                   ? text("Bank transfer", "تحويل بنكي") : t("orderSuccess.onlinePayment")}</dd></div>
               {payment && <div><dt>{text("Payment status", "حالة الدفع")}</dt><dd>{payment}</dd></div>}
             </dl>
-            {order.paymentMethod === "bank_transfer" && order.orderStatus !== "cancelled" &&
-              order.paymentStatus === "pending" && (
-              <p role="status">{text(
-                "Awaiting bank transfer. We’ll contact you privately with our account details. Use your order number as the reference. We’ll prepare your gift once we confirm payment. The recipient pays nothing.",
-                "بانتظار التحويل البنكي. سنتواصل معك لإرسال بيانات الحساب. استخدم رقم الطلب كمرجع للتحويل. سنجهز الهدية بعد تأكيد استلام المبلغ ولن يدفع المستلم شيئاً."
-              )}</p>
+            {transferUrl && (
+              <div className="cf-private">
+                <p role="status">{text(
+                  "Payment pending. Ask us for bank details on WhatsApp. Use your order number as the transfer reference. We’ll prepare your order after verifying payment.",
+                  "بانتظار الدفع. اطلب بيانات الحساب عبر واتساب واستخدم رقم الطلب كمرجع للتحويل. سنجهز طلبك بعد تأكيد استلام المبلغ."
+                )}</p>
+                <div className="cf-actions">
+                  <a className="cf-primary" href={transferUrl} target="_blank" rel="noopener noreferrer">
+                    {text("Request bank details on WhatsApp", "اطلب بيانات الحساب عبر واتساب")}
+                  </a>
+                </div>
+                <bdi dir="ltr">+974 7143 7270</bdi>
+              </div>
             )}
             {order.gift && (
               <div className="cf-private">

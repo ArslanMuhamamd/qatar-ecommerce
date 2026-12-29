@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import { defaults, available, checkPrice, validatePolicy } from "./deliveryPolicy.js";
 import { deliveryDays } from "./deliveryWindows.js";
 
-test("preserve existing free areas and enforce minimum and free threshold in cents", () => {
+test("allow custom free areas and enforce minimum and free threshold in cents", () => {
   const p = defaults();
-  assert.equal(checkPrice(p,"Doha",100,0),0);
+  assert.deepEqual(p.fees, {Doha:10,"Al Rayyan":15,Lusail:15,"Al Wakrah":20,
+    "Al Khor":30,"The Pearl":15,"West Bay":10,Other:30});
+  assert.equal(checkPrice(p,"Doha",100,10),10);
+  assert.throws(() => checkPrice(p,"Doha",100,0));
+  p.fees.Lusail = 0;
   p.fees.Doha = 15.25;
   p.minimum = 50;
   p.freeAt = 100;

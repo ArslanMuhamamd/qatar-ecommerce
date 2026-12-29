@@ -15,7 +15,7 @@ test("two simultaneous orders for the last space, then cancellation", async () =
     assert.equal(await saveSettings(policy,version),true);
     assert.equal(await saveSettings(policy,version),false);
     const now = new Date("2026-12-31T00:00:00Z");
-    const delivery = {area:"Doha",expectedFee:0,requestedWindow:"2026-12-31 09:00–12:00"};
+    const delivery = {area:"Doha",expectedFee:policy.fees.Doha,requestedWindow:"2026-12-31 09:00–12:00"};
     async function place(orderNumber) {
       await mongoose.connection.transaction(async session => {
         await reserveDelivery(session, delivery, 9000, now);
